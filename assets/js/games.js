@@ -18,7 +18,11 @@
                { type: "local",   src: "games/<id>/index.html" }   game files in this repo
                { type: "itch",    src: "https://itch.io/embed-upload/XXXXXXX?color=0B1F3A" }
                { type: "scratch", src: "https://scratch.mit.edu/projects/XXXXXXX/embed" }
+               { type: "codeorg", src: "https://studio.code.org/projects/gamelab/XXXXXXX" }
+                  (Code.org Game Lab, App Lab or Sprite Lab: paste the project's share link.
+                  )
    aspect    shape of the game window: "16/9" (default), "4/3", "1/1"
+               Game Lab games are square: use "1/1". App Lab apps are phone-shaped: use "2/3".
    devlog    link to the team's dev log (Google Doc, etc.) or ""
    credits   every team member and every borrowed asset with its license
    feedback  link to a feedback Google Form, or ""
@@ -26,28 +30,8 @@
    ===================================================================== */
 window.GAMES = [
 
-  {
-    id: "sample-dodge",
-    title: "Pixel Dodge (sample)",
-    studio: "Code to Create",
-    team: "[Teacher name] — sample game to show how the Arcade works. Delete this block once real games are in.",
-    genre: "Arcade",
-    engine: "HTML5",
-    course: "[Course 1]",
-    year: "2026-27",
-    cover: "games/sample-dodge/cover.webp",
-    pitch: "Falling blocks, one tiny ship. Dodge as long as you can and beat your best score.",
-    controls: "Left / Right arrow keys (or A / D) to move. Space to restart. Click the game first.",
-    play: { type: "local", src: "games/sample-dodge/index.html" },
-    aspect: "16/9",
-    devlog: "",
-    credits: "Made for the Code to Create site template. No outside assets.",
-    feedback: "",
-    featured: false
-  }
-
   /* ---- TEMPLATE: copy from here ----
-  ,{
+  {
     id: "sky-runner",
     title: "[Game title]",
     studio: "[Studio name]",
