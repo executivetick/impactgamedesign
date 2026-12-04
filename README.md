@@ -1,6 +1,6 @@
-# Code to Create — Game Design @ IMPACT
+# Game Design Pathway — IMPACT Center
 
-The teacher website for the Game Design pathway at the IMPACT Center for Leadership & Innovation. It's plain HTML, CSS and JavaScript, with no build step and nothing to install. GitHub Pages hosts it for free.
+The teacher website for the Game Design Pathway at the IMPACT Center for Leadership & Innovation. Motto: **Code to Create**. It's plain HTML, CSS and JavaScript, with no build step and nothing to install. GitHub Pages hosts it for free.
 
 **Design your game. Design your future.**
 
@@ -34,7 +34,8 @@ The teacher website for the Game Design pathway at the IMPACT Center for Leaders
 | `about.html` | About you and the program |
 | `assets/js/games.js` | **The game list.** The only file you edit to add a game. |
 | `assets/css/site.css` | Colors and fonts, all at the top of the file |
-| `games/gamelab/`, `games/unity/`, `games/html5/` | **Drop-in game folders.** Each one appears in the Arcade automatically. |
+| `games/gamelab/`, `games/converted/`, `games/unity/`, `games/html5/` | **Drop-in game folders.** Each one appears in the Arcade automatically. |
+| `engines/gamelab/` | The shared GameLabJS engine and player for converted Game Lab games |
 | `scripts/build-arcade.mjs` + `.github/workflows/deploy.yml` | Build the Arcade list and publish the site on every upload |
 
 To edit any page on GitHub, open the file, click the **pencil** icon, make the change, and click **Commit changes**. The live site updates in about a minute.
@@ -49,7 +50,8 @@ To edit any page on GitHub, open the file, click the **pencil** icon, make the c
 | --- | --- | --- |
 | Code.org Game Lab, App Lab, Sprite Lab (Code.org's embed) | `games/gamelab/` | `link.txt` with the project's share link |
 | Unity (WebGL build) | `games/unity/` | `index.html` |
-| Godot, GDevelop, Twine, other HTML5, or a Game Lab game converted with GameLabJS | `games/html5/` | `index.html` (use `_GameLabTemplate` for Game Lab conversions) |
+| Code.org Game Lab, converted to run on the site's shared GameLabJS engine | `games/converted/` | `game.js` + `assets/` (no engine copy needed) |
+| Godot, GDevelop, Twine, other HTML5 | `games/html5/` | `index.html` |
 
 1. Open the upload page for that folder, for example
    `https://github.com/executivetick/impactgamedesign/upload/main/games/gamelab`
@@ -120,7 +122,7 @@ The page has four tutors: Blender, Code.org Game Lab, Code.org App Lab, and Unit
 
 For each tutor:
 1. Go to [gemini.google.com](https://gemini.google.com) with your school account → **Gems** → **New Gem**.
-2. Name it, such as "Code to Create — Unity & C# Tutor".
+2. Name it, such as "Game Design — Unity & C# Tutor".
 3. Copy that tutor's `instructions` text from `tutors.js` (or click **Copy tutor setup** on the live page) and paste it into the Gem's **Instructions** box. Optional: under **Knowledge**, add your own handouts or rubrics.
 4. Save, then **Share** the Gem with your district (or your class) and copy the link.
 5. In `tutors.js`, paste the link into that tutor's `link: ""` and commit.

@@ -3,6 +3,8 @@
 //   games/gamelab/<Name>/link.txt     -> a Code.org Game Lab / App Lab / Sprite Lab game, played with
 //                                        Code.org's embed. link.txt holds the project's share link
 //                                        (or put "link" in info.json instead).
+//   games/converted/<Name>/game.js    -> a Game Lab game converted to run on the shared
+//                                        GameLabJS engine (engines/gamelab/), no Code.org needed
 //   games/unity/<Name>/index.html     -> a Unity WebGL build
 //   games/html5/<Name>/index.html     -> any other web game (Godot, GDevelop, Twine, ...)
 //
@@ -24,6 +26,7 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
 const OUT = path.join(ROOT, 'assets', 'js', 'games-auto.js');
 const KINDS = [
   { dir: 'games/gamelab', engine: 'Game Lab', type: 'codeorg', aspect: '1/1', entry: null },
+  { dir: 'games/converted', engine: 'HTML5', type: 'converted', aspect: '1/1', entry: 'game.js' },
   { dir: 'games/unity', engine: 'Unity', type: 'local', aspect: '16/9', entry: 'index.html' },
   { dir: 'games/html5', engine: 'HTML5', type: 'local', aspect: '16/9', entry: 'index.html' },
 ];
@@ -74,10 +77,14 @@ for (const kind of KINDS) {
     const rel = `${kind.dir}/${folder}`;
     const abs = path.join(base, folder);
 
+    if (kind.type === 'converted' && !/^[A-Za-z0-9_-]+$/.test(folder)) {
+      problems.push(`${rel}: skipped. Rename the folder to letters, numbers, - or _ only (no spaces).`); continue;
+    }
     let sub = '';
     if (kind.entry) {
       sub = findEntry(abs, kind.entry);
       if (sub === null) { problems.push(`${rel}: skipped, no ${kind.entry} found.`); continue; }
+      if (kind.type === 'converted' && sub) { problems.push(`${rel}: skipped. game.js must be directly inside the folder, not in ${sub}`); continue; }
     }
 
     let info = {};
@@ -108,10 +115,12 @@ for (const kind of KINDS) {
 
     const cover = fs.readdirSync(abs).find((f) => COVER.test(f));
     const poster = fs.readdirSync(abs).find((f) => POSTER.test(f));
-    const id = `${kind.type === 'codeorg' ? 'codeorg' : slug(kind.engine)}-${slug(folder)}`;
+    const id = `${kind.type === 'codeorg' ? 'codeorg' : kind.type === 'converted' ? 'gamelabjs' : slug(kind.engine)}-${slug(folder)}`;
     const play = co
       ? { type: 'codeorg', src: `https://studio.code.org/projects/${co.lab}/${co.id}` }
-      : { type: 'local', src: urlPath(`${rel}/${sub}index.html`) };
+      : kind.type === 'converted'
+        ? { type: 'gamelabjs', src: folder }
+        : { type: 'local', src: urlPath(`${rel}/${sub}index.html`) };
 
     games.push({
       id,

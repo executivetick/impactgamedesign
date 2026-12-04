@@ -35,7 +35,7 @@ var C2C = {
     if (!play || !play.src) return '';
     var s = String(play.src);
     if (play.type === 'local' && /^games\/[a-z0-9\-_/.%]+$/i.test(s) && s.indexOf('..') < 0) return s;
-    if (play.type === 'gamelab' && /^[A-Za-z0-9_\-]+$/.test(s)) return 'gamelab/play.html?game=' + encodeURIComponent(s);
+    if (play.type === 'gamelabjs' && /^[A-Za-z0-9_\-]+$/.test(s)) return 'engines/gamelab/play.html?game=' + encodeURIComponent(s);
     if (play.type === 'itch' && /^https:\/\/(itch\.io|[a-z0-9-]+\.itch\.io|html-classic\.itch\.zone)\//i.test(s)) return s;
     if (play.type === 'scratch' && /^https:\/\/scratch\.mit\.edu\/projects\/\d+\/embed/i.test(s)) return s;
     if (play.type === 'codeorg') return C2C.codeorgEmbed(s);

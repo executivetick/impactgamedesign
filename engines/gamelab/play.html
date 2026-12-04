@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game Lab player — Game Design Pathway</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0B1F3A; overflow: hidden; font-family: system-ui, sans-serif; }
+  body { display: flex; align-items: center; justify-content: center; }
+  #game { display: block; width: min(100vw, 100vh); height: min(100vw, 100vh); background: #000; outline: none; cursor: pointer; }
+  #hint { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); background: rgba(11,31,58,.9); color: #fff;
+          font: 600 14px system-ui, sans-serif; padding: 8px 16px; border-radius: 999px; pointer-events: none; transition: opacity .3s; }
+  #msg { position: fixed; left: 0; right: 0; top: 45%; color: #FF8A9B; font: 600 15px system-ui, sans-serif; text-align: center; }
+</style>
+</head>
+<body>
+  <canvas id="game" width="400" height="400" tabindex="0" aria-label="Game"></canvas>
+  <div id="hint">Click the game, then use your keyboard</div>
+  <div id="msg" role="status"></div>
+
+  <!-- ONE shared engine for every converted Game Lab game -->
+  <script src="gamelab.js"></script>
+  <script>
+  /* Plays games/converted/<Name>/game.js with the shared GameLabJS engine.
+     Used by the Arcade: engines/gamelab/play.html?game=<Name>
+     The game starts right away on its own title screen.                    */
+  (function () {
+    var name = new URLSearchParams(location.search).get('game') || '';
+    var canvas = document.getElementById('game');
+    var hint = document.getElementById('hint');
+    var msg = document.getElementById('msg');
+    if (!/^[A-Za-z0-9_\-]+$/.test(name)) { hint.hidden = true; msg.textContent = 'No game chosen.'; return; }
+    var root = '../../games/converted/' + name + '/';
+
+    GameLabJS.reset();
+    GameLabJS.configure({ canvas: canvas, gameRoot: root });
+
+    var s = document.createElement('script');
+    s.src = root + 'game.js';
+    s.onerror = function () { hint.hidden = true; msg.textContent = 'Could not find games/converted/' + name + '/game.js'; };
+    s.onload = function () { GameLabJS.run(); };
+    document.body.appendChild(s);
+
+    function ready() { canvas.focus(); hint.style.opacity = '0'; }
+    canvas.addEventListener('mousedown', ready);
+    window.addEventListener('focus', function () { canvas.focus(); });
+  })();
+  </script>
+</body>
+</html>
