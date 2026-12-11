@@ -118,7 +118,6 @@
       <div class="field"><label for="f-aspect">Game window shape</label>
         <select id="f-aspect"><option value="16/9">Wide 16:9 (most games)</option><option value="4/3">4:3</option><option value="1/1">Square (Code.org Game Lab)</option><option value="2/3">Phone (Code.org App Lab)</option></select></div>
       <div class="field"><label for="f-devlog">Dev log link (optional)</label><input id="f-devlog" placeholder="https://docs.google.com/…"></div>
-      <div class="field"><label for="f-feedback">Feedback form link (optional)</label><input id="f-feedback" placeholder="https://forms.gle/…"></div>
     </div>
 
     <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
@@ -294,7 +293,7 @@
     v('f-title', g && g.title); v('f-id', g && g.id); v('f-studio', g && g.studio); v('f-team', g && g.team);
     v('f-genre', g && g.genre); v('f-engine', g && g.engine); v('f-course', g && g.course); v('f-year', g ? g.year : schoolYear());
     v('f-pitch', g && g.pitch); v('f-controls', g && g.controls); v('f-credits', g && g.credits);
-    v('f-devlog', g && g.devlog); v('f-feedback', g && g.feedback);
+    v('f-devlog', g && g.devlog);
     $('f-aspect').value = (g && g.aspect) || '16/9';
     $('f-featured').checked = !!(g && g.featured);
     $('f-id').disabled = !!g; delete $('f-id').dataset.touched;
@@ -375,7 +374,7 @@
       genre: $('f-genre').value.trim(), engine: $('f-engine').value.trim(), course: $('f-course').value.trim(), year: $('f-year').value.trim(),
       cover: editing ? (editing.cover || '') : '', pitch: $('f-pitch').value.trim(), controls: $('f-controls').value.trim(),
       play: null, aspect: $('f-aspect').value, devlog: $('f-devlog').value.trim(), credits: $('f-credits').value.trim(),
-      feedback: $('f-feedback').value.trim(), featured: $('f-featured').checked
+      feedback: editing ? (editing.feedback || '') : '', featured: $('f-featured').checked
     };
     var missing = ['title', 'studio', 'genre', 'engine', 'course'].filter(function (k) { return !g[k]; });
     if (missing.length) { show('form-msg', 'err', 'Please fill in: ' + missing.join(', ') + '.'); return; }

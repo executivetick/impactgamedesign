@@ -30,7 +30,6 @@ The teacher website for the Game Design Pathway at the IMPACT Center for Leaders
 | `game.html` | One page that shows any game (`game.html?id=...`) |
 | `tutor.html` | AI Tutor Assistant |
 | `tools/publisher.html` | **Game Publisher** (teacher only, not in the menu) |
-| `jams.html` | Game Jams |
 | `about.html` | About you and the program |
 | `assets/js/games.js` | **The game list.** The only file you edit to add a game. |
 | `assets/css/site.css` | Colors and fonts, all at the top of the file |
