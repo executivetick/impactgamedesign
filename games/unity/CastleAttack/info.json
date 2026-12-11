@@ -1,1 +1,9 @@
-
+{
+  "title": "Castle Attack",
+  "creator": "J.B.",
+  "genre": "Arcade",
+  "course": "Game Design and Development Principles",
+  "pitch": "An Angry Bird type game.  Knock off the crown to advance to the next level.  The faster you knock off the crown the better the score.",
+  "controls": "Use the SPACE bar to fire and the A and D button to aim the cannon.",
+  "team": "IMPACT Game Studio"
+}
