@@ -1,1 +1,9 @@
-
+{
+  "title": "Mojave Runner",
+  "creator": "J.B.",
+  "genre": "Arcade",
+  "course": "Game Design and Development Principles",
+  "pitch": "A 2D Game Avoid the cactus to increase your score.",
+  "controls": "Use the SPACE bar to avoid the cactus and rack up a High Score.",
+  "team": "IMPACT Game Studio"
+}
