@@ -81,7 +81,17 @@
       ['All'].concat(uniq('genre')).forEach(function (name) {
         var b = document.createElement('button');
         b.type = 'button'; b.className = 'filter-btn'; b.textContent = name; b.dataset.g = name;
-        b.addEventListener('click', function () { state.genre = name; render(); });
+        b.addEventListener('click', function () {
+          state.genre = name;
+          if (name === 'All') {
+            // "All" clears every filter: genre, engine, course and search
+            state.engine = ''; state.course = ''; state.q = '';
+            document.getElementById('engine').value = '';
+            document.getElementById('course').value = '';
+            document.getElementById('q').value = '';
+          }
+          render();
+        });
         gBox.appendChild(b);
       });
       [['engine', 'engine'], ['course', 'course']].forEach(function (pair) {
