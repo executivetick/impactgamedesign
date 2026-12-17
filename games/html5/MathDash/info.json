@@ -1,1 +1,9 @@
-
+{
+  "title": "Math Dash",
+  "creator": "J.B.",
+  "genre": "Arcade",
+  "course": "Computer Literacy",
+  "pitch": "Destroy the meteors by answering the Math questions.",
+  "controls": "Use the numpad to answer the questions.",
+  "team": "IMPACT Game Studio"
+}
