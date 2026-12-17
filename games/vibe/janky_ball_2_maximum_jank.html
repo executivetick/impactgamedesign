@@ -1,0 +1,2661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>JANKY BALL 2: MAXIMUM JANK</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0d0a14;
+      font-family: 'Trebuchet MS', 'Comic Sans MS', system-ui, -apple-system, sans-serif;
+      color: #1e1b24;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Top HUD Bar */
+    .hud-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px 10px;
+      padding: 7px 12px;
+      background: #ffe66d;
+      border-bottom: 4px solid #1e1b24;
+      z-index: 20;
+      flex-shrink: 0;
+      transition: background 0.35s ease;
+    }
+
+    .hud-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .brand-badge {
+      background: #ff006e;
+      color: #fff;
+      font-weight: 900;
+      font-size: 12px;
+      letter-spacing: 0.4px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      border: 3px solid #1e1b24;
+      box-shadow: 2px 2px 0 #1e1b24;
+      transform: rotate(-1.5deg);
+      white-space: nowrap;
+    }
+
+    .course-meta {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.12;
+      min-width: 0;
+    }
+
+    .world-tag {
+      font-size: 10.5px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      opacity: 0.85;
+      white-space: nowrap;
+    }
+
+    .course-title {
+      font-size: 14px;
+      font-weight: 900;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 195px;
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .stat-pill {
+      background: #fff;
+      border: 2.5px solid #1e1b24;
+      box-shadow: 2px 2px 0 #1e1b24;
+      border-radius: 8px;
+      padding: 3px 8px;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .stat-shots { color: #d90429; }
+    .stat-go { color: #3c096c; }
+    .hearts-wrap { letter-spacing: 1px; font-size: 13px; }
+
+    .status-pill {
+      background: #4ecdc4;
+      border: 2.5px solid #1e1b24;
+      box-shadow: 2px 2px 0 #1e1b24;
+      border-radius: 8px;
+      padding: 3px 8px;
+      white-space: nowrap;
+      font-size: 11px;
+      font-weight: 900;
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .jank-btn {
+      font-family: inherit;
+      font-weight: 900;
+      font-size: 12px;
+      border: 3px solid #1e1b24;
+      box-shadow: 0 3px 0 #1e1b24;
+      border-radius: 9px;
+      padding: 5px 9px;
+      cursor: pointer;
+      color: #1e1b24;
+      background: #fff;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .jank-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 0 #1e1b24; }
+    .jank-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #1e1b24; }
+
+    .btn-reset { background: #4ecdc4; }
+    .btn-mute { background: #c7f9cc; }
+    .btn-levels { background: #ffd166; }
+    .btn-board { background: #ff9f1c; }
+
+    /* Transitions Overlay */
+    .transition-curtain {
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+      z-index: 35;
+      background: #1e1b24;
+      opacity: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      transition: opacity 0.28s ease;
+    }
+    .transition-curtain.show {
+      opacity: 1;
+    }
+    .transition-world-card {
+      text-align: center;
+      transform: scale(0.85);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .transition-curtain.show .transition-world-card {
+      transform: scale(1);
+    }
+    .tw-code {
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: #ffbe0b;
+    }
+    .tw-name {
+      font-size: 38px;
+      font-weight: 900;
+      margin: 6px 0;
+      text-shadow: 0 4px 0 #ff006e;
+    }
+
+    /* Confetti canvas on win screen */
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 45;
+    }
+
+    /* Leaderboard table */
+    .lb-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0 14px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .lb-table th, .lb-table td {
+      padding: 7px 10px;
+      border-bottom: 2px solid #e0e0e0;
+      text-align: left;
+    }
+    .lb-table th {
+      background: #ffe66d;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .lb-input-row {
+      display: flex;
+      gap: 6px;
+      margin: 10px 0 14px;
+    }
+    .lb-input {
+      flex: 1;
+      padding: 8px 10px;
+      border: 3px solid #1e1b24;
+      border-radius: 9px;
+      font-family: inherit;
+      font-weight: 900;
+      font-size: 14px;
+    }
+
+    /* Game Stage */
+    .stage {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0d0a14;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    /* Sarcastic Taunt Banner */
+    @keyframes tauntPop {
+      0% { transform: translate(-50%, -22px) scale(0.65) rotate(-4deg); opacity: 0; }
+      18% { transform: translate(-50%, 6px) scale(1.08) rotate(2deg); opacity: 1; }
+      30% { transform: translate(-50%, 0) scale(1) rotate(-1deg); opacity: 1; }
+      82% { transform: translate(-50%, 0) scale(1) rotate(1deg); opacity: 1; }
+      100% { transform: translate(-50%, -20px) scale(0.85) rotate(-3deg); opacity: 0; }
+    }
+    .taunt-banner {
+      pointer-events: none;
+      position: absolute;
+      left: 50%;
+      top: 16px;
+      z-index: 30;
+      opacity: 0;
+      padding: 8px 18px;
+      background: #ff006e;
+      color: #fff;
+      font-weight: 900;
+      font-size: 16px;
+      border-radius: 16px;
+      border: 4px solid #1e1b24;
+      box-shadow: 0 5px 0 #1e1b24;
+      text-align: center;
+      max-width: 90%;
+    }
+    .taunt-active {
+      animation: tauntPop 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes livesRefillPop {
+      0% { transform: scale(1); filter: brightness(1); }
+      25% { transform: scale(1.28); filter: brightness(1.35); background: #c7f9cc; border-color: #38b000; }
+      55% { transform: scale(1.12); background: #ffe66d; border-color: #ffbe0b; }
+      100% { transform: scale(1); filter: brightness(1); }
+    }
+    .lives-refill-pulse {
+      animation: livesRefillPop 0.9s ease-out;
+    }
+    .taunt-refill {
+      background: linear-gradient(135deg, #38b000, #ffbe0b);
+      color: #1e1b24;
+    }
+
+    /* Bottom Hint Pill */
+    .bottom-pill {
+      pointer-events: none;
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      background: rgba(255, 255, 255, 0.92);
+      border: 2.5px solid #1e1b24;
+      box-shadow: 2px 2px 0 #1e1b24;
+      border-radius: 999px;
+      padding: 3px 12px;
+      font-size: 11px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    /* Overlays & Modals */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(10, 6, 18, 0.68);
+      backdrop-filter: blur(3px);
+      padding: 16px;
+    }
+    .hidden { display: none !important; }
+
+    .modal-card {
+      background: #fefae0;
+      border: 4px solid #1e1b24;
+      border-radius: 24px;
+      box-shadow: 0 10px 0 #1e1b24;
+      padding: 22px;
+      width: 100%;
+      max-width: 430px;
+      text-align: center;
+    }
+
+    .levels-card {
+      max-width: 740px;
+      max-height: 86vh;
+      overflow-y: auto;
+      text-align: left;
+    }
+
+    .modal-title {
+      margin: 4px 0;
+      font-size: 28px;
+      font-weight: 900;
+      color: #ff006e;
+      line-height: 1.1;
+    }
+
+    .modal-sub {
+      margin: 6px 0 16px;
+      font-size: 14px;
+      font-weight: 800;
+      opacity: 0.88;
+      line-height: 1.35;
+    }
+
+    .score-grid {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .score-box {
+      background: #fff;
+      border: 3px solid #1e1b24;
+      border-radius: 12px;
+      padding: 8px 14px;
+      min-width: 100px;
+    }
+    .score-label {
+      font-size: 10px;
+      font-weight: 900;
+      text-transform: uppercase;
+      color: #666;
+    }
+    .score-val {
+      font-size: 21px;
+      font-weight: 900;
+    }
+
+    .modal-btns {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .btn-primary {
+      background: #4ecdc4;
+      font-size: 16px;
+      padding: 11px;
+    }
+    .btn-danger {
+      background: #ff006e;
+      color: #fff;
+      font-size: 16px;
+      padding: 12px;
+    }
+
+    @keyframes glowPulse {
+      0%, 100% { box-shadow: 0 5px 0 #1e1b24, 0 0 14px rgba(255, 0, 110, 0.7); transform: scale(1); }
+      50% { box-shadow: 0 5px 0 #1e1b24, 0 0 28px rgba(255, 190, 11, 0.95); transform: scale(1.03); }
+    }
+    .btn-ultimate {
+      background: linear-gradient(135deg, #ff006e, #ff5400);
+      color: #fff;
+      font-size: 18px;
+      padding: 14px;
+      letter-spacing: 0.5px;
+      animation: glowPulse 1.2s ease-in-out infinite;
+    }
+
+    .world-group { margin-bottom: 14px; }
+    .world-group-title {
+      font-size: 13px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 2.5px solid #1e1b24;
+      margin-bottom: 8px;
+      display: inline-block;
+    }
+    .level-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 8px;
+    }
+    .lvl-btn {
+      text-align: left;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .lvl-btn.active { background: #ffe66d; }
+    .lvl-btn.locked {
+      opacity: 0.45;
+      background: #d8d8d8;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+    .lvl-btn.locked:hover {
+      transform: none;
+      box-shadow: none;
+    }
+    .lvl-btn-num { font-size: 10px; font-weight: 900; opacity: 0.65; text-transform: uppercase; }
+    .lvl-btn-name { font-size: 12px; font-weight: 900; }
+
+    @media (max-width: 680px) {
+      .hide-sm { display: none; }
+      .course-title { max-width: 125px; font-size: 12.5px; }
+      .hud-bar { padding: 5px 8px; gap: 5px; }
+      .taunt-banner { font-size: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top HUD -->
+    <header id="hudBar" class="hud-bar">
+      <div class="hud-left">
+        <div class="brand-badge">JANKY BALL 2</div>
+        <div class="course-meta">
+          <span id="hudWorldTag" class="world-tag">W1-1 • GRASSY HILLS</span>
+          <span id="hudCourseName" class="course-title">Baby's First Bounce</span>
+        </div>
+      </div>
+
+      <div class="hud-stats">
+        <div id="hudLivesPill" class="stat-pill" title="Lives remaining in this world">
+          <span id="hudLives" class="hearts-wrap">❤️❤️❤️</span>
+        </div>
+        <div class="stat-pill stat-go" title="Game Overs (3 = Ultimate Fail)">
+          💀 <span id="hudGameOvers">0/3</span>
+        </div>
+        <div class="stat-pill">
+          Shots: <span id="hudShots" class="stat-shots">0</span>
+        </div>
+        <div id="hudStatus" class="status-pill hide-sm">● READY</div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btnReset" class="jank-btn btn-reset" title="Rage Reset (-1 Life) [R]">↺ <span class="hide-sm">Reset</span></button>
+        <button id="btnLevels" class="jank-btn btn-levels" title="Level Select (24 Levels)">☰ <span class="hide-sm">Levels</span></button>
+        <button id="btnBoard" class="jank-btn btn-board" title="Leaderboard">🏆</button>
+        <button id="btnMute" class="jank-btn btn-mute" title="Toggle Audio">🔊</button>
+      </div>
+    </header>
+
+    <!-- Main Game Stage -->
+    <main class="stage">
+      <canvas id="gameCanvas"></canvas>
+      <canvas id="confettiCanvas"></canvas>
+
+      <div id="transitionCurtain" class="transition-curtain">
+        <div id="transitionCard" class="transition-world-card hidden">
+          <div id="twCode" class="tw-code">WORLD 1</div>
+          <div id="twName" class="tw-name">🌿 GRASSY HILLS</div>
+        </div>
+      </div>
+
+      <div id="tauntBanner" class="taunt-banner">Nice shot, grandma.</div>
+
+      <div class="bottom-pill">
+        Drag anywhere &amp; release to shoot! • <span style="color:#ff006e">R</span> to sacrifice a life • 24 Levels / 6 Worlds
+      </div>
+
+      <!-- Level Clear Overlay -->
+      <div id="clearOverlay" class="overlay hidden">
+        <div class="modal-card">
+          <div style="font-size:48px;">🎉</div>
+          <h2 class="modal-title">Level Cleared!</h2>
+          <p id="clearSubtitle" class="modal-sub">Pure janky luck, zero skill.</p>
+          <div class="score-grid">
+            <div class="score-box">
+              <div class="score-label">Level Shots</div>
+              <div id="clearShots" class="score-val stat-shots">0</div>
+            </div>
+            <div class="score-box">
+              <div class="score-label">Lives Left</div>
+              <div id="clearLives" class="score-val">❤️❤️❤️</div>
+            </div>
+          </div>
+          <div class="modal-btns">
+            <button id="btnNextCourse" class="jank-btn btn-primary">Next Level ➜</button>
+            <button id="btnReplayCourse" class="jank-btn">Replay This Nightmare</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- World Game Over Overlay (0 lives -> restart current world) -->
+      <div id="worldGameOverOverlay" class="overlay hidden">
+        <div class="modal-card" style="background:#ffe5ec;">
+          <div style="font-size:52px;">💀🪦</div>
+          <h2 class="modal-title" style="color:#d90429;">WORLD GAME OVER!</h2>
+          <p id="worldGoMsg" class="modal-sub">You lost all 3 lives! Back to Level 1 of this world with 3 fresh lives.</p>
+          <div class="score-grid">
+            <div class="score-box">
+              <div class="score-label">Game Overs</div>
+              <div id="worldGoCount" class="score-val stat-go">1 / 3</div>
+            </div>
+            <div class="score-box">
+              <div class="score-label">World</div>
+              <div id="worldGoName" class="score-val" style="font-size:16px;">W1</div>
+            </div>
+          </div>
+          <button id="btnRestartWorld" class="jank-btn btn-danger" style="width:100%;">Restart World (3 Lives) ↺</button>
+        </div>
+      </div>
+
+      <!-- ULTIMATE FAIL OVERLAY (3 Game Overs!) -->
+      <div id="ultimateFailOverlay" class="overlay hidden" style="background:rgba(20,0,10,0.88);">
+        <div class="modal-card" style="background:#1e1b24; color:#fff; border-color:#ff006e; box-shadow:0 0 35px rgba(255,0,110,0.75);">
+          <div style="font-size:56px;">🤡💀🔥</div>
+          <h2 class="modal-title" style="color:#ffbe0b; font-size:30px;">3 GAME OVERS!</h2>
+          <p style="font-size:18px; font-weight:900; color:#ff006e; margin:10px 0;">
+            YOU SUCK AT THIS GAME.
+          </p>
+          <p class="modal-sub" style="color:#e5e5e5; opacity:1;">
+            Seriously, you burned through 9 lives and got roasted 3 times. You should just restart the entire game and think about your life choices.
+          </p>
+          <div class="score-grid">
+            <div class="score-box" style="background:#2b2d42; border-color:#ff006e; color:#fff;">
+              <div class="score-label" style="color:#ffbe0b;">Total Shots</div>
+              <div id="ufShots" class="score-val">0</div>
+            </div>
+            <div class="score-box" style="background:#2b2d42; border-color:#ff006e; color:#fff;">
+              <div class="score-label" style="color:#ffbe0b;">Total Deaths</div>
+              <div id="ufDeaths" class="score-val">9</div>
+            </div>
+          </div>
+          <button id="btnUltimateRestart" class="jank-btn btn-ultimate" style="width:100%;">
+            RESTART ENTIRE GAME
+          </button>
+        </div>
+      </div>
+
+      <!-- Final Victory Overlay -->
+      <div id="victoryOverlay" class="overlay hidden" style="background:rgba(18,6,34,0.85);">
+        <div class="modal-card" style="background:linear-gradient(160deg,#ffe66d,#ffbe0b); max-width:480px; border-color:#1e1b24; box-shadow:0 12px 0 #1e1b24, 0 0 40px rgba(255,190,11,0.65);">
+          <div style="font-size:60px;">👑🏰🤪</div>
+          <h2 class="modal-title" style="color:#1e1b24; font-size:32px;">ALL 24 CONQUERED!</h2>
+          <p id="winRank" class="modal-sub" style="font-size:17px; color:#d90429; margin-bottom:12px;">Rank: Certified Janky God</p>
+          <div class="score-grid">
+            <div class="score-box">
+              <div class="score-label">Total Shots</div>
+              <div id="winShots" class="score-val stat-shots">0</div>
+            </div>
+            <div class="score-box">
+              <div class="score-label">Deaths</div>
+              <div id="winDeaths" class="score-val">0</div>
+            </div>
+            <div class="score-box">
+              <div class="score-label">Game Overs</div>
+              <div id="winGo" class="score-val stat-go">0/3</div>
+            </div>
+          </div>
+          <div class="lb-input-row">
+            <input id="winNameInput" class="lb-input" type="text" maxlength="16" placeholder="Enter name for Leaderboard..." />
+            <button id="btnSaveScore" class="jank-btn btn-primary" style="padding:8px 14px; font-size:14px;">Save</button>
+          </div>
+          <div class="modal-btns">
+            <button id="btnPlayAgain" class="jank-btn btn-danger" style="width:100%;">Play Again (Why?)</button>
+            <button id="btnViewBoardFromWin" class="jank-btn btn-levels" style="width:100%;">🏆 View Leaderboard</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Leaderboard Modal -->
+      <div id="leaderboardModal" class="overlay hidden">
+        <div class="modal-card" style="max-width:480px; text-align:left;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <h2 style="margin:0; font-size:22px; font-weight:900;">🏆 Hall of Janky Fame</h2>
+            <button id="btnCloseBoard" class="jank-btn" style="background:#ff6b6b; color:#fff;">✕</button>
+          </div>
+          <p style="margin:0 0 8px; font-size:12px; font-weight:800; opacity:0.75;">Session leaderboard (fewest shots wins!).</p>
+          <table class="lb-table">
+            <thead>
+              <tr><th>#</th><th>Player</th><th>Shots</th><th>Deaths</th><th>GOs</th></tr>
+            </thead>
+            <tbody id="lbTableBody"></tbody>
+          </table>
+          <button id="btnCloseBoardBottom" class="jank-btn btn-primary" style="width:100%;">Close</button>
+        </div>
+      </div>
+
+      <!-- World/Level Select Modal -->
+      <div id="levelModal" class="overlay hidden">
+        <div class="modal-card levels-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <h2 style="margin:0; font-size:21px; font-weight:900;">All 24 Levels (6 Worlds)</h2>
+            <button id="btnCloseLevels" class="jank-btn" style="background:#ff6b6b; color:#fff;">✕</button>
+          </div>
+          <div id="levelModalBody"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    /**
+     * JANKY BALL 2: MAXIMUM JANK
+     * Single-file HTML5 Canvas rage physics simulator.
+     * Virtual coordinate space: 1000 x 600.
+     */
+    const VIRTUAL_W = 1000;
+    const VIRTUAL_H = 600;
+
+    // =========================================================================
+    // WORLD METADATA & TAUNTS
+    // =========================================================================
+    const WORLDS = [
+      { id: 0, code: 'W1', name: 'Grassy Hills', emoji: '🌿', hudBg: '#ffe66d' },
+      { id: 1, code: 'W2', name: 'Stupid Water World', emoji: '🌊', hudBg: '#90e0ef' },
+      { id: 2, code: 'W3', name: 'Neon Pinball Arcade', emoji: '🕹️', hudBg: '#e0aaff' },
+      { id: 3, code: 'W4', name: 'Lava Cavern', emoji: '🌋', hudBg: '#ff9f1c' },
+      { id: 4, code: 'W5', name: 'Sky Castle', emoji: '🏰', hudBg: '#f9dcc4' },
+      { id: 5, code: 'W6', name: 'Inside the Fortress', emoji: '👑', hudBg: '#e2d9f3' }
+    ];
+
+    const WORLD_TAUNTS = {
+      0: [
+        "Nice shot, grandma.",
+        "It's literally grass and you still died.",
+        "A turnip could clear World 1.",
+        "Gravity sends its warmest regards.",
+        "The daisies are laughing at you."
+      ],
+      1: [
+        "Glub glub... stupid water wins!",
+        "The buoyancy lied to you. Classic.",
+        "Breakable wood broke. Shocker!",
+        "Your ball is soggy and pathetic.",
+        "Try swimming UP next time, genius."
+      ],
+      2: [
+        "TILT! Zero pinball skill detected.",
+        "Smacked by an annoying flipper!",
+        "BOING! Literally the wrong direction.",
+        "The neon lights blind the weak.",
+        "Coin wasted. Try again."
+      ],
+      3: [
+        "Extra crispy!",
+        "You drank the spicy juice.",
+        "Spikes are sharp. Who knew?",
+        "Roasted by a lava geyser!",
+        "Fireball says hello!"
+      ],
+      4: [
+        "Welcome to Sky Castle. Cry about it.",
+        "So close! Yet SO tragically bad.",
+        "The wind blew your hopes into the void.",
+        "Pure agony. Just as intended.",
+        "Royalty doesn't whiff that hard."
+      ],
+      5: [
+        "The Fortress rejects your weak bounce.",
+        "Verticality: 1, You: 0.",
+        "Almost touched the throne! Psych.",
+        "The torches are judging you.",
+        "Go back down the stairs, peasant."
+      ]
+    };
+
+    const CLEAR_SUBTITLES = [
+      "Against all odds, you survived.",
+      "Pure janky luck, zero skill.",
+      "Wait, that actually worked?!",
+      "The physics engine is furious.",
+      "Don't get cocky. It gets worse."
+    ];
+
+    // =========================================================================
+    // AUDIO ENGINE (Web Audio API Synthesized SFX)
+    // =========================================================================
+    const SoundFX = {
+      ctx: null,
+      muted: false,
+      lastStretch: 0,
+      lastSplash: 0,
+      lastIce: 0,
+
+      init() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      },
+
+      toggleMute() {
+        this.muted = !this.muted;
+        return this.muted;
+      },
+
+      tone(f1, f2, dur, type = 'sine', vol = 0.14) {
+        if (this.muted || !this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(f1, now);
+          osc.frequency.exponentialRampToValueAtTime(Math.max(22, f2), now + dur);
+          g.gain.setValueAtTime(vol, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          osc.connect(g);
+          g.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + dur);
+        } catch (e) {}
+      },
+
+      stretch(ratio) {
+        const now = performance.now();
+        if (now - this.lastStretch < 75) return;
+        this.lastStretch = now;
+        this.tone(125 + ratio * 240, 155 + ratio * 260, 0.05, 'triangle', 0.05);
+      },
+
+      shoot(ratio) {
+        this.init();
+        this.tone(160 + ratio * 150, 540 + ratio * 270, 0.14, 'sawtooth', 0.11);
+      },
+
+      boing(intensity = 1) {
+        const c = Math.min(1.6, Math.max(0.25, intensity));
+        this.tone(135 * c, 320 * c, 0.11, 'triangle', 0.1 * Math.min(1, c));
+      },
+
+      splash() {
+        const now = performance.now();
+        if (now - this.lastSplash < 180) return;
+        this.lastSplash = now;
+        this.tone(300, 120, 0.17, 'sine', 0.12);
+        setTimeout(() => this.tone(420, 690, 0.09, 'sine', 0.06), 55);
+      },
+
+      woodCrack() {
+        this.tone(190, 68, 0.1, 'square', 0.09);
+      },
+
+      bumper() {
+        this.tone(320, 920, 0.14, 'square', 0.1);
+        setTimeout(() => this.tone(680, 1220, 0.1, 'sine', 0.08), 28);
+      },
+
+      flipper() {
+        this.tone(240, 600, 0.08, 'sawtooth', 0.1);
+      },
+
+      mud() {
+        this.tone(115, 48, 0.13, 'sawtooth', 0.08);
+      },
+
+      ice() {
+        const now = performance.now();
+        if (now - this.lastIce < 130) return;
+        this.lastIce = now;
+        this.tone(940 + Math.random() * 350, 1300, 0.05, 'sine', 0.03);
+      },
+
+      sizzle() {
+        this.tone(650, 80, 0.3, 'sawtooth', 0.14);
+        setTimeout(() => this.tone(310, 55, 0.24, 'square', 0.09), 50);
+      },
+
+      spikeStab() {
+        this.tone(880, 140, 0.18, 'sawtooth', 0.15);
+      },
+
+      fail() {
+        const notes = [293.66, 277.18, 261.63, 235];
+        notes.forEach((n, i) => {
+          setTimeout(() => this.tone(n, i === 3 ? n * 0.78 : n * 0.98, i === 3 ? 0.36 : 0.13, 'sawtooth', 0.09), i * 130);
+        });
+      },
+
+      ultimateHorn() {
+        const notes = [196, 185, 174.61, 130.81];
+        notes.forEach((n, i) => {
+          setTimeout(() => this.tone(n, n * 0.88, i === 3 ? 0.65 : 0.2, 'sawtooth', 0.14), i * 210);
+        });
+      },
+
+      win() {
+        const notes = [392, 523.25, 659.25, 783.99];
+        notes.forEach((n, i) => {
+          setTimeout(() => this.tone(n, n * 1.03, i === 3 ? 0.42 : 0.13, 'triangle', 0.15), i * 105);
+        });
+      }
+    };
+
+    const WALL_FRAME = [
+      { x: 0, y: 0, w: 22, h: 600, type: 'normal' },
+      { x: 978, y: 0, w: 22, h: 600, type: 'normal' },
+      { x: 0, y: 0, w: 1000, h: 22, type: 'normal' }
+    ];
+
+    // =========================================================================
+    // 20 HAND-CRAFTED COURSES ACROSS 5 WORLDS
+    // =========================================================================
+    const COURSES = [
+      // ------------------- WORLD 1: GRASSY HILLS (1-4) -------------------
+      {
+        world: 0, name: "Baby's First Bounce",
+        spawn: { x: 105, y: 420 }, goal: { x: 870, y: 410, r: 28 },
+        platforms: [
+          ...WALL_FRAME,
+          { x: 22, y: 470, w: 290, h: 130, type: 'normal' },
+          { x: 400, y: 440, w: 210, h: 46, type: 'normal' },
+          { x: 700, y: 440, w: 278, h: 160, type: 'normal' }
+        ],
+        bumpers: [], movers: [], wood: [], water: [], flippers: [], lava: [], geysers: [], spikes: [], fireballs: [], winds: []
+      },
+      {
+        world: 0, name: "The Tiny Lip",
+        spawn: { x: 95, y: 430 }, goal: { x: 875, y: 438, r: 27 },
+        platforms: [
+          ...WALL_FRAME,
+          { x: 22, y: 470, w: 956, h: 130, type: 'normal' },
+          { x: 790, y: 412, w: 22, h: 60, type: 'bounce' },
+          { x: 480, y: 220, w: 230, h: 30, type: 'bounce' }
+        ],
+        bumpers: [
+          { x: 675, y: 315, r: 24 },
+          { x: 320, y: 78, r: 28 },
+          { x: 520, y: 68, r: 30 },
+          { x: 730, y: 78, r: 28 }
+        ],
+        movers: [], wood: [], water: [], flippers: [], lava: [], geysers: [], spikes: [], fireballs: [], winds: []
+      },
+      {
+        world: 0, name: "Rolling Log Gap",
+        spawn: { x: 95, y: 435 }, goal: { x: 880, y: 170, r: 27 },
+        platforms: [
+          ...WALL_FRAME,
+          { x: 22, y: 480, w: 240, h: 120, type: 'mud' },
+          { x: 320, y: 450, w: 120, h: 34, type: 'bounce' },
+          { x: 775, y: 205, w: 203, h: 38, type: 'normal' }
+        ],
+        movers: [{ x: 500, y: 330, w: 140, h: 30, axis: 'x', amp: 85, speed: 1.9, phase: 0, type: 'normal' }],
+        bumpers: [{ x: 680, y: 295, r: 26 }, { x: 380, y: 250, r: 24 }],
+        wood: [], water: [], flippers: [], lava: [], geysers: [], spikes: [], fireballs: [], winds: []
+      },
+      {
+        world: 0, name: "Cheeky Ridge",
+        spawn: { x: 95, y: 450 }, goal: { x: 880, y: 420, r: 26 },
+        platforms: [
+          ...WALL_FRAME,
+          { x: 22, y: 490, w: 210, h: 110, type: 'normal' },
+          { x: 290, y: 370, w: 95, h: 30, type: 'normal' },
+          { x: 455, y: 260, w: 95, h: 30, type: 'bounce' },
+          { x: 620, y: 360, w: 95, h: 30, type: 'mud' },
+          { x: 770, y: 455, w: 208, h: 145, type: 'normal' }
+        ],
+        bumpers: [{ x: 500, y: 150, r: 24 }],
+        movers: [], wood: [], water: [], flippers: [], lava: [], geysers: [], spikes: [], fireballs: [], winds: []
+      },
+
+      // ------------------- WORLD 2: STUPID WATER WORLD (5-8) -------------------
+      {
+        world: 1, name: "Soggy Dock",
+        spawn: { x: 95, y: 220 }, goal: { x: 885, y: 230, r: 27 },
+        platforms: [
+          ...WALL_FRAME,
+          { x: 22, y: 265, w: 170, h: 335, type: 'normal' },
+          { x: 810, y: 265, w: 168, h: 335, type: 'normal' }
+        ],
+        water: [{ x: 192, y: 300, w: 618, h: 300 }],
+        wood: [
+          { x: 255, y: 280, w: 120, h: 24 },
+          { x: 440, y: 260, w: 120, h: 24 },
+          { x: 625, y: 280, w: 120, h: 24 }
+        ],
+        bumpers: [
+          { x: 300, y: 75, r: 30 },
+          { x: 500, y: 68, r: 32 },
+          { x: 700, y: 75, r: 30 }
+        ],
+        movers: [], flippers: [], lava: [], geysers: [], spikes: [], fireballs: [], winds: []
+      },
+      {
+        world: 1, name: "Broken Pier",
+        spawn: { x: 95, y: 190 }, goal: { x: 890, y: 420, r: 26 },
+        platforms: [
+          ...WALL_FRAME,
+          { x: 22, y: 230, w: 150, h: 370, type: 'normal' },
+          { x: 820, y: 455, w: 158, h: 145, type: 'normal' }
+        ],
+        water: [{ x: 172, y: 320, w: 648, h: 280 }],
+        wood: [
+          { x: 220, y: 245, w: 95, h: 22 },
+          { x: 370, y: 295, w: 95, h: 22 },
+          { x: 520, y: 345, w: 95, h: 22 },
+          { x: 670, y: 395, w: 95, h: 22 }
+        ],
+        bumpers: [
+          { x: 480, y: 165, r: 26 },
+          { x: 700, y: 230, r: 24 },
+          { x: 290, y: 72, r: 28 },
+          { x: 500, y: 66, r: 30 },
+          { x: 720, y: 74, r: 28 }
+        ],
+        movers: [], flippers: [], lava: [], geysers: [], spikes: [], fireballs: [], winds: []
+      },
+      {
+        world: 1, name: "Buoyancy Chaos",
+        spawn: { x: 90, y: 440 }, goal: { x: 895, y: 150, r: 26 },
+        platforms: [
+          ...WALL_FRAME,
+          { x: 22, y: 485, w: 160, h: 115, type: 'normal' },
+          { x: 815, y: 185, w: 163, h: 36, type: 'normal' }
+        ],
+        water: [{ x: 182, y: 190, w: 633, h: 410 }],
+        wood: [
+          { x: 245, y: 410, w: 95, h: 22 },
+          { x: 420, y: 330, w: 95, h: 22 },
+          { x: 600, y: 250, w: 95, h: 22 }
+        ],
+        bumpers: [{ x: 340, y: 240, r: 22 }, { x: 560, y: 410, r: 26 }],
+        movers: [{ x: 450, y: 145, w: 95, h: 22, axis: 'x', amp: 90, speed: 2.0, phase: 0, type: 'bounce' }],
+        flippers: [], lava: [], geysers: [], spikes: [], fireballs: [], winds: []
+      },
+
+      // ------------------- WORLD 3: NEON PINBALL ARCADE (9-12) -------------------
+      {
+        world: 2, name: "Neon Arcade",
+        spawn: { x: 95, y: 460 }, goal: { x: 890, y: 145, r: 26 },
+        platforms: [
+          { x: 0, y: 0, w: 22, h: 600, type: 'bounce' },
+          { x: 978, y: 0, w: 22, h: 600, type: 'bounce' },
+          { x: 0, y: 0, w: 1000, h: 22, type: 'bounce' },
+          { x: 22, y: 505, w: 190, h: 95, type: 'normal' },
+          { x: 810, y: 180, w: 168, h: 30, type: 'normal' },
+          { x: 280, y: 530, w: 460, h: 32, type: 'bounce' }
+        ],
+        bumpers: [
+          { x: 350, y: 340, r: 30 },
+          { x: 520, y: 230, r: 32 },
+          { x: 660, y: 380, r: 28 },
+          { x: 450, y: 415, r: 26 }
+        ],
+        flippers: [{ x: 290, y: 445, len: 88, side: 'right', speed: 2.6, phase: 0 }],
+        movers: [], wood: [], water: [], lava: [], geysers: [], spikes: [], fireballs: [], winds: []
+      },
+      {
+        world: 2, name: "Flipper Frenzy",
+        spawn: { x: 95, y: 450 }, goal: { x: 500, y: 115, r: 25 },
+        platforms: [
+          { x: 0, y: 0, w: 22, h: 600, type: 'bounce' },
+          { x: 978, y: 0, w: 22, h: 600, type: 'bounce' },
+          { x: 0, y: 0, w: 1000, h: 22, type: 'bounce' },
+          { x: 22, y: 495, w: 190, h: 105, type: 'normal' },
+          { x: 788, y: 495, w: 190, h: 105, type: 'bounce' },
+          { x: 425, y: 148, w: 150, h: 26, type: 'normal' }
+        ],
+        bumpers: [
+          { x: 280, y: 280, r: 28 },
+          { x: 720, y: 280, r: 28 },
+          { x: 500, y: 320, r: 34 },
+          { x: 210, y: 76, r: 28 },
+          { x: 360, y: 66, r: 28 },
+          { x: 640, y: 66, r: 28 },
+          { x: 790, y: 76, r: 28 }
+        ],
+        flippers: [
+          { x: 315, y: 470, len: 95, side: 'right', speed: 3.1, phase: 0 },
+          { x: 685, y: 470, len: 95, side: 'left', speed: 3.1, phase: 1.5 }
+        ],
+        movers: [{ x: 430, y: 220, w: 140, h: 22, axis: 'x', amp: 130, speed: 2.3, phase: 0, type: 'bounce' }],
+        wood: [], water: [], lava: [], geysers: [], spikes: [], fireballs: [], winds: []
+      },
+      {
+        world: 2, name: "Tight Squeeze",
+        spawn: { x: 95, y: 480 }, goal: { x: 900, y: 460, r: 25 },
+        platforms: [
+          { x: 0, y: 0, w: 22, h: 600, type: 'bounce' },
+          { x: 978, y: 0, w: 22, h: 600, type: 'bounce' },
+          { x: 0, y: 0, w: 1000, h: 22, type: 'bounce' },
+          { x: 22, y: 520, w: 956, h: 80, type: 'normal' },
+          { x: 340, y: 180, w: 30, h: 340, type: 'bounce' },
+          { x: 500, y: 22, w: 30, h: 370, type: 'bounce' },
+          { x: 660, y: 180, w: 30, h: 340, type: 'bounce' }
+        ],
+        bumpers: [
+          { x: 420, y: 120, r: 22 },
+          { x: 580, y: 420, r: 22 }
+        ],
+        flippers: [{ x: 390, y: 470, len: 80, side: 'right', speed: 2.8, phase: 0.6 }],
+        movers: [], wood: [], water: [], lava: [], geysers: [], spikes: [], fireballs: [], winds: []
+      },
+      {
+        world: 2, name: "Jackpot Nightmare",
+        spawn: { x: 90, y: 470 }, goal: { x: 900, y: 130, r: 24 },
+        platforms: [
+          { x: 0, y: 0, w: 22, h: 600, type: 'bounce' },
+          { x: 978, y: 0, w: 22, h: 600, type: 'bounce' },
+          { x: 0, y: 0, w: 1000, h: 22, type: 'bounce' },
+          { x: 22, y: 515, w: 165, h: 85, type: 'normal' },
+          { x: 825, y: 165, w: 153, h: 28, type: 'normal' }
+        ],
+        bumpers: [
+          { x: 270, y: 390, r: 26 },
+          { x: 420, y: 250, r: 28 },
+          { x: 570, y: 380, r: 30 },
+          { x: 710, y: 250, r: 26 },
+          { x: 330, y: 145, r: 22 }
+        ],
+        flippers: [
+          { x: 290, y: 495, len: 90, side: 'right', speed: 3.4, phase: 0 },
+          { x: 640, y: 495, len: 90, side: 'left', speed: 3.4, phase: 1.2 }
+        ],
+        movers: [{ x: 480, y: 150, w: 100, h: 22, axis: 'y', amp: 70, speed: 2.5, phase: 0, type: 'bounce' }],
+        wood: [], water: [], lava: [], geysers: [], spikes: [], fireballs: [], winds: []
+      },
+
+      // ------------------- WORLD 4: LAVA CAVERN (13-16) -------------------
+      {
+        world: 3, name: "Floor Is Literally Lava",
+        spawn: { x: 95, y: 410 }, goal: { x: 880, y: 395, r: 26 },
+        platforms: [
+          ...WALL_FRAME,
+          { x: 22, y: 455, w: 185, h: 145, type: 'normal' },
+          { x: 300, y: 425, w: 120, h: 32, type: 'normal' },
+          { x: 540, y: 375, w: 120, h: 32, type: 'normal' },
+          { x: 790, y: 430, w: 188, h: 170, type: 'normal' }
+        ],
+        lava: [{ x: 207, y: 545, w: 583, h: 55 }],
+        geysers: [{ x: 455, y: 545, w: 46, maxH: 290, period: 3.0, offset: 0 }],
+        spikes: [{ x: 330, y: 405, w: 40, h: 20, dir: 'up' }],
+        fireballs: [],
+        bumpers: [
+          { x: 280, y: 76, r: 30 },
+          { x: 490, y: 68, r: 32 },
+          { x: 700, y: 76, r: 30 }
+        ],
+        movers: [], wood: [], water: [], flippers: [], winds: []
+      },
+      {
+        world: 3, name: "Spiky Caldera",
+        spawn: { x: 95, y: 430 }, goal: { x: 890, y: 190, r: 25 },
+        platforms: [
+          ...WALL_FRAME,
+          { x: 22, y: 475, w: 175, h: 125, type: 'normal' },
+          { x: 280, y: 430, w: 120, h: 28, type: 'bounce' },
+          { x: 470, y: 310, w: 120, h: 28, type: 'normal' },
+          { x: 640, y: 390, w: 95, h: 28, type: 'bounce' },
+          { x: 800, y: 225, w: 178, h: 34, type: 'normal' }
+        ],
+        lava: [{ x: 197, y: 550, w: 781, h: 50 }],
+        geysers: [
+          { x: 410, y: 550, w: 44, maxH: 340, period: 2.8, offset: 0.4 },
+          { x: 745, y: 550, w: 44, maxH: 330, period: 2.8, offset: 1.8 }
+        ],
+        spikes: [
+          { x: 500, y: 290, w: 50, h: 20, dir: 'up' },
+          { x: 800, y: 205, w: 30, h: 20, dir: 'up' }
+        ],
+        fireballs: [
+          { x: 340, y: 540, vx: 110, vy: -520, period: 3.2, offset: 0, r: 14 }
+        ],
+        bumpers: [], movers: [], wood: [], water: [], flippers: [], winds: []
+      },
+      {
+        world: 3, name: "Fireball Alley",
+        spawn: { x: 95, y: 430 }, goal: { x: 890, y: 410, r: 25 },
+        platforms: [
+          ...WALL_FRAME,
+          { x: 22, y: 475, w: 165, h: 125, type: 'normal' },
+          { x: 250, y: 400, w: 110, h: 28, type: 'normal' },
+          { x: 445, y: 340, w: 110, h: 28, type: 'normal' },
+          { x: 640, y: 400, w: 110, h: 28, type: 'normal' },
+          { x: 815, y: 445, w: 163, h: 155, type: 'normal' }
+        ],
+        lava: [{ x: 187, y: 548, w: 628, h: 52 }],
+        geysers: [{ x: 575, y: 548, w: 44, maxH: 310, period: 2.6, offset: 0 }],
+        spikes: [{ x: 480, y: 320, w: 40, h: 20, dir: 'up' }],
+        fireballs: [
+          { x: 290, y: 540, vx: 0, vy: -560, period: 2.5, offset: 0, r: 15 },
+          { x: 500, y: 540, vx: 0, vy: -600, period: 2.5, offset: 1.2, r: 15 },
+          { x: 710, y: 540, vx: 0, vy: -540, period: 2.5, offset: 0.6, r: 15 }
+        ],
+        bumpers: [
+          { x: 260, y: 74, r: 30 },
+          { x: 495, y: 66, r: 34 },
+          { x: 730, y: 74, r: 30 }
+        ],
+        movers: [], wood: [], water: [], flippers: [], winds: []
+      },
+      {
+        world: 3, name: "Obsidian Gauntlet",
+        spawn: { x: 90, y: 445 }, goal: { x: 895, y: 145, r: 24 },
+        platforms: [
+          ...WALL_FRAME,
+          { x: 22, y: 490, w: 145, h: 110, type: 'normal' },
+          { x: 240, y: 410, w: 95, h: 26, type: 'bounce' },
+          { x: 430, y: 290, w: 100, h: 26, type: 'normal' },
+          { x: 815, y: 180, w: 163, h: 32, type: 'normal' }
+        ],
+        lava: [{ x: 167, y: 550, w: 811, h: 50 }],
+        geysers: [
+          { x: 355, y: 550, w: 42, maxH: 360, period: 2.6, offset: 0 },
+          { x: 640, y: 550, w: 46, maxH: 390, period: 2.6, offset: 1.3 }
+        ],
+        spikes: [{ x: 455, y: 270, w: 44, h: 20, dir: 'up' }],
+        fireballs: [
+          { x: 550, y: 540, vx: 90, vy: -580, period: 2.6, offset: 0.3, r: 14 },
+          { x: 750, y: 540, vx: -80, vy: -560, period: 2.6, offset: 1.5, r: 14 }
+        ],
+        movers: [{ x: 580, y: 245, w: 100, h: 24, axis: 'x', amp: 70, speed: 2.2, phase: 0, type: 'normal' }],
+        bumpers: [], wood: [], water: [], flippers: [], winds: []
+      },
+
+      // ------------------- WORLD 5: SKY CASTLE (17-20) -------------------
+      {
+        world: 4, name: "Drawbridge of Doom",
+        spawn: { x: 85, y: 440 }, goal: { x: 900, y: 165, r: 23 },
+        platforms: [
+          ...WALL_FRAME,
+          { x: 22, y: 485, w: 140, h: 115, type: 'normal' },
+          { x: 830, y: 200, w: 148, h: 30, type: 'normal' }
+        ],
+        wood: [
+          { x: 220, y: 430, w: 80, h: 20 },
+          { x: 375, y: 350, w: 80, h: 20 },
+          { x: 530, y: 275, w: 80, h: 20 },
+          { x: 685, y: 215, w: 80, h: 20 }
+        ],
+        winds: [{ x: 310, y: 110, w: 320, h: 380, fx: -205, fy: -40 }],
+        spikes: [{ x: 830, y: 180, w: 28, h: 20, dir: 'up' }],
+        bumpers: [{ x: 460, y: 165, r: 22 }],
+        movers: [], water: [], flippers: [], lava: [], geysers: [], fireballs: []
+      },
+      {
+        world: 4, name: "Turret Precision",
+        spawn: { x: 85, y: 470 }, goal: { x: 895, y: 130, r: 22 },
+        platforms: [
+          ...WALL_FRAME,
+          { x: 22, y: 515, w: 130, h: 85, type: 'normal' },
+          { x: 260, y: 440, w: 68, h: 24, type: 'bounce' },
+          { x: 410, y: 300, w: 68, h: 24, type: 'normal' },
+          { x: 835, y: 165, w: 143, h: 28, type: 'normal' }
+        ],
+        movers: [
+          { x: 560, y: 250, w: 80, h: 22, axis: 'y', amp: 110, speed: 2.5, phase: 0, type: 'normal' },
+          { x: 700, y: 220, w: 80, h: 22, axis: 'y', amp: 90, speed: 2.7, phase: 1.4, type: 'bounce' }
+        ],
+        spikes: [
+          { x: 410, y: 280, w: 24, h: 20, dir: 'up' },
+          { x: 835, y: 145, w: 24, h: 20, dir: 'up' }
+        ],
+        winds: [{ x: 180, y: 60, w: 200, h: 420, fx: 0, fy: -155 }],
+        bumpers: [], wood: [], water: [], flippers: [], lava: [], geysers: [], fireballs: []
+      },
+      {
+        world: 4, name: "The Royal Troll",
+        spawn: { x: 85, y: 455 }, goal: { x: 900, y: 430, r: 22 },
+        platforms: [
+          ...WALL_FRAME,
+          { x: 22, y: 500, w: 120, h: 100, type: 'normal' },
+          { x: 840, y: 465, w: 138, h: 135, type: 'normal' },
+          { x: 825, y: 420, w: 18, h: 50, type: 'bounce' },
+          { x: 240, y: 160, w: 520, h: 28, type: 'bounce' }
+        ],
+        wood: [{ x: 235, y: 435, w: 85, h: 20 }],
+        movers: [{ x: 520, y: 380, w: 90, h: 22, axis: 'y', amp: 100, speed: 2.6, phase: 0, type: 'ice' }],
+        bumpers: [{ x: 400, y: 295, r: 26 }, { x: 680, y: 295, r: 26 }],
+        spikes: [{ x: 240, y: 188, w: 520, h: 18, dir: 'down' }],
+        winds: [{ x: 420, y: 200, w: 220, h: 360, fx: 165, fy: -60 }],
+        flippers: [], water: [], lava: [], geysers: [], fireballs: []
+      },
+      {
+        world: 4, name: "Crown of Absolute Pain",
+        spawn: { x: 80, y: 465 }, goal: { x: 905, y: 125, r: 21 },
+        platforms: [
+          ...WALL_FRAME,
+          { x: 22, y: 510, w: 115, h: 90, type: 'mud' },
+          { x: 845, y: 158, w: 133, h: 26, type: 'normal' },
+          { x: 830, y: 125, w: 15, h: 35, type: 'bounce' }
+        ],
+        wood: [
+          { x: 215, y: 440, w: 72, h: 20 },
+          { x: 375, y: 330, w: 72, h: 20 }
+        ],
+        movers: [
+          { x: 540, y: 250, w: 80, h: 22, axis: 'x', amp: 70, speed: 2.6, phase: 0, type: 'bounce' },
+          { x: 705, y: 200, w: 75, h: 20, axis: 'y', amp: 65, speed: 2.8, phase: 1.0, type: 'ice' }
+        ],
+        bumpers: [
+          { x: 315, y: 210, r: 24 },
+          { x: 630, y: 400, r: 28 }
+        ],
+        spikes: [
+          { x: 845, y: 138, w: 22, h: 20, dir: 'up' }
+        ],
+        fireballs: [
+          { x: 480, y: 560, vx: 0, vy: -610, period: 2.7, offset: 0, r: 14 }
+        ],
+        winds: [{ x: 280, y: 60, w: 240, h: 480, fx: -125, fy: -85 }],
+        flippers: [], water: [], lava: [], geysers: []
+      },
+
+      // ------------------- WORLD 6: INSIDE THE FORTRESS (21-24) -------------------
+      {
+        world: 5, name: "Fortress Shaft",
+        spawn: { x: 140, y: 515 }, goal: { x: 840, y: 95, r: 24 },
+        platforms: [
+          ...WALL_FRAME,
+          { x: 22, y: 550, w: 956, h: 50, type: 'normal' },
+          { x: 22, y: 420, w: 230, h: 28, type: 'normal' },
+          { x: 350, y: 340, w: 180, h: 28, type: 'bounce' },
+          { x: 640, y: 260, w: 180, h: 28, type: 'normal' },
+          { x: 320, y: 180, w: 170, h: 28, type: 'bounce' },
+          { x: 740, y: 130, w: 238, h: 28, type: 'normal' }
+        ],
+        bumpers: [{ x: 260, y: 250, r: 26 }, { x: 580, y: 140, r: 24 }],
+        spikes: [{ x: 410, y: 530, w: 180, h: 20, dir: 'up' }],
+        movers: [], wood: [], water: [], flippers: [], lava: [], geysers: [], fireballs: [], winds: []
+      },
+      {
+        world: 5, name: "Torchlight Ascent",
+        spawn: { x: 500, y: 510 }, goal: { x: 500, y: 90, r: 23 },
+        platforms: [
+          ...WALL_FRAME,
+          { x: 22, y: 545, w: 956, h: 55, type: 'normal' },
+          { x: 150, y: 440, w: 140, h: 24, type: 'bounce' },
+          { x: 710, y: 440, w: 140, h: 24, type: 'bounce' },
+          { x: 390, y: 345, w: 220, h: 24, type: 'normal' },
+          { x: 160, y: 230, w: 130, h: 24, type: 'bounce' },
+          { x: 710, y: 230, w: 130, h: 24, type: 'bounce' },
+          { x: 415, y: 126, w: 170, h: 26, type: 'normal' }
+        ],
+        movers: [
+          { x: 445, y: 240, w: 110, h: 22, axis: 'x', amp: 120, speed: 2.3, phase: 0, type: 'normal' }
+        ],
+        wood: [
+          { x: 280, y: 390, w: 90, h: 20 },
+          { x: 630, y: 390, w: 90, h: 20 }
+        ],
+        bumpers: [{ x: 320, y: 155, r: 24 }, { x: 680, y: 155, r: 24 }],
+        spikes: [{ x: 440, y: 325, w: 120, h: 20, dir: 'up' }],
+        water: [], flippers: [], lava: [], geysers: [], fireballs: [], winds: []
+      },
+      {
+        world: 5, name: "Bell Tower Climb",
+        spawn: { x: 110, y: 505 }, goal: { x: 880, y: 88, r: 22 },
+        platforms: [
+          ...WALL_FRAME,
+          { x: 22, y: 545, w: 260, h: 55, type: 'normal' },
+          { x: 780, y: 122, w: 198, h: 28, type: 'normal' },
+          { x: 380, y: 22, w: 28, h: 280, type: 'bounce' },
+          { x: 600, y: 250, w: 28, h: 350, type: 'bounce' }
+        ],
+        lava: [{ x: 282, y: 555, w: 318, h: 45 }, { x: 628, y: 555, w: 350, h: 45 }],
+        movers: [
+          { x: 210, y: 390, w: 90, h: 22, axis: 'y', amp: 95, speed: 2.2, phase: 0, type: 'bounce' },
+          { x: 460, y: 360, w: 90, h: 22, axis: 'y', amp: 120, speed: 2.5, phase: 1.4, type: 'normal' },
+          { x: 690, y: 260, w: 90, h: 22, axis: 'y', amp: 90, speed: 2.4, phase: 0.7, type: 'bounce' }
+        ],
+        bumpers: [{ x: 180, y: 190, r: 26 }, { x: 495, y: 120, r: 26 }],
+        spikes: [{ x: 780, y: 102, w: 24, h: 20, dir: 'up' }],
+        wood: [], water: [], flippers: [], geysers: [], fireballs: [], winds: []
+      },
+      {
+        world: 5, name: "The Royal Throne (Bonus!)", isThrone: true,
+        spawn: { x: 500, y: 505 }, goal: { x: 500, y: 112, r: 30 },
+        platforms: [
+          ...WALL_FRAME,
+          { x: 22, y: 545, w: 956, h: 55, type: 'normal' },
+          { x: 140, y: 425, w: 130, h: 24, type: 'bounce' },
+          { x: 730, y: 425, w: 130, h: 24, type: 'bounce' },
+          { x: 280, y: 295, w: 120, h: 24, type: 'bounce' },
+          { x: 600, y: 295, w: 120, h: 24, type: 'bounce' },
+          { x: 400, y: 155, w: 200, h: 28, type: 'normal' }
+        ],
+        bumpers: [
+          { x: 210, y: 220, r: 26 },
+          { x: 790, y: 220, r: 26 },
+          { x: 500, y: 365, r: 28 }
+        ],
+        wood: [{ x: 435, y: 235, w: 130, h: 20 }],
+        movers: [], water: [], flippers: [], lava: [], geysers: [], spikes: [], fireballs: [], winds: []
+      }
+    ];
+
+    // =========================================================================
+    // STATE
+    // =========================================================================
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let viewScale = 1, viewOffsetX = 0, viewOffsetY = 0;
+    let currentIdx = 0;
+    let maxUnlockedIdx = 0;
+    let lives = 3;
+    let gameOvers = 0;
+    let devMode = false;
+    let codeBuffer = '';
+    let totalShots = 0, courseShots = 0, totalDeaths = 0;
+    let courseCleared = false, gameWon = false, modalBlocked = false;
+    let simTime = 0, screenShake = 0, hitStop = 0, lightningAlpha = 0;
+    let leaderboard = [
+      { name: 'JankMaster', shots: 85, deaths: 4, gos: 0 },
+      { name: 'SirBounces', shots: 142, deaths: 11, gos: 1 },
+      { name: 'RageQuitter', shots: 220, deaths: 19, gos: 2 }
+    ];
+    let confetti = [];
+    let transitionTimer = null;
+
+    const ball = {
+      x: 105, y: 420,
+      vx: 0, vy: 0,
+      r: 16,
+      angle: 0, omega: 0,
+      squashX: 1, squashY: 1,
+      resting: true,
+      panicTimer: 0,
+      squintTimer: 0,
+      dizzyTimer: 0,
+      deadTimer: 0,
+      inWater: false
+    };
+
+    const drag = { active: false, startX: 0, startY: 0, currX: 0, currY: 0, maxPull: 170 };
+
+    let particles = [];
+    let woodStates = [];
+    let currentMovers = [];
+    let currentFlippers = [];
+    let currentGeysers = [];
+    let currentFireballs = [];
+
+    // DOM refs
+    const hudBar = document.getElementById('hudBar');
+    const hudWorldTag = document.getElementById('hudWorldTag');
+    const hudCourseName = document.getElementById('hudCourseName');
+    const hudLivesPill = document.getElementById('hudLivesPill');
+    const hudLives = document.getElementById('hudLives');
+    const hudGameOvers = document.getElementById('hudGameOvers');
+    const hudShots = document.getElementById('hudShots');
+    const hudStatus = document.getElementById('hudStatus');
+    const tauntBanner = document.getElementById('tauntBanner');
+
+    const clearOverlay = document.getElementById('clearOverlay');
+    const clearShots = document.getElementById('clearShots');
+    const clearLives = document.getElementById('clearLives');
+    const clearSubtitle = document.getElementById('clearSubtitle');
+
+    const worldGameOverOverlay = document.getElementById('worldGameOverOverlay');
+    const worldGoMsg = document.getElementById('worldGoMsg');
+    const worldGoCount = document.getElementById('worldGoCount');
+    const worldGoName = document.getElementById('worldGoName');
+
+    const ultimateFailOverlay = document.getElementById('ultimateFailOverlay');
+    const ufShots = document.getElementById('ufShots');
+    const ufDeaths = document.getElementById('ufDeaths');
+
+    const victoryOverlay = document.getElementById('victoryOverlay');
+    const winShots = document.getElementById('winShots');
+    const winDeaths = document.getElementById('winDeaths');
+    const winGo = document.getElementById('winGo');
+    const winRank = document.getElementById('winRank');
+    const winNameInput = document.getElementById('winNameInput');
+
+    const leaderboardModal = document.getElementById('leaderboardModal');
+    const lbTableBody = document.getElementById('lbTableBody');
+    const transitionCurtain = document.getElementById('transitionCurtain');
+    const transitionCard = document.getElementById('transitionCard');
+    const twCode = document.getElementById('twCode');
+    const twName = document.getElementById('twName');
+    const confettiCanvas = document.getElementById('confettiCanvas');
+    const confettiCtx = confettiCanvas.getContext('2d');
+
+    const levelModal = document.getElementById('levelModal');
+    const levelModalBody = document.getElementById('levelModalBody');
+
+    // =========================================================================
+    // RESIZE & COORDS
+    // =========================================================================
+    function resizeCanvas() {
+      const parent = canvas.parentElement;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = parent.clientWidth * dpr;
+      canvas.height = parent.clientHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+
+      const sx = parent.clientWidth / VIRTUAL_W;
+      const sy = parent.clientHeight / VIRTUAL_H;
+      viewScale = Math.min(sx, sy);
+      viewOffsetX = (parent.clientWidth - VIRTUAL_W * viewScale) / 2;
+      viewOffsetY = (parent.clientHeight - VIRTUAL_H * viewScale) / 2;
+    }
+
+    function clientToVirtual(cx, cy) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: (cx - rect.left - viewOffsetX) / viewScale,
+        y: (cy - rect.top - viewOffsetY) / viewScale
+      };
+    }
+
+    function loadCourse(idx, { resetEntireGame = false, resetWorldLives = false, skipTransition = false } = {}) {
+      const prevWorld = COURSES[currentIdx].world;
+      const nextIdx = Math.max(0, Math.min(COURSES.length - 1, idx));
+      const newWorld = COURSES[nextIdx].world;
+      const worldChanged = !skipTransition && !resetEntireGame && newWorld !== prevWorld;
+
+      const applyLoad = () => {
+        currentIdx = nextIdx;
+        if (currentIdx > maxUnlockedIdx) maxUnlockedIdx = currentIdx;
+
+        if (resetEntireGame) {
+          totalShots = 0;
+          totalDeaths = 0;
+          gameOvers = 0;
+          lives = 3;
+          maxUnlockedIdx = 0;
+          confetti = [];
+        } else if (resetWorldLives || newWorld !== prevWorld) {
+          lives = 3;
+        }
+
+        courseShots = 0;
+        courseCleared = false;
+        gameWon = false;
+        hideAllOverlays();
+
+        const c = COURSES[currentIdx];
+        woodStates = c.wood.map(() => ({ state: 'solid', timer: 0, shake: 0 }));
+        hudBar.style.background = WORLDS[c.world].hudBg;
+
+        resetBall();
+        updateHUD();
+      };
+
+      if (skipTransition) {
+        applyLoad();
+        return;
+      }
+
+      if (transitionTimer) clearTimeout(transitionTimer);
+      if (worldChanged) {
+        const w = WORLDS[newWorld];
+        twCode.textContent = `WORLD ${w.id + 1}`;
+        twName.textContent = `${w.emoji} ${w.name.toUpperCase()}`;
+        transitionCard.classList.remove('hidden');
+      } else {
+        transitionCard.classList.add('hidden');
+      }
+      transitionCurtain.classList.add('show');
+      transitionTimer = setTimeout(() => {
+        applyLoad();
+        transitionTimer = setTimeout(() => {
+          transitionCurtain.classList.remove('show');
+        }, worldChanged ? 1050 : 180);
+      }, 240);
+    }
+
+    // =========================================================================
+    // COURSE LOAD, LIVES & GAME OVER SYSTEM
+    // =========================================================================
+    function hideAllOverlays() {
+      clearOverlay.classList.add('hidden');
+      worldGameOverOverlay.classList.add('hidden');
+      ultimateFailOverlay.classList.add('hidden');
+      victoryOverlay.classList.add('hidden');
+      modalBlocked = false;
+    }
+
+    function resetBall() {
+      const c = COURSES[currentIdx];
+      ball.x = c.spawn.x;
+      ball.y = c.spawn.y;
+      ball.vx = 0; ball.vy = 0;
+      ball.angle = 0; ball.omega = 0;
+      ball.squashX = 1; ball.squashY = 1;
+      ball.resting = true;
+      ball.panicTimer = 0;
+      ball.squintTimer = 0;
+      ball.dizzyTimer = 0;
+      ball.deadTimer = 0;
+      ball.inWater = false;
+      drag.active = false;
+      spawnParticles(ball.x, ball.y, '#4ecdc4', 10, 150);
+    }
+
+    function triggerDeath(reason = null, kind = 'normal') {
+      if (courseCleared || gameWon || modalBlocked || ball.deadTimer > 0) return;
+
+      if (!devMode) {
+        lives = Math.max(0, lives - 1);
+      }
+      totalDeaths++;
+      ball.deadTimer = 0.72;
+      ball.vx = 0; ball.vy = 0;
+      ball.dizzyTimer = 0.72;
+      screenShake = 16;
+      hitStop = 0.065;
+
+      if (kind === 'fire') {
+        SoundFX.sizzle();
+        spawnParticles(ball.x, ball.y, '#ff5400', 22, 260);
+        spawnParticles(ball.x, ball.y, '#ffbe0b', 14, 180);
+      } else if (kind === 'spike') {
+        SoundFX.spikeStab();
+        spawnParticles(ball.x, ball.y, '#e5e5e5', 14, 220);
+        spawnParticles(ball.x, ball.y, '#ff006e', 14, 200);
+      } else {
+        SoundFX.fail();
+        spawnParticles(ball.x, ball.y, '#ff006e', 18, 210);
+      }
+
+      const w = COURSES[currentIdx].world;
+      const pool = WORLD_TAUNTS[w];
+      showTaunt(reason || pool[Math.floor(Math.random() * pool.length)]);
+      updateHUD();
+    }
+
+    function handlePostDeath() {
+      if (devMode || lives > 0) {
+        // Still has lives -> reset current level
+        const c = COURSES[currentIdx];
+        woodStates = c.wood.map(() => ({ state: 'solid', timer: 0, shake: 0 }));
+        resetBall();
+        updateHUD();
+      } else {
+        // Lost all 3 lives -> Game Over!
+        gameOvers++;
+        modalBlocked = true;
+        updateHUD();
+
+        if (gameOvers >= 3) {
+          // ULTIMATE FAIL!
+          SoundFX.ultimateHorn();
+          ufShots.textContent = totalShots;
+          ufDeaths.textContent = totalDeaths;
+          ultimateFailOverlay.classList.remove('hidden');
+        } else {
+          // World Game Over -> back to Level 1 of current world
+          SoundFX.fail();
+          const w = WORLDS[COURSES[currentIdx].world];
+          worldGoCount.textContent = `${gameOvers} / 3`;
+          worldGoName.textContent = `${w.emoji} ${w.code}`;
+          worldGoMsg.textContent = `You lost all 3 lives in ${w.name}! Back to ${w.code}-1 with 3 fresh lives.`;
+          worldGameOverOverlay.classList.remove('hidden');
+        }
+      }
+    }
+
+    function showTaunt(text, isRefill = false) {
+      tauntBanner.textContent = text;
+      tauntBanner.classList.remove('taunt-active', 'taunt-refill');
+      void tauntBanner.offsetWidth;
+      if (isRefill) tauntBanner.classList.add('taunt-refill');
+      tauntBanner.classList.add('taunt-active');
+    }
+
+    function flashLivesRefill() {
+      hudLivesPill.classList.remove('lives-refill-pulse');
+      void hudLivesPill.offsetWidth;
+      hudLivesPill.classList.add('lives-refill-pulse');
+      showTaunt(`+3 LIVES! (${lives} TOTAL) ❤️`, true);
+    }
+
+    function canShoot() {
+      if (courseCleared || gameWon || modalBlocked || ball.deadTimer > 0) return false;
+      return ball.resting || Math.hypot(ball.vx, ball.vy) < 34 || ball.inWater;
+    }
+
+    function renderHearts(n) {
+      if (devMode) return '∞';
+      if (n <= 5) return '❤️'.repeat(n) + '🖤'.repeat(Math.max(0, 3 - n));
+      return `❤️ × ${n}`;
+    }
+
+    function updateHUD() {
+      const c = COURSES[currentIdx];
+      const w = WORLDS[c.world];
+      const levelInWorld = (currentIdx % 4) + 1;
+      hudWorldTag.textContent = `${w.code}-${levelInWorld} • ${w.emoji} ${w.name.toUpperCase()}`;
+      hudCourseName.textContent = c.name;
+      hudLives.textContent = renderHearts(lives);
+      hudGameOvers.textContent = `${gameOvers}/3`;
+      hudShots.textContent = totalShots;
+
+      if (canShoot()) {
+        hudStatus.textContent = ball.inWater ? '● SOGGY' : '● READY';
+        hudStatus.style.background = ball.inWater ? '#48cae4' : '#4ecdc4';
+        hudStatus.style.color = '#1e1b24';
+      } else {
+        hudStatus.textContent = ball.deadTimer > 0 ? '● DEAD' : '● CHAOS';
+        hudStatus.style.background = '#ff006e';
+        hudStatus.style.color = '#fff';
+      }
+    }
+
+    function buildLevelModal() {
+      levelModalBody.innerHTML = '';
+      WORLDS.forEach((w) => {
+        const group = document.createElement('div');
+        group.className = 'world-group';
+
+        const title = document.createElement('div');
+        title.className = 'world-group-title';
+        title.style.background = w.hudBg;
+        title.textContent = `${w.emoji} ${w.code}: ${w.name}`;
+        group.appendChild(title);
+
+        const grid = document.createElement('div');
+        grid.className = 'level-grid';
+
+        COURSES.forEach((c, idx) => {
+          if (c.world !== w.id) return;
+          const locked = !devMode && idx > maxUnlockedIdx;
+          const btn = document.createElement('button');
+          btn.className = `jank-btn lvl-btn ${idx === currentIdx ? 'active' : ''} ${locked ? 'locked' : ''}`;
+          btn.disabled = locked;
+          btn.innerHTML = `<span class="lvl-btn-num">${w.code}-${(idx % 4) + 1} (Lv ${idx + 1}) ${locked ? '🔒' : ''}</span><span class="lvl-btn-name">${locked ? 'Locked' : c.name}</span>`;
+          if (!locked) {
+            btn.addEventListener('click', () => {
+              levelModal.classList.add('hidden');
+              loadCourse(idx, { resetWorldLives: true });
+            });
+          }
+          grid.appendChild(btn);
+        });
+        group.appendChild(grid);
+        levelModalBody.appendChild(group);
+      });
+    }
+
+    function showVictory() {
+      gameWon = true;
+      modalBlocked = true;
+      hideAllOverlays();
+      winShots.textContent = totalShots;
+      winDeaths.textContent = totalDeaths;
+      winGo.textContent = `${gameOvers}/3`;
+      let rank = 'Certified Janky God';
+      if (gameOvers >= 2) rank = 'Barely Survived (Still Impressive)';
+      else if (gameOvers === 1) rank = 'Glorious Rage Survivor';
+      else if (totalDeaths <= 5) rank = 'Suspiciously Skilled';
+      winRank.textContent = `Rank: ${rank}`;
+      winNameInput.value = '';
+      victoryOverlay.classList.remove('hidden');
+      spawnConfetti();
+      SoundFX.win();
+    }
+
+    function spawnConfetti() {
+      confetti = [];
+      const colors = ['#ff006e', '#ffe66d', '#00f5d4', '#ff5400', '#9b5de5', '#fff'];
+      for (let i = 0; i < 140; i++) {
+        confetti.push({
+          x: Math.random() * confettiCanvas.width,
+          y: -20 - Math.random() * 200,
+          vx: (Math.random() - 0.5) * 140,
+          vy: 120 + Math.random() * 190,
+          size: 6 + Math.random() * 7,
+          rot: Math.random() * Math.PI * 2,
+          vr: (Math.random() - 0.5) * 10,
+          color: colors[i % colors.length]
+        });
+      }
+    }
+
+    function renderLeaderboard() {
+      const sorted = [...leaderboard].sort((a, b) => a.shots - b.shots);
+      lbTableBody.innerHTML = sorted.map((e, i) => `
+        <tr>
+          <td>${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1}</td>
+          <td>${e.name.replace(/</g, '&lt;')}</td>
+          <td>${e.shots}</td>
+          <td>${e.deaths}</td>
+          <td>${e.gos}/3</td>
+        </tr>
+      `).join('');
+    }
+
+    // =========================================================================
+    // PARTICLES
+    // =========================================================================
+    function spawnParticles(x, y, color, count = 8, speed = 170, grav = 420) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const s = (0.25 + Math.random() * 0.75) * speed;
+        particles.push({
+          x, y,
+          vx: Math.cos(a) * s,
+          vy: Math.sin(a) * s - 45,
+          r: 3 + Math.random() * 4.5,
+          color, grav,
+          life: 0.4 + Math.random() * 0.4,
+          maxLife: 0.8
+        });
+      }
+    }
+
+    // =========================================================================
+    // INPUT (Mouse & Touch)
+    // =========================================================================
+    function onDown(cx, cy) {
+      SoundFX.init();
+      if (!canShoot()) return;
+      const p = clientToVirtual(cx, cy);
+      drag.active = true;
+      drag.startX = p.x; drag.startY = p.y;
+      drag.currX = p.x; drag.currY = p.y;
+    }
+
+    function onMove(cx, cy) {
+      if (!drag.active) return;
+      const p = clientToVirtual(cx, cy);
+      drag.currX = p.x; drag.currY = p.y;
+      const d = Math.min(drag.maxPull, Math.hypot(drag.startX - drag.currX, drag.startY - drag.currY));
+      if (d > 14) SoundFX.stretch(d / drag.maxPull);
+    }
+
+    function onUp() {
+      if (!drag.active) return;
+      drag.active = false;
+      const dx = drag.startX - drag.currX;
+      const dy = drag.startY - drag.currY;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 14) return;
+
+      const clamped = Math.min(drag.maxPull, dist);
+      const power = clamped / drag.maxPull;
+      const nx = dx / dist, ny = dy / dist;
+
+      // INTENTIONALLY JANKY LAUNCH: random angle wobble + subtle power variance
+      const jitterAngle = (Math.random() - 0.5) * 0.11;
+      const cos = Math.cos(jitterAngle), sin = Math.sin(jitterAngle);
+      const jx = nx * cos - ny * sin;
+      const jy = nx * sin + ny * cos;
+
+      const powerJitter = 0.92 + Math.random() * 0.16;
+      const waterPenalty = ball.inWater ? 0.68 : 1.0;
+      const spd = (205 + power * 800) * powerJitter * waterPenalty;
+      ball.vx = jx * spd;
+      ball.vy = jy * spd;
+      ball.omega = (Math.random() - 0.5) * 18;
+      ball.resting = false;
+      ball.squashX = 1.36;
+      ball.squashY = 0.68;
+
+      totalShots++; courseShots++;
+      SoundFX.shoot(power);
+      spawnParticles(ball.x, ball.y, '#ffe66d', 10, 140);
+      updateHUD();
+    }
+
+    canvas.addEventListener('mousedown', (e) => onDown(e.clientX, e.clientY));
+    window.addEventListener('mousemove', (e) => onMove(e.clientX, e.clientY));
+    window.addEventListener('mouseup', onUp);
+
+    canvas.addEventListener('touchstart', (e) => { if (e.touches[0]) onDown(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+    window.addEventListener('touchmove', (e) => { if (e.touches[0] && drag.active) onMove(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+    window.addEventListener('touchend', onUp);
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key.length === 1) {
+        codeBuffer = (codeBuffer + e.key).slice(-7);
+        const lowerBuf = codeBuffer.toLowerCase();
+        if (lowerBuf === 'devmode') {
+          devMode = true;
+          showTaunt('DEV MODE ON: UNLIMITED LIVES & ALL LEVELS! ♾️', true);
+          updateHUD();
+          if (!levelModal.classList.contains('hidden')) buildLevelModal();
+          codeBuffer = '';
+          return;
+        }
+        if (lowerBuf.endsWith('normal')) {
+          if (devMode) {
+            devMode = false;
+            showTaunt('DEV MODE OFF — BACK TO NORMAL!', true);
+            updateHUD();
+            if (!levelModal.classList.contains('hidden')) buildLevelModal();
+          }
+          codeBuffer = '';
+          return;
+        }
+      }
+      if (e.key.toLowerCase() === 'r') { SoundFX.init(); triggerDeath("Manual rage-reset! (-1 Life)"); }
+    });
+
+    document.getElementById('btnReset').addEventListener('click', () => {
+      SoundFX.init();
+      triggerDeath("Sacrificed a life for nothing.");
+    });
+    document.getElementById('btnLevels').addEventListener('click', () => {
+      buildLevelModal();
+      levelModal.classList.remove('hidden');
+    });
+    document.getElementById('btnCloseLevels').addEventListener('click', () => levelModal.classList.add('hidden'));
+    document.getElementById('btnBoard').addEventListener('click', () => {
+      renderLeaderboard();
+      leaderboardModal.classList.remove('hidden');
+    });
+    document.getElementById('btnCloseBoard').addEventListener('click', () => leaderboardModal.classList.add('hidden'));
+    document.getElementById('btnCloseBoardBottom').addEventListener('click', () => leaderboardModal.classList.add('hidden'));
+    document.getElementById('btnViewBoardFromWin').addEventListener('click', () => {
+      renderLeaderboard();
+      leaderboardModal.classList.remove('hidden');
+    });
+    document.getElementById('btnSaveScore').addEventListener('click', () => {
+      const raw = winNameInput.value.trim();
+      const name = raw || 'Anonymous';
+      leaderboard.push({ name, shots: totalShots, deaths: totalDeaths, gos: gameOvers });
+      winNameInput.value = '';
+      renderLeaderboard();
+      leaderboardModal.classList.remove('hidden');
+    });
+    document.getElementById('btnMute').addEventListener('click', (e) => {
+      SoundFX.init();
+      e.currentTarget.textContent = SoundFX.toggleMute() ? '🔇' : '🔊';
+    });
+    document.getElementById('btnNextCourse').addEventListener('click', () => {
+      if (currentIdx < COURSES.length - 1) loadCourse(currentIdx + 1);
+      else showVictory();
+    });
+    document.getElementById('btnReplayCourse').addEventListener('click', () => loadCourse(currentIdx));
+    document.getElementById('btnRestartWorld').addEventListener('click', () => {
+      const worldStartIdx = COURSES[currentIdx].world * 4;
+      loadCourse(worldStartIdx, { resetWorldLives: true });
+    });
+    document.getElementById('btnUltimateRestart').addEventListener('click', () => {
+      loadCourse(0, { resetEntireGame: true });
+    });
+    document.getElementById('btnPlayAgain').addEventListener('click', () => {
+      loadCourse(0, { resetEntireGame: true });
+    });
+
+    // =========================================================================
+    // PHYSICS UPDATE (MAXIMUM JANK!)
+    // =========================================================================
+    function updatePhysics(dt) {
+      simTime += dt;
+      if (hitStop > 0) { hitStop -= dt; return; }
+
+      const c = COURSES[currentIdx];
+
+      // Occasional Sky Castle lightning flash
+      if (c.world === 4 && Math.random() < 0.004) lightningAlpha = 0.55;
+      lightningAlpha = Math.max(0, lightningAlpha - dt * 2.2);
+
+      screenShake = Math.max(0, screenShake - dt * 32);
+      ball.squashX += (1 - ball.squashX) * Math.min(1, dt * 10);
+      ball.squashY += (1 - ball.squashY) * Math.min(1, dt * 10);
+      ball.squintTimer = Math.max(0, ball.squintTimer - dt);
+      ball.panicTimer = Math.max(0, ball.panicTimer - dt);
+      ball.dizzyTimer = Math.max(0, ball.dizzyTimer - dt);
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt; p.y += p.vy * dt;
+        p.vy += p.grav * dt;
+        p.life -= dt;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+
+      // Death countdown
+      if (ball.deadTimer > 0) {
+        ball.deadTimer -= dt;
+        if (ball.deadTimer <= 0) handlePostDeath();
+        return;
+      }
+
+      // Breakable wood platforms
+      c.wood.forEach((w, i) => {
+        const ws = woodStates[i];
+        if (ws.state === 'cracking') {
+          ws.timer += dt;
+          ws.shake = Math.sin(simTime * 65) * 4.5;
+          if (ws.timer > 0.55) {
+            ws.state = 'broken';
+            ws.timer = 0;
+            SoundFX.woodCrack();
+            spawnParticles(w.x + w.w / 2, w.y + w.h / 2, '#9c6644', 14, 175);
+          }
+        } else if (ws.state === 'broken') {
+          ws.timer += dt;
+          if (ws.timer > 2.9) {
+            ws.state = 'solid';
+            ws.timer = 0;
+            ws.shake = 0;
+            spawnParticles(w.x + w.w / 2, w.y + w.h / 2, '#dda15e', 6, 80, -40);
+          }
+        }
+      });
+
+      // Moving platforms
+      currentMovers = c.movers.map((m) => {
+        const off = Math.sin(simTime * m.speed + m.phase) * m.amp;
+        return { ...m, x: m.axis === 'x' ? m.x + off : m.x, y: m.axis === 'y' ? m.y + off : m.y };
+      });
+
+      // Annoying flippers (auto-flip on timer OR when ball gets close!)
+      currentFlippers = c.flippers.map((f) => {
+        const wave = Math.sin(simTime * f.speed + f.phase);
+        const distToBall = Math.hypot(ball.x - f.x, ball.y - f.y);
+        const proximitySnap = distToBall < f.len + 28 && Math.sin(simTime * 14) > 0;
+        const snapping = wave > 0.68 || proximitySnap;
+        const snap = snapping ? -0.72 : 0.36;
+        const angle = f.side === 'right' ? snap : Math.PI - snap;
+        const ex = f.x + Math.cos(angle) * f.len;
+        const ey = f.y + Math.sin(angle) * f.len;
+        return { ...f, angle, ex, ey, snapping };
+      });
+
+      // Lava geysers
+      currentGeysers = c.geysers.map((g) => {
+        const cyc = (simTime + g.offset) % g.period;
+        const telegraph = cyc > g.period * 0.45 && cyc < g.period * 0.64;
+        const active = cyc >= g.period * 0.64 && cyc < g.period * 0.88;
+        const h = active ? g.maxH * (0.85 + Math.sin(simTime * 24) * 0.15) : 0;
+        return { ...g, telegraph, active, h };
+      });
+
+      // Fireballs
+      currentFireballs = c.fireballs.map((fb) => {
+        const t = (simTime + fb.offset) % fb.period;
+        const fx = fb.x + fb.vx * t;
+        const fy = fb.y + fb.vy * t + 0.5 * 520 * t * t;
+        return { ...fb, fx, fy };
+      });
+
+      if (courseCleared || gameWon || modalBlocked) return;
+
+      const substeps = 4;
+      const sdt = dt / substeps;
+      const gravity = 840;
+
+      const solidWood = c.wood.map((w, i) => ({ ...w, idx: i, type: 'wood', state: woodStates[i].state }))
+                              .filter(w => w.state !== 'broken');
+      const allRects = [...c.platforms, ...currentMovers, ...solidWood];
+
+      for (let s = 0; s < substeps; s++) {
+        let inWater = false;
+        for (const wz of c.water) {
+          if (ball.x > wz.x && ball.x < wz.x + wz.w && ball.y > wz.y && ball.y < wz.y + wz.h) {
+            inWater = true; break;
+          }
+        }
+        if (inWater && !ball.inWater) {
+          SoundFX.splash();
+          spawnParticles(ball.x, ball.y, '#90e0ef', 14, 190, 260);
+        }
+        ball.inWater = inWater;
+
+        if (inWater) {
+          // STUPID WATER PHYSICS: random stuttering buoyancy & sideways sloshing
+          const stutter = Math.sin(simTime * 7.5 + ball.x * 0.05) > 0.25 ? -1320 : -520;
+          const swirlX = Math.sin(simTime * 4.8 + ball.y * 0.04) * 320;
+          ball.vx += swirlX * sdt;
+          ball.vy += (gravity + stutter + Math.cos(simTime * 6.1) * 280) * sdt;
+          ball.vx *= Math.pow(0.95, sdt * 60);
+          ball.vy *= Math.pow(0.94, sdt * 60);
+        } else {
+          ball.vy += gravity * sdt;
+          ball.vx *= Math.pow(0.996, sdt * 60);
+          ball.vy *= Math.pow(0.998, sdt * 60);
+        }
+
+        for (const w of c.winds) {
+          if (ball.x > w.x && ball.x < w.x + w.w && ball.y > w.y && ball.y < w.y + w.h) {
+            ball.vx += w.fx * sdt;
+            ball.vy += w.fy * sdt;
+          }
+        }
+
+        ball.x += ball.vx * sdt;
+        ball.y += ball.vy * sdt;
+        ball.angle += ball.omega * sdt;
+
+        let touchedGround = false;
+
+        for (const rect of allRects) {
+          const cx = Math.max(rect.x, Math.min(ball.x, rect.x + rect.w));
+          const cy = Math.max(rect.y, Math.min(ball.y, rect.y + rect.h));
+          const dx = ball.x - cx, dy = ball.y - cy;
+          const dSq = dx * dx + dy * dy;
+
+          if (dSq < ball.r * ball.r) {
+            const d = Math.sqrt(dSq) || 0.0001;
+            const nx = dx / d, ny = dy / d;
+            ball.x += nx * (ball.r - d);
+            ball.y += ny * (ball.r - d);
+
+            // Prevent bouncing/micro-hops while resting on spawn before first shot
+            if (courseShots === 0 && ball.resting) {
+              ball.vx = 0;
+              ball.vy = 0;
+              ball.omega = 0;
+              touchedGround = true;
+              continue;
+            }
+
+            // Breakable wood crack trigger
+            if (rect.type === 'wood' && woodStates[rect.idx].state === 'solid') {
+              woodStates[rect.idx].state = 'cracking';
+              woodStates[rect.idx].timer = 0;
+              SoundFX.woodCrack();
+            }
+
+            const vn = ball.vx * nx + ball.vy * ny;
+            if (vn < 0) {
+              // INTENTIONAL +/- 12% BOUNCE JITTER
+              const jitterMult = 0.88 + Math.random() * 0.24;
+              let rest = 0.66 * jitterMult;
+              let fric = 0.88;
+
+              if (rect.type === 'bounce') {
+                rest = 1.3 * jitterMult; fric = 0.99;
+                screenShake = Math.min(13, Math.abs(vn) * 0.018);
+                hitStop = 0.025;
+                SoundFX.bumper();
+                spawnParticles(cx, cy, '#ff006e', 7, 170);
+              } else if (rect.type === 'ice') {
+                rest = 0.52 * jitterMult; fric = 0.996;
+                if (Math.abs(ball.vx) > 40) SoundFX.ice();
+              } else if (rect.type === 'mud') {
+                rest = 0.12; fric = 0.55;
+                if (Math.abs(vn) > 65) { SoundFX.mud(); spawnParticles(cx, cy, '#7f5539', 6, 95); }
+              } else if (Math.abs(vn) > 95) {
+                SoundFX.boing(Math.abs(vn) / 420);
+                if (Math.abs(vn) > 380) {
+                  screenShake = Math.max(screenShake, 6);
+                  ball.dizzyTimer = 0.35;
+                }
+              }
+
+              ball.vx -= (1 + rest) * vn * nx;
+              ball.vy -= (1 + rest) * vn * ny;
+
+              // Occasional hilarious corner snag / extra micro-hop!
+              const isCorner = Math.abs(nx) > 0.35 && Math.abs(ny) > 0.35;
+              if (isCorner && Math.random() < 0.45) {
+                ball.vx += (Math.random() - 0.5) * 95;
+                ball.vy -= 60 + Math.random() * 75;
+              } else if (ny < -0.7 && Math.abs(vn) < 160 && Math.abs(vn) > 45 && Math.random() < 0.25) {
+                // Weird extra micro-hop
+                ball.vy -= 95;
+              }
+
+              if (Math.abs(vn) > 120) {
+                ball.vx += (Math.random() - 0.5) * 52;
+                ball.omega += (ball.vx * 0.022) + (Math.random() - 0.5) * 8;
+                ball.squintTimer = 0.18;
+                if (Math.abs(nx) > Math.abs(ny)) { ball.squashX = 0.68; ball.squashY = 1.32; }
+                else { ball.squashX = 1.32; ball.squashY = 0.68; }
+              }
+
+              // Sticky friction glitch when moving slowly on edges
+              if (Math.abs(ny) > 0.65) {
+                ball.vx *= fric;
+                if (Math.abs(ball.vx) < 42 && Math.random() < 0.2) ball.vx *= 0.65;
+                if (ny < 0) touchedGround = true;
+              }
+            }
+          }
+        }
+
+        // Bumpers
+        for (const bmp of c.bumpers) {
+          const dx = ball.x - bmp.x, dy = ball.y - bmp.y;
+          const d = Math.hypot(dx, dy) || 0.0001;
+          if (d < ball.r + bmp.r) {
+            const nx = dx / d, ny = dy / d;
+            ball.x = bmp.x + nx * (ball.r + bmp.r);
+            ball.y = bmp.y + ny * (ball.r + bmp.r);
+            const launch = Math.max(540, Math.hypot(ball.vx, ball.vy) * 1.28);
+            ball.vx = nx * launch + (Math.random() - 0.5) * 90;
+            ball.vy = ny * launch + (Math.random() - 0.5) * 90;
+            ball.omega = (Math.random() - 0.5) * 22;
+            ball.squashX = 0.62; ball.squashY = 1.38;
+            ball.dizzyTimer = 0.35;
+            screenShake = 10;
+            hitStop = 0.03;
+            SoundFX.bumper();
+            spawnParticles(ball.x - nx * ball.r, ball.y - ny * ball.r, '#ffbe0b', 11, 240);
+          }
+        }
+
+        // Flippers
+        for (const fl of currentFlippers) {
+          const sx = fl.ex - fl.x, sy = fl.ey - fl.y;
+          const lenSq = sx * sx + sy * sy || 1;
+          const t = Math.max(0, Math.min(1, ((ball.x - fl.x) * sx + (ball.y - fl.y) * sy) / lenSq));
+          const px = fl.x + t * sx, py = fl.y + t * sy;
+          const dx = ball.x - px, dy = ball.y - py;
+          const d = Math.hypot(dx, dy) || 0.0001;
+          const hitR = ball.r + 10;
+          if (d < hitR) {
+            const nx = dx / d, ny = dy / d;
+            ball.x = px + nx * hitR;
+            ball.y = py + ny * hitR;
+            const kick = fl.snapping ? 720 : 340;
+            ball.vx = nx * kick + (Math.random() - 0.5) * 100;
+            ball.vy = ny * kick - (fl.snapping ? 260 : 50);
+            ball.omega = (Math.random() - 0.5) * 26;
+            ball.dizzyTimer = 0.4;
+            SoundFX.flipper();
+            screenShake = fl.snapping ? 11 : 5;
+            spawnParticles(px, py, '#00f5d4', 9, 200);
+          }
+        }
+
+        if (touchedGround && Math.hypot(ball.vx, ball.vy) < 30 && !inWater) {
+          ball.vx *= 0.78;
+          ball.vy = 0;
+          ball.omega *= 0.7;
+          ball.resting = true;
+        } else if (courseShots === 0 && touchedGround && !inWater) {
+          ball.vx = 0;
+          ball.vy = 0;
+          ball.omega = 0;
+          ball.resting = true;
+        } else {
+          ball.resting = false;
+        }
+      }
+
+      if (Math.hypot(ball.vx, ball.vy) > 470) ball.panicTimer = 0.22;
+
+      // HAZARDS
+      for (const lv of c.lava) {
+        if (ball.x + ball.r > lv.x && ball.x - ball.r < lv.x + lv.w && ball.y + ball.r > lv.y) {
+          triggerDeath("Extra crispy!", 'fire'); return;
+        }
+      }
+      for (const g of currentGeysers) {
+        if (g.active && ball.x + ball.r > g.x && ball.x - ball.r < g.x + g.w && ball.y + ball.r > g.y - g.h && ball.y - ball.r < g.y) {
+          triggerDeath("Steamed by a lava geyser!", 'fire'); return;
+        }
+      }
+      for (const sp of c.spikes) {
+        if (ball.x + ball.r * 0.72 > sp.x && ball.x - ball.r * 0.72 < sp.x + sp.w && ball.y + ball.r * 0.72 > sp.y && ball.y - ball.r * 0.72 < sp.y + sp.h) {
+          triggerDeath("OUCH. Spikes are sharp.", 'spike'); return;
+        }
+      }
+      for (const fb of currentFireballs) {
+        if (Math.hypot(ball.x - fb.fx, ball.y - fb.fy) < ball.r + fb.r - 2) {
+          triggerDeath("Fireball says hello!", 'fire'); return;
+        }
+      }
+
+      // Fall into void / off-screen
+      if (ball.y > VIRTUAL_H + 55 || ball.x < -60 || ball.x > VIRTUAL_W + 60) {
+        triggerDeath(); return;
+      }
+
+      // Goal reached
+      const g = c.goal;
+      if (Math.hypot(ball.x - g.x, ball.y - g.y) < g.r + ball.r * 0.45) {
+        courseCleared = true;
+        modalBlocked = true;
+        lives += 3;
+        updateHUD();
+        flashLivesRefill();
+        SoundFX.win();
+        spawnParticles(g.x, g.y, '#ffe66d', 24, 280);
+        spawnParticles(g.x, g.y, '#ff006e', 18, 250);
+        if (currentIdx === COURSES.length - 1) setTimeout(showVictory, 450);
+        else {
+          clearShots.textContent = courseShots;
+          clearLives.textContent = renderHearts(lives);
+          clearSubtitle.textContent = `+3 LIVES! (${lives} total) ` + CLEAR_SUBTITLES[Math.floor(Math.random() * CLEAR_SUBTITLES.length)];
+          clearOverlay.classList.remove('hidden');
+        }
+      }
+
+      if (Math.random() < 0.14) updateHUD();
+    }
+
+    // =========================================================================
+    // WORLD BACKGROUNDS & CHARACTERFUL VISUALS
+    // =========================================================================
+    function drawBackground(worldId) {
+      if (worldId === 0) {
+        const g = ctx.createLinearGradient(0, 0, 0, VIRTUAL_H);
+        g.addColorStop(0, '#4cc9f0'); g.addColorStop(1, '#d8f3dc');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, VIRTUAL_W, VIRTUAL_H);
+
+        // Warm sun
+        ctx.fillStyle = '#ffe66d';
+        ctx.beginPath(); ctx.arc(855, 85, 42, 0, Math.PI * 2); ctx.fill();
+
+        // Puffy clouds
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        for (let i = 0; i < 4; i++) {
+          const cx = ((i * 290 + simTime * 15) % (VIRTUAL_W + 180)) - 90;
+          const cy = 70 + (i % 2) * 52;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 32, 0, Math.PI * 2);
+          ctx.arc(cx + 28, cy - 10, 38, 0, Math.PI * 2);
+          ctx.arc(cx + 62, cy, 30, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Layered rolling hills
+        ctx.fillStyle = '#95d5b2';
+        ctx.beginPath(); ctx.arc(200, 620, 260, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = '#74c69d';
+        ctx.beginPath(); ctx.arc(760, 640, 310, Math.PI, 0); ctx.fill();
+      } else if (worldId === 1) {
+        const g = ctx.createLinearGradient(0, 0, 0, VIRTUAL_H);
+        g.addColorStop(0, '#00b4d8'); g.addColorStop(0.5, '#0077b6'); g.addColorStop(1, '#03045e');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, VIRTUAL_W, VIRTUAL_H);
+
+      } else if (worldId === 4) {
+        const g = ctx.createLinearGradient(0, 0, 0, VIRTUAL_H);
+        g.addColorStop(0, '#240046'); g.addColorStop(0.55, '#7209b7'); g.addColorStop(1, '#ff9f1c');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, VIRTUAL_W, VIRTUAL_H);
+
+        // Distant floating castle spires
+        ctx.fillStyle = 'rgba(20, 8, 40, 0.42)';
+        ctx.fillRect(140, 310, 70, 290); ctx.fillRect(128, 290, 22, 24); ctx.fillRect(198, 290, 22, 24);
+        ctx.fillRect(720, 265, 92, 335);
+
+        if (lightningAlpha > 0) {
+          ctx.fillStyle = `rgba(255, 255, 255, ${lightningAlpha})`;
+          ctx.fillRect(0, 0, VIRTUAL_W, VIRTUAL_H);
+        }
+      } else {
+        // World 6: Inside the Fortress (stone bricks, stained glass, flickering torches)
+        ctx.fillStyle = '#252033'; ctx.fillRect(0, 0, VIRTUAL_W, VIRTUAL_H);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)'; ctx.lineWidth = 2;
+        for (let y = 0; y < VIRTUAL_H; y += 36) {
+          const offset = (Math.floor(y / 36) % 2) * 32;
+          for (let x = -32; x < VIRTUAL_W; x += 64) {
+            ctx.strokeRect(x + offset, y, 64, 36);
+          }
+        }
+        // Tall stained glass windows
+        [200, 500, 800].forEach((wx) => {
+          const wg = ctx.createLinearGradient(wx, 60, wx, 260);
+          wg.addColorStop(0, 'rgba(114, 9, 183, 0.38)');
+          wg.addColorStop(1, 'rgba(255, 190, 11, 0.22)');
+          ctx.fillStyle = wg;
+          ctx.beginPath();
+          ctx.arc(wx, 120, 38, Math.PI, 0);
+          ctx.lineTo(wx + 38, 260);
+          ctx.lineTo(wx - 38, 260);
+          ctx.closePath();
+          ctx.fill();
+        });
+        // Flickering wall torches
+        [110, 350, 650, 890].forEach((tx, i) => {
+          const flick = Math.sin(simTime * 15 + i * 2) * 4;
+          ctx.fillStyle = 'rgba(255, 159, 28, 0.16)';
+          ctx.beginPath(); ctx.arc(tx, 340, 55 + flick, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#6f4518'; ctx.fillRect(tx - 4, 342, 8, 26);
+          ctx.fillStyle = '#ff9f1c'; ctx.beginPath(); ctx.arc(tx, 336, 9 + flick * 0.3, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffe66d'; ctx.beginPath(); ctx.arc(tx, 338, 5, 0, Math.PI * 2); ctx.fill();
+        });
+      }
+    }
+
+    function drawPlatform(rect, worldId, extraShake = 0, woodState = 'solid') {
+      ctx.save();
+      const rx = rect.x + extraShake;
+      let fill = '#8d6e63', top = '#52b788';
+      if (worldId === 1) { fill = '#5f6f52'; top = '#a3b18a'; }
+      if (worldId === 2) { fill = '#240046'; top = '#00f5d4'; }
+      if (worldId === 3) { fill = '#2b2d42'; top = '#6c757d'; }
+      if (worldId === 4) { fill = '#adb5bd'; top = '#f8f9fa'; }
+
+      if (rect.type === 'bounce') { fill = '#ff006e'; top = '#ff70a6'; }
+      else if (rect.type === 'ice') { fill = '#90e0ef'; top = '#caf0f8'; }
+      else if (rect.type === 'mud') { fill = '#6f4518'; top = '#a47148'; }
+      else if (rect.type === 'wood') { fill = woodState === 'cracking' ? '#7f4f24' : '#bc6c25'; top = '#dda15e'; }
+
+      ctx.fillStyle = fill; ctx.strokeStyle = '#1e1b24'; ctx.lineWidth = 4;
+      roundRect(ctx, rx, rect.y, rect.w, rect.h, 7);
+      ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = top;
+      roundRect(ctx, rx + 3, rect.y + 3, Math.max(0, rect.w - 6), Math.min(10, rect.h - 6), 4);
+      ctx.fill();
+
+      if (rect.type === 'wood' && woodState === 'cracking') {
+        ctx.strokeStyle = '#1e1b24';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(rx + rect.w * 0.3, rect.y);
+        ctx.lineTo(rx + rect.w * 0.42, rect.y + rect.h * 0.55);
+        ctx.lineTo(rx + rect.w * 0.35, rect.y + rect.h);
+        ctx.moveTo(rx + rect.w * 0.68, rect.y);
+        ctx.lineTo(rx + rect.w * 0.58, rect.y + rect.h * 0.6);
+        ctx.lineTo(rx + rect.w * 0.72, rect.y + rect.h);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawGoal(goal, worldId, isThrone = false) {
+      ctx.save();
+      const pulse = 1 + Math.sin(simTime * 6) * 0.08;
+      if (isThrone) {
+        // Golden Royal Throne!
+        ctx.fillStyle = 'rgba(255, 209, 102, 0.28)';
+        ctx.beginPath(); ctx.arc(goal.x, goal.y, 56 * pulse, 0, Math.PI * 2); ctx.fill();
+        // High ornate backrest
+        ctx.fillStyle = '#ffd166'; ctx.strokeStyle = '#1e1b24'; ctx.lineWidth = 4;
+        roundRect(ctx, goal.x - 28, goal.y - 46, 56, 76, 10);
+        ctx.fill(); ctx.stroke();
+        // Velvet cushion
+        ctx.fillStyle = '#d90429';
+        roundRect(ctx, goal.x - 20, goal.y - 34, 40, 52, 6);
+        ctx.fill(); ctx.stroke();
+        // Golden seat & armrests
+        ctx.fillStyle = '#ffbe0b';
+        roundRect(ctx, goal.x - 36, goal.y + 8, 72, 22, 6);
+        ctx.fill(); ctx.stroke();
+        // Crown emblem on top
+        ctx.fillStyle = '#ffe66d';
+        ctx.beginPath();
+        ctx.moveTo(goal.x - 16, goal.y - 46);
+        ctx.lineTo(goal.x - 16, goal.y - 64);
+        ctx.lineTo(goal.x - 6, goal.y - 54);
+        ctx.lineTo(goal.x, goal.y - 68);
+        ctx.lineTo(goal.x + 6, goal.y - 54);
+        ctx.lineTo(goal.x + 16, goal.y - 64);
+        ctx.lineTo(goal.x + 16, goal.y - 46);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.restore();
+        return;
+      }
+      if (worldId === 0 || worldId === 4 || worldId === 5) {
+        ctx.strokeStyle = '#1e1b24'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(goal.x, goal.y); ctx.lineTo(goal.x, goal.y - 66); ctx.stroke();
+        ctx.fillStyle = worldId === 4 || worldId === 5 ? '#ffd166' : '#38b000';
+        ctx.beginPath();
+        ctx.moveTo(goal.x, goal.y - 66);
+        ctx.lineTo(goal.x + 42, goal.y - 50 + Math.sin(simTime * 5) * 4);
+        ctx.lineTo(goal.x, goal.y - 34);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+      ctx.fillStyle = worldId === 2 ? '#00f5d4' : (worldId === 4 || worldId === 5 ? '#ffd166' : '#70e000');
+      ctx.strokeStyle = '#1e1b24'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(goal.x, goal.y, goal.r * pulse, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#1e1b24';
+      ctx.beginPath(); ctx.arc(goal.x, goal.y, goal.r * 0.42, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    function drawBall() {
+      ctx.save();
+      ctx.translate(ball.x, ball.y);
+
+      // Sweat drops when moving fast
+      const speed = Math.hypot(ball.vx, ball.vy);
+      if (speed > 430 && ball.deadTimer <= 0) {
+        ctx.fillStyle = '#90e0ef';
+        ctx.strokeStyle = '#1e1b24';
+        ctx.lineWidth = 1.5;
+        for (let i = 0; i < 2; i++) {
+          const sx = (i === 0 ? -18 : 18) - (ball.vx / (speed || 1)) * 8;
+          const sy = -10 + Math.sin(simTime * 22 + i) * 4;
+          ctx.beginPath(); ctx.arc(sx, sy, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+      }
+
+      // Dizzy stars on hard slams / death
+      if (ball.dizzyTimer > 0) {
+        for (let i = 0; i < 3; i++) {
+          const a = simTime * 9 + (i * Math.PI * 2) / 3;
+          ctx.fillStyle = '#ffbe0b';
+          ctx.beginPath(); ctx.arc(Math.cos(a) * 20, -22 + Math.sin(a) * 6, 4, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      ctx.rotate(ball.angle);
+      ctx.scale(ball.squashX, ball.squashY);
+
+      ctx.fillStyle = ball.deadTimer > 0 ? '#6c757d' : '#ff6b6b';
+      ctx.strokeStyle = '#1e1b24'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(0, 0, ball.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      const lx = speed > 15 ? (ball.vx / speed) * 2.5 : 0;
+      const ly = speed > 15 ? (ball.vy / speed) * 2.5 : 0;
+
+      [-6, 6].forEach((ex) => {
+        if (ball.deadTimer > 0) {
+          ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.8;
+          ctx.beginPath();
+          ctx.moveTo(ex - 4, -5); ctx.lineTo(ex + 4, 3);
+          ctx.moveTo(ex + 4, -5); ctx.lineTo(ex - 4, 3);
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = '#fff'; ctx.strokeStyle = '#1e1b24'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(ex, -2, ball.squintTimer > 0 ? 4 : 5.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#1e1b24';
+          ctx.beginPath(); ctx.arc(ex + lx, -2 + ly, ball.panicTimer > 0 ? 1.8 : 2.9, 0, Math.PI * 2); ctx.fill();
+        }
+      });
+      ctx.restore();
+    }
+
+    function drawTrajectory() {
+      if (!drag.active) return;
+      const dx = drag.startX - drag.currX, dy = drag.startY - drag.currY;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 14) return;
+      const clamped = Math.min(drag.maxPull, dist);
+      const power = clamped / drag.maxPull;
+      const nx = dx / dist, ny = dy / dist;
+
+      ctx.save();
+      ctx.strokeStyle = '#ff006e'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(ball.x, ball.y);
+      ctx.lineTo(ball.x - nx * clamped * 0.6, ball.y - ny * clamped * 0.6); ctx.stroke();
+
+      // LYING / TWITCHY TRAJECTORY PREVIEW
+      let px = ball.x, py = ball.y;
+      let pvx = nx * (205 + power * 800) * (1 + Math.sin(simTime * 9) * 0.08);
+      let pvy = ny * (205 + power * 800) * (1 + Math.cos(simTime * 11) * 0.08);
+      for (let i = 1; i <= 14; i++) {
+        pvy += 840 * 0.032; px += pvx * 0.032; py += pvy * 0.032;
+        const jx = Math.sin(simTime * 26 + i * 2.1) * (4 + i * 0.6);
+        const jy = Math.cos(simTime * 23 + i * 1.8) * (4 + i * 0.6);
+        ctx.fillStyle = i % 2 === 0 ? '#1e1b24' : '#ff006e';
+        ctx.globalAlpha = Math.max(0.18, 1 - i / 15);
+        ctx.beginPath(); ctx.arc(px + jx, py + jy, Math.max(3, 7 - i * 0.28), 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    function render() {
+      const parent = canvas.parentElement;
+      ctx.clearRect(0, 0, parent.clientWidth, parent.clientHeight);
+      const c = COURSES[currentIdx];
+
+      ctx.save();
+      const sx = (Math.random() - 0.5) * screenShake;
+      const sy = (Math.random() - 0.5) * screenShake;
+      ctx.translate(viewOffsetX + sx, viewOffsetY + sy);
+      ctx.scale(viewScale, viewScale);
+
+      drawBackground(c.world);
+
+      for (const w of c.winds) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(255,255,255,0.12)';
+        ctx.fillRect(w.x, w.y, w.w, w.h);
+        ctx.strokeStyle = 'rgba(255,255,255,0.48)'; ctx.lineWidth = 2;
+        for (let i = 0; i < 6; i++) {
+          const lx = w.x + ((simTime * 110 + i * 55) % w.w);
+          const ly = w.y + (i * 58) % w.h;
+          ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx + (w.fx >= 0 ? 28 : -28), ly + (w.fy >= 0 ? 12 : -12)); ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      for (const wz of c.water) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(0, 180, 216, 0.52)';
+        ctx.fillRect(wz.x, wz.y, wz.w, wz.h);
+        ctx.strokeStyle = '#caf0f8'; ctx.lineWidth = 4;
+        ctx.beginPath();
+        for (let x = wz.x; x <= wz.x + wz.w; x += 20) {
+          const wy = wz.y + Math.sin(simTime * 4 + x * 0.04) * 5;
+          if (x === wz.x) ctx.moveTo(x, wy); else ctx.lineTo(x, wy);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      for (const p of c.platforms) drawPlatform(p, c.world);
+      for (const m of currentMovers) drawPlatform(m, c.world);
+      c.wood.forEach((w, i) => {
+        const ws = woodStates[i];
+        if (ws.state !== 'broken') drawPlatform({ ...w, type: 'wood' }, c.world, ws.shake, ws.state);
+      });
+
+      for (const lv of c.lava) {
+        ctx.fillStyle = '#ff5400'; ctx.fillRect(lv.x, lv.y, lv.w, lv.h);
+        ctx.fillStyle = '#ffbe0b'; ctx.fillRect(lv.x, lv.y, lv.w, 8);
+      }
+
+      for (const g of currentGeysers) {
+        if (g.telegraph) {
+          ctx.fillStyle = 'rgba(255, 190, 11, 0.42)';
+          ctx.fillRect(g.x, g.y - 50, g.w, 50);
+        }
+        if (g.active) {
+          ctx.fillStyle = '#ff5400'; ctx.fillRect(g.x, g.y - g.h, g.w, g.h);
+          ctx.fillStyle = '#ffbe0b'; ctx.fillRect(g.x + 8, g.y - g.h, g.w - 16, g.h);
+        }
+      }
+
+      for (const sp of c.spikes) {
+        ctx.fillStyle = '#e5e5e5'; ctx.strokeStyle = '#1e1b24'; ctx.lineWidth = 2.5;
+        const count = Math.max(2, Math.floor(sp.w / 14));
+        const sw = sp.w / count;
+        for (let i = 0; i < count; i++) {
+          ctx.beginPath();
+          if (sp.dir === 'down') {
+            ctx.moveTo(sp.x + i * sw, sp.y);
+            ctx.lineTo(sp.x + i * sw + sw / 2, sp.y + sp.h);
+            ctx.lineTo(sp.x + (i + 1) * sw, sp.y);
+          } else {
+            ctx.moveTo(sp.x + i * sw, sp.y + sp.h);
+            ctx.lineTo(sp.x + i * sw + sw / 2, sp.y);
+            ctx.lineTo(sp.x + (i + 1) * sw, sp.y + sp.h);
+          }
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+        }
+      }
+
+      for (const bmp of c.bumpers) {
+        ctx.fillStyle = c.world === 2 ? '#ff006e' : '#ffbe0b';
+        ctx.strokeStyle = c.world === 2 ? '#00f5d4' : '#1e1b24';
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(bmp.x, bmp.y, bmp.r * (1 + Math.sin(simTime * 6 + bmp.x) * 0.05), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+
+      for (const fl of currentFlippers) {
+        ctx.strokeStyle = '#00f5d4'; ctx.lineWidth = 18; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(fl.x, fl.y); ctx.lineTo(fl.ex, fl.ey); ctx.stroke();
+        ctx.strokeStyle = '#1e1b24'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(fl.x, fl.y, 9, 0, Math.PI * 2); ctx.fillStyle = '#ffbe0b'; ctx.fill(); ctx.stroke();
+      }
+
+      for (const fb of currentFireballs) {
+        ctx.fillStyle = '#ff5400'; ctx.strokeStyle = '#ffbe0b'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(fb.fx, fb.fy, fb.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+
+      drawGoal(c.goal, c.world, !!c.isThrone);
+
+      if (currentIdx === 0 && courseShots === 0 && !drag.active) {
+        ctx.fillStyle = '#1e1b24';
+        ctx.font = 'bold 16px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('DRAG BACK & RELEASE!', c.spawn.x + 20, c.spawn.y - 38);
+      }
+
+      drawTrajectory();
+      drawBall();
+
+      for (const p of particles) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.fillStyle = p.color;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    let lastTime = 0;
+    function loop(ts) {
+      if (!lastTime) lastTime = ts;
+      const dt = Math.min(0.033, (ts - lastTime) / 1000);
+      lastTime = ts;
+      updatePhysics(dt);
+      render();
+      if (confetti.length > 0) {
+        confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        for (const p of confetti) {
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.rot += p.vr * dt;
+          if (p.y > confettiCanvas.height + 20) {
+            p.y = -20;
+            p.x = Math.random() * confettiCanvas.width;
+          }
+          confettiCtx.save();
+          confettiCtx.translate(p.x, p.y);
+          confettiCtx.rotate(p.rot);
+          confettiCtx.fillStyle = p.color;
+          confettiCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+          confettiCtx.restore();
+        }
+      } else {
+        confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      }
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    window.addEventListener('load', () => {
+      resizeCanvas();
+      loadCourse(0, { resetEntireGame: true, skipTransition: true });
+      requestAnimationFrame(loop);
+    });
+  </script>
+</body>
+</html>

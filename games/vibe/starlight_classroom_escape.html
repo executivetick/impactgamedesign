@@ -1,0 +1,3405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Starlight Classroom Escape</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* =====================================================================
+           BRIGHT, KID-FRIENDLY THEME & BASE STYLES
+           ===================================================================== */
+        :root {
+            --sky-top: #7dd3fc;
+            --sky-bottom: #e0f2fe;
+            --wall-cream: #fef9c3;
+            --floor-wood: #fde68a;
+            --ink-dark: #1e293b;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: "Comic Sans MS", "Chalkboard SE", "Inter", system-ui, sans-serif;
+            background: linear-gradient(180deg, #bae6fd 0%, #fef3c7 100%);
+            color: var(--ink-dark);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* =====================================================================
+           CLASSROOM SCENE & CHUNKY CLICKABLE STATIONS
+           ===================================================================== */
+        .classroom-scene {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            min-height: 330px;
+            max-height: 560px;
+            border-radius: 1.75rem;
+            overflow: hidden;
+            border: 5px solid #ffffff;
+            background: linear-gradient(
+                180deg,
+                #fef9c3 0%,
+                #fef08a 64%,
+                #d97706 64%,
+                #b45309 66.5%,
+                #fcd34d 66.5%,
+                #f59e0b 100%
+            );
+            box-shadow: 0 18px 40px rgba(30, 41, 59, 0.18);
+        }
+
+        /* Playful Polka-Dot Wallpaper */
+        .wall-dots {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 64%;
+            background-image: radial-gradient(rgba(251, 146, 60, 0.2) 3px, transparent 3px);
+            background-size: 32px 32px;
+            pointer-events: none;
+        }
+
+        /* Chunky Interactive Hotspot Button */
+        .station-btn {
+            position: absolute;
+            cursor: pointer;
+            border-radius: 1.35rem;
+            background: rgba(255, 255, 255, 0.86);
+            border: 4px solid #ffffff;
+            box-shadow: 0 8px 0 rgba(30, 41, 59, 0.14), 0 12px 24px rgba(0, 0, 0, 0.12);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 0.45rem;
+            transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+            animation: gentleFloat 3.4s ease-in-out infinite;
+        }
+
+        .station-btn:nth-child(2) {
+            animation-delay: 0.4s;
+        }
+
+        .station-btn:nth-child(3) {
+            animation-delay: 0.8s;
+        }
+
+        .station-btn:nth-child(4) {
+            animation-delay: 1.2s;
+        }
+
+        .station-btn:hover,
+        .station-btn:focus-visible {
+            transform: translateY(-6px) scale(1.04);
+            border-color: #38bdf8;
+            box-shadow: 0 12px 0 rgba(2, 132, 199, 0.22), 0 0 0 6px rgba(56, 189, 248, 0.35);
+            outline: none;
+            animation: none;
+        }
+
+        .station-btn:active {
+            transform: translateY(2px) scale(0.98);
+        }
+
+        .station-btn.solved {
+            border-color: #22c55e;
+            background: #f0fdf4;
+        }
+
+        .station-btn.door-ready {
+            border-color: #f59e0b;
+            background: #fffbeb;
+            animation: doorBounce 1.4s ease-in-out infinite;
+        }
+
+        .station-label {
+            margin-top: 0.25rem;
+            font-size: 0.85rem;
+            font-weight: 800;
+            color: #1e293b;
+            text-align: center;
+            line-height: 1.15;
+        }
+
+        .done-badge {
+            position: absolute;
+            top: -12px;
+            right: -12px;
+            width: 34px;
+            height: 34px;
+            border-radius: 9999px;
+            background: #22c55e;
+            color: #ffffff;
+            border: 3px solid #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            font-weight: 900;
+            box-shadow: 0 4px 10px rgba(22, 163, 74, 0.35);
+            opacity: 0;
+            transform: scale(0.4);
+            transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .station-btn.solved .done-badge {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        /* Station Positions */
+        #station-toybox {
+            left: 5%;
+            top: 46%;
+            width: 22%;
+            height: 44%;
+        }
+
+        #station-bookshelf {
+            left: 29%;
+            top: 12%;
+            width: 21%;
+            height: 46%;
+        }
+
+        #station-easel {
+            left: 52%;
+            top: 40%;
+            width: 20%;
+            height: 50%;
+        }
+
+        #station-door {
+            left: 75%;
+            top: 12%;
+            width: 21%;
+            height: 76%;
+        }
+
+        /* =====================================================================
+           MODAL & ANIMATIONS
+           ===================================================================== */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            z-index: 50;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+
+        .modal-backdrop.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-card {
+            width: 100%;
+            max-width: 540px;
+            max-height: 90vh;
+            overflow-y: auto;
+            background: #ffffff;
+            border: 5px solid #fde047;
+            border-radius: 1.75rem;
+            box-shadow: 0 22px 50px rgba(15, 23, 42, 0.3);
+            transform: scale(0.92);
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .modal-backdrop.open .modal-card {
+            transform: scale(1);
+        }
+
+        @keyframes gentleFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-4px); }
+        }
+
+        @keyframes doorBounce {
+            0%, 100% {
+                transform: scale(1);
+                box-shadow: 0 8px 0 rgba(217, 119, 6, 0.3), 0 0 0 0 rgba(251, 191, 36, 0.5);
+            }
+            50% {
+                transform: scale(1.03);
+                box-shadow: 0 10px 0 rgba(217, 119, 6, 0.3), 0 0 0 12px rgba(251, 191, 36, 0);
+            }
+        }
+
+        @keyframes wiggle {
+            0%, 100% { transform: rotate(0deg); }
+            25% { transform: rotate(-2.5deg); }
+            75% { transform: rotate(2.5deg); }
+        }
+
+        .wiggle {
+            animation: wiggle 0.32s ease;
+        }
+
+        /* Confetti Layer */
+        #confetti-layer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 60;
+            overflow: hidden;
+        }
+
+        .confetti-piece {
+            position: absolute;
+            top: -20px;
+            width: 14px;
+            height: 14px;
+            border-radius: 4px;
+            animation: confettiFall linear forwards;
+        }
+
+        @keyframes confettiFall {
+            0% {
+                transform: translateY(-20px) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(105vh) rotate(720deg);
+                opacity: 0.9;
+            }
+        }
+
+        /* Mobile Adjustments */
+        @media (max-width: 640px) {
+            .classroom-scene {
+                aspect-ratio: 4 / 3;
+                min-height: 300px;
+            }
+            .station-label {
+                font-size: 0.68rem;
+            }
+            #station-toybox { left: 3%; top: 50%; width: 24%; height: 42%; }
+            #station-bookshelf { left: 26%; top: 8%; width: 24%; height: 44%; }
+            #station-easel { left: 51%; top: 44%; width: 22%; height: 48%; }
+            #station-door { left: 75%; top: 10%; width: 22%; height: 80%; }
+        }
+
+        /* =====================================================================
+           ROOM 2: SECRET STAR ROOM THEME & STATION POSITIONS
+           ===================================================================== */
+        .starroom-scene {
+            background: linear-gradient(
+                180deg,
+                #c4b5fd 0%,
+                #e9d5ff 64%,
+                #7c3aed 64%,
+                #6d28d9 66.5%,
+                #ddd6fe 66.5%,
+                #a78bfa 100%
+            );
+        }
+
+        .star-dots {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 64%;
+            background-image: radial-gradient(rgba(255, 255, 255, 0.55) 2.5px, transparent 2.5px);
+            background-size: 36px 36px;
+            pointer-events: none;
+        }
+
+        #station-globe {
+            left: 5%;
+            top: 42%;
+            width: 22%;
+            height: 46%;
+        }
+
+        #station-pattern {
+            left: 29%;
+            top: 12%;
+            width: 21%;
+            height: 46%;
+        }
+
+        #station-rhyme {
+            left: 52%;
+            top: 40%;
+            width: 20%;
+            height: 50%;
+        }
+
+        #station-rainbow-door {
+            left: 75%;
+            top: 12%;
+            width: 21%;
+            height: 76%;
+        }
+
+        @media (max-width: 640px) {
+            #station-globe { left: 3%; top: 48%; width: 24%; height: 44%; }
+            #station-pattern { left: 26%; top: 8%; width: 24%; height: 44%; }
+            #station-rhyme { left: 51%; top: 44%; width: 22%; height: 48%; }
+            #station-rainbow-door { left: 75%; top: 10%; width: 22%; height: 80%; }
+        }
+
+        /* =====================================================================
+           ROOM 3: STORY GARDEN THEME & STATION POSITIONS
+           ===================================================================== */
+        .garden-scene {
+            background: linear-gradient(
+                180deg,
+                #bae6fd 0%,
+                #dcfce7 64%,
+                #16a34a 64%,
+                #15803d 66.5%,
+                #86efac 66.5%,
+                #4ade80 100%
+            );
+        }
+
+        .garden-dots {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 64%;
+            background-image: radial-gradient(rgba(255, 255, 255, 0.5) 3px, transparent 3px);
+            background-size: 38px 38px;
+            pointer-events: none;
+        }
+
+        #station-signpost {
+            left: 5%;
+            top: 42%;
+            width: 22%;
+            height: 46%;
+        }
+
+        #station-mailbox {
+            left: 29%;
+            top: 12%;
+            width: 21%;
+            height: 46%;
+        }
+
+        #station-tree {
+            left: 52%;
+            top: 40%;
+            width: 20%;
+            height: 50%;
+        }
+
+        #station-story-door {
+            left: 75%;
+            top: 12%;
+            width: 21%;
+            height: 76%;
+        }
+
+        @media (max-width: 640px) {
+            #station-signpost { left: 3%; top: 48%; width: 24%; height: 44%; }
+            #station-mailbox { left: 26%; top: 8%; width: 24%; height: 44%; }
+            #station-tree { left: 51%; top: 44%; width: 22%; height: 48%; }
+            #station-story-door { left: 75%; top: 10%; width: 22%; height: 80%; }
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+    <!-- =====================================================================
+         TOP FRIENDLY HUD (TITLE, STARS, HINT, SOUND)
+         ===================================================================== -->
+    <header class="w-full max-w-5xl mx-auto px-4 pt-4 pb-2">
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-white/90 border-4 border-sky-200 rounded-3xl px-4 py-3 shadow-md">
+            <!-- Game Title -->
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-2xl bg-amber-300 border-2 border-amber-500 flex items-center justify-center text-2xl shadow-sm">
+                    &#11088;
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-extrabold text-sky-700 leading-tight">
+                        Starlight Classroom Escape
+                    </h1>
+                    <p class="text-xs sm:text-sm font-bold text-slate-500">
+                        Find 3 numbers to open the door!
+                    </p>
+                </div>
+            </div>
+
+            <!-- Stars, Hint & Sound -->
+            <div class="flex flex-wrap items-center gap-2">
+                <!-- Room Indicator Badge -->
+                <div
+                    id="room-indicator"
+                    class="flex items-center gap-1.5 bg-purple-100 border-2 border-purple-300 rounded-2xl px-3.5 py-1.5 text-sm sm:text-base font-extrabold text-purple-800"
+                >
+                    <span aria-hidden="true">&#128682;</span>
+                    <span id="room-indicator-text">Room 1 of 3</span>
+                </div>
+
+                <!-- Friendly Star Counter (No Scary Timer!) -->
+                <div class="flex items-center gap-1.5 bg-amber-100 border-2 border-amber-300 rounded-2xl px-3.5 py-1.5 text-sm sm:text-base font-extrabold text-amber-800">
+                    <span aria-hidden="true">&#11088;</span>
+                    <span id="star-count">0 / 3</span>
+                </div>
+
+                <!-- Timer Badge -->
+                <div
+                    id="timer-badge"
+                    class="flex items-center gap-1.5 bg-sky-100 border-2 border-sky-300 rounded-2xl px-3.5 py-1.5 text-sm sm:text-base font-extrabold text-sky-800"
+                    aria-label="Elapsed time"
+                >
+                    <span aria-hidden="true">&#9201;&#65039;</span>
+                    <span id="timer-display">00:00</span>
+                </div>
+
+                <!-- Local Highscore (Best Time) Badge -->
+                <div
+                    id="highscore-badge"
+                    class="flex items-center gap-1.5 bg-emerald-100 border-2 border-emerald-300 rounded-2xl px-3.5 py-1.5 text-sm sm:text-base font-extrabold text-emerald-800"
+                    aria-label="Best time highscore"
+                >
+                    <span aria-hidden="true">&#127942;</span>
+                    <span id="highscore-display">Best: --:--</span>
+                </div>
+
+                <!-- Smiling Lightbulb Hint Button -->
+                <button
+                    id="btn-hint"
+                    type="button"
+                    class="flex items-center gap-1.5 bg-yellow-300 hover:bg-yellow-200 active:scale-95 border-2 border-yellow-500 text-slate-900 font-extrabold text-sm sm:text-base rounded-2xl px-3.5 py-1.5 shadow-sm transition"
+                    aria-label="Get a friendly hint"
+                >
+                    <span>&#128161;</span>
+                    <span>Hint</span>
+                </button>
+
+                <!-- Sound Toggle Button -->
+                <button
+                    id="btn-sound"
+                    type="button"
+                    class="flex items-center gap-1.5 bg-sky-100 hover:bg-sky-200 active:scale-95 border-2 border-sky-300 text-sky-800 font-extrabold text-sm sm:text-base rounded-2xl px-3 py-1.5 shadow-sm transition"
+                    aria-label="Toggle sound"
+                >
+                    <span id="sound-icon">&#128266;</span>
+                    <span id="sound-label" class="hidden sm:inline">On</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- =====================================================================
+         MAIN CLASSROOM SCENE
+         ===================================================================== -->
+    <main class="flex-1 w-full max-w-5xl mx-auto px-4 py-2 flex flex-col justify-center gap-3">
+        <!-- Encouraging Message Banner -->
+        <div
+            id="helper-banner"
+            class="text-center text-sm sm:text-base font-bold text-slate-700 bg-white/85 border-2 border-emerald-200 rounded-2xl py-2 px-4 shadow-sm"
+        >
+            Tap a bright toy, book, or easel to find a secret number!
+        </div>
+
+        <!-- Classroom SVG Scene -->
+        <section id="room-1-scene" class="classroom-scene" aria-label="Room 1: Sunny Classroom escape room">
+            <div class="wall-dots"></div>
+
+            <!-- Sunny Window Decoration -->
+            <div
+                class="hidden sm:flex absolute left-[5%] top-[8%] w-[18%] h-[28%] rounded-2xl border-4 border-white bg-sky-300 shadow-inner items-center justify-center overflow-hidden pointer-events-none"
+                aria-hidden="true"
+            >
+                <div class="absolute top-2 right-3 w-8 h-8 rounded-full bg-yellow-300 shadow-[0_0_16px_#fde047]"></div>
+                <div class="absolute bottom-2 left-2 w-12 h-5 rounded-full bg-white/90"></div>
+                <div class="absolute inset-x-0 top-1/2 h-1 bg-white"></div>
+                <div class="absolute inset-y-0 left-1/2 w-1 bg-white"></div>
+            </div>
+
+            <!-- Cute Pennant Banner Decoration -->
+            <div class="absolute top-0 left-[26%] right-[26%] flex justify-around pointer-events-none" aria-hidden="true">
+                <div class="w-0 h-0 border-l-[14px] border-l-transparent border-r-[14px] border-r-transparent border-t-[24px] border-t-pink-400"></div>
+                <div class="w-0 h-0 border-l-[14px] border-l-transparent border-r-[14px] border-r-transparent border-t-[24px] border-t-sky-400"></div>
+                <div class="w-0 h-0 border-l-[14px] border-l-transparent border-r-[14px] border-r-transparent border-t-[24px] border-t-emerald-400"></div>
+                <div class="w-0 h-0 border-l-[14px] border-l-transparent border-r-[14px] border-r-transparent border-t-[24px] border-t-amber-400"></div>
+                <div class="w-0 h-0 border-l-[14px] border-l-transparent border-r-[14px] border-r-transparent border-t-[24px] border-t-purple-400"></div>
+            </div>
+
+            <!-- STATION 1: Counting Toy Box (Math) -->
+            <button id="station-toybox" class="station-btn" type="button" aria-label="Open Toy Box Math Puzzle">
+                <span class="done-badge" aria-hidden="true">&#10003;</span>
+                <svg class="w-full h-3/4 max-h-28" viewBox="0 0 120 90" fill="none">
+                    <!-- Toy Box Base -->
+                    <rect x="14" y="34" width="92" height="48" rx="10" fill="#fb7185" stroke="#be123c" stroke-width="4" />
+                    <rect x="10" y="26" width="100" height="16" rx="7" fill="#f43f5e" stroke="#be123c" stroke-width="4" />
+                    <!-- Star Sticker -->
+                    <polygon
+                        points="60,44 64,54 75,54 66,61 69,71 60,65 51,71 54,61 45,54 56,54"
+                        fill="#fde047"
+                        stroke="#ca8a04"
+                        stroke-width="2"
+                    />
+                    <!-- Peeking Toy Ball -->
+                    <circle cx="38" cy="20" r="10" fill="#38bdf8" stroke="#0284c7" stroke-width="3" />
+                    <!-- Peeking Block -->
+                    <rect x="70" y="10" width="18" height="18" rx="4" fill="#a78bfa" stroke="#6d28d9" stroke-width="3" />
+                </svg>
+                <span class="station-label">Toy Box</span>
+            </button>
+
+            <!-- STATION 2: Animal Bookshelf (Reading / Science) -->
+            <button id="station-bookshelf" class="station-btn" type="button" aria-label="Open Animal Bookshelf Puzzle">
+                <span class="done-badge" aria-hidden="true">&#10003;</span>
+                <svg class="w-full h-3/4 max-h-28" viewBox="0 0 120 95" fill="none">
+                    <!-- Shelf Frame -->
+                    <rect x="12" y="6" width="96" height="82" rx="8" fill="#fdba74" stroke="#9a3412" stroke-width="4" />
+                    <line x1="12" y1="48" x2="108" y2="48" stroke="#9a3412" stroke-width="5" />
+                    <!-- Top Shelf Books -->
+                    <rect x="22" y="14" width="14" height="32" rx="3" fill="#38bdf8" />
+                    <rect x="40" y="18" width="14" height="28" rx="3" fill="#f472b6" />
+                    <rect x="58" y="12" width="14" height="34" rx="3" fill="#4ade80" />
+                    <rect x="76" y="20" width="18" height="26" rx="3" fill="#fde047" />
+                    <!-- Cute Cat Face on Bottom Shelf -->
+                    <circle cx="60" cy="68" r="14" fill="#fef3c7" stroke="#92400e" stroke-width="2.5" />
+                    <polygon points="48,60 51,49 58,56" fill="#fef3c7" stroke="#92400e" stroke-width="2" />
+                    <polygon points="72,60 69,49 62,56" fill="#fef3c7" stroke="#92400e" stroke-width="2" />
+                    <circle cx="55" cy="67" r="2" fill="#1e293b" />
+                    <circle cx="65" cy="67" r="2" fill="#1e293b" />
+                    <path d="M57 72 Q60 75 63 72" stroke="#1e293b" stroke-width="2" stroke-linecap="round" />
+                </svg>
+                <span class="station-label">Animal Books</span>
+            </button>
+
+            <!-- STATION 3: Rainbow Easel (Art / Colors) -->
+            <button id="station-easel" class="station-btn" type="button" aria-label="Open Rainbow Easel Color Puzzle">
+                <span class="done-badge" aria-hidden="true">&#10003;</span>
+                <svg class="w-full h-3/4 max-h-28" viewBox="0 0 110 100" fill="none">
+                    <!-- Easel Legs -->
+                    <line x1="28" y1="68" x2="18" y2="94" stroke="#92400e" stroke-width="6" stroke-linecap="round" />
+                    <line x1="82" y1="68" x2="92" y2="94" stroke="#92400e" stroke-width="6" stroke-linecap="round" />
+                    <!-- Canvas -->
+                    <rect x="16" y="10" width="78" height="60" rx="8" fill="#ffffff" stroke="#d97706" stroke-width="4" />
+                    <!-- Paint Spots -->
+                    <circle cx="38" cy="36" r="14" fill="#3b82f6" opacity="0.9" />
+                    <circle cx="72" cy="36" r="14" fill="#facc15" opacity="0.95" />
+                    <text x="55" y="42" text-anchor="middle" fill="#1e293b" font-size="16" font-weight="bold">+</text>
+                    <circle cx="55" cy="58" r="7" fill="#22c55e" />
+                </svg>
+                <span class="station-label">Color Easel</span>
+            </button>
+
+            <!-- STATION 4: Big Friendly Door -->
+            <button id="station-door" class="station-btn" type="button" aria-label="Open the Secret Classroom Door">
+                <svg class="w-full h-4/5 max-h-60" viewBox="0 0 120 170" fill="none">
+                    <!-- Door Frame -->
+                    <rect x="10" y="8" width="100" height="156" rx="14" fill="#38bdf8" stroke="#0369a1" stroke-width="5" />
+                    <!-- Inner Door -->
+                    <rect x="20" y="18" width="80" height="140" rx="10" fill="#7dd3fc" stroke="#ffffff" stroke-width="3" />
+                    <!-- Round Door Window -->
+                    <circle cx="60" cy="52" r="20" fill="#fef08a" stroke="#ffffff" stroke-width="4" />
+                    <!-- Door Handle -->
+                    <circle cx="84" cy="96" r="7" fill="#fbbf24" stroke="#b45309" stroke-width="3" />
+                    <!-- Big Keypad Box -->
+                    <rect x="34" y="92" width="38" height="44" rx="7" fill="#ffffff" stroke="#0284c7" stroke-width="3" />
+                    <rect x="40" y="98" width="26" height="10" rx="3" fill="#bae6fd" />
+                    <circle cx="44" cy="116" r="3" fill="#38bdf8" />
+                    <circle cx="53" cy="116" r="3" fill="#f472b6" />
+                    <circle cx="62" cy="116" r="3" fill="#4ade80" />
+                    <circle cx="44" cy="126" r="3" fill="#fbbf24" />
+                    <circle cx="53" cy="126" r="3" fill="#a78bfa" />
+                    <circle cx="62" cy="126" r="3" fill="#fb7185" />
+                </svg>
+                <span class="station-label text-sky-800">Secret Door</span>
+            </button>
+        </section>
+
+        <!-- ROOM 2: SECRET STAR ROOM SCENE -->
+        <section id="room-2-scene" class="classroom-scene starroom-scene hidden" aria-label="Room 2: Secret Star Room escape room">
+            <div class="star-dots"></div>
+
+            <!-- Glowing Moon & Star Window -->
+            <div
+                class="hidden sm:flex absolute left-[5%] top-[8%] w-[18%] h-[28%] rounded-2xl border-4 border-white bg-indigo-500 shadow-inner items-center justify-center overflow-hidden pointer-events-none"
+                aria-hidden="true"
+            >
+                <div class="absolute top-3 right-4 w-9 h-9 rounded-full bg-amber-200 shadow-[0_0_16px_#fde68a]"></div>
+                <div class="absolute bottom-3 left-3 text-yellow-200 text-lg">&#11088;</div>
+                <div class="absolute top-4 left-6 text-white text-xs">&#10024;</div>
+                <div class="absolute inset-x-0 top-1/2 h-1 bg-white"></div>
+                <div class="absolute inset-y-0 left-1/2 w-1 bg-white"></div>
+            </div>
+
+            <!-- Twinkling Star Banner -->
+            <div class="absolute top-0 left-[26%] right-[26%] flex justify-around text-xl sm:text-2xl pt-1 pointer-events-none" aria-hidden="true">
+                <span>&#11088;</span>
+                <span>&#127775;</span>
+                <span>&#11088;</span>
+                <span>&#127775;</span>
+                <span>&#11088;</span>
+            </div>
+
+            <!-- ROOM 2 STATION 1: Nature & Planet Stand (Science) -->
+            <button id="station-globe" class="station-btn" type="button" aria-label="Open Nature and Science Puzzle">
+                <span class="done-badge" aria-hidden="true">&#10003;</span>
+                <svg class="w-full h-3/4 max-h-28" viewBox="0 0 120 95" fill="none">
+                    <!-- Stand Base -->
+                    <path d="M40 84 H80 L72 72 H48 Z" fill="#f59e0b" stroke="#b45309" stroke-width="3" />
+                    <line x1="60" y1="62" x2="60" y2="72" stroke="#b45309" stroke-width="5" />
+                    <!-- Planet / Globe -->
+                    <circle cx="60" cy="40" r="26" fill="#38bdf8" stroke="#0369a1" stroke-width="4" />
+                    <!-- Continents -->
+                    <path d="M46 28 Q58 22 66 32 Q62 42 50 40 Z" fill="#4ade80" />
+                    <path d="M62 46 Q72 44 76 54 Q66 60 58 52 Z" fill="#4ade80" />
+                    <!-- Cute Orbit Ring -->
+                    <ellipse cx="60" cy="40" rx="34" ry="10" stroke="#fde047" stroke-width="3" transform="rotate(-14 60 40)" />
+                </svg>
+                <span class="station-label">Nature Globe</span>
+            </button>
+
+            <!-- ROOM 2 STATION 2: Number Pattern Board (Math) -->
+            <button id="station-pattern" class="station-btn" type="button" aria-label="Open Number Pattern Puzzle">
+                <span class="done-badge" aria-hidden="true">&#10003;</span>
+                <svg class="w-full h-3/4 max-h-28" viewBox="0 0 120 90" fill="none">
+                    <!-- Board Frame -->
+                    <rect x="8" y="10" width="104" height="70" rx="12" fill="#ffffff" stroke="#8b5cf6" stroke-width="5" />
+                    <!-- Pattern Tiles -->
+                    <rect x="18" y="28" width="19" height="32" rx="5" fill="#bfdbfe" />
+                    <text x="27.5" y="50" text-anchor="middle" fill="#1e3a8a" font-size="18" font-weight="bold">2</text>
+                    <rect x="41" y="28" width="19" height="32" rx="5" fill="#fbcfe8" />
+                    <text x="50.5" y="50" text-anchor="middle" fill="#831843" font-size="18" font-weight="bold">4</text>
+                    <rect x="64" y="28" width="19" height="32" rx="5" fill="#bbf7d0" />
+                    <text x="73.5" y="50" text-anchor="middle" fill="#14532d" font-size="18" font-weight="bold">6</text>
+                    <rect x="87" y="28" width="19" height="32" rx="5" fill="#fef08a" stroke="#eab308" stroke-width="2" />
+                    <text x="96.5" y="50" text-anchor="middle" fill="#854d0e" font-size="18" font-weight="bold">?</text>
+                </svg>
+                <span class="station-label">Pattern Board</span>
+            </button>
+
+            <!-- ROOM 2 STATION 3: Rhyme Book (Reading) -->
+            <button id="station-rhyme" class="station-btn" type="button" aria-label="Open Rhyming Word Book Puzzle">
+                <span class="done-badge" aria-hidden="true">&#10003;</span>
+                <svg class="w-full h-3/4 max-h-28" viewBox="0 0 120 95" fill="none">
+                    <!-- Open Book Pages -->
+                    <path d="M14 22 Q37 14 60 24 Q83 14 106 22 V76 Q83 68 60 78 Q37 68 14 76 Z" fill="#fffbeb" stroke="#d97706" stroke-width="4" />
+                    <line x1="60" y1="24" x2="60" y2="78" stroke="#d97706" stroke-width="3" />
+                    <!-- Star on Left Page -->
+                    <polygon points="37,36 40,43 48,43 42,48 44,55 37,51 30,55 32,48 26,43 34,43" fill="#facc15" stroke="#ca8a04" stroke-width="2" />
+                    <!-- Music / Rhyme Lines on Right Page -->
+                    <line x1="70" y1="40" x2="96" y2="40" stroke="#a855f7" stroke-width="4" stroke-linecap="round" />
+                    <line x1="70" y1="52" x2="90" y2="52" stroke="#ec4899" stroke-width="4" stroke-linecap="round" />
+                    <line x1="70" y1="64" x2="94" y2="64" stroke="#38bdf8" stroke-width="4" stroke-linecap="round" />
+                </svg>
+                <span class="station-label">Rhyme Book</span>
+            </button>
+
+            <!-- ROOM 2 STATION 4: Final Rainbow Exit Door -->
+            <button id="station-rainbow-door" class="station-btn" type="button" aria-label="Open the Final Rainbow Exit Door">
+                <svg class="w-full h-4/5 max-h-60" viewBox="0 0 120 170" fill="none">
+                    <!-- Rainbow Arch Frame -->
+                    <rect x="10" y="8" width="100" height="156" rx="18" fill="#a855f7" stroke="#6b21a8" stroke-width="5" />
+                    <rect x="18" y="16" width="84" height="140" rx="12" fill="#f472b6" />
+                    <rect x="26" y="24" width="68" height="124" rx="10" fill="#fde047" />
+                    <rect x="34" y="32" width="52" height="108" rx="8" fill="#4ade80" />
+                    <!-- Inner Sparkle Window -->
+                    <circle cx="60" cy="60" r="16" fill="#ffffff" stroke="#38bdf8" stroke-width="4" />
+                    <text x="60" y="66" text-anchor="middle" fill="#f59e0b" font-size="18" font-weight="bold">&#9733;</text>
+                    <!-- Golden Keypad -->
+                    <rect x="39" y="92" width="42" height="40" rx="7" fill="#ffffff" stroke="#6b21a8" stroke-width="3" />
+                    <rect x="45" y="98" width="30" height="8" rx="3" fill="#e9d5ff" />
+                    <circle cx="49" cy="115" r="3" fill="#f43f5e" />
+                    <circle cx="60" cy="115" r="3" fill="#38bdf8" />
+                    <circle cx="71" cy="115" r="3" fill="#4ade80" />
+                    <circle cx="49" cy="124" r="3" fill="#facc15" />
+                    <circle cx="60" cy="124" r="3" fill="#a855f7" />
+                    <circle cx="71" cy="124" r="3" fill="#fb923c" />
+                </svg>
+                <span class="station-label text-purple-900">Rainbow Exit</span>
+            </button>
+        </section>
+
+        <!-- ROOM 3: STORY GARDEN SCENE -->
+        <section id="room-3-scene" class="classroom-scene garden-scene hidden" aria-label="Room 3: Story Garden escape room">
+            <div class="garden-dots"></div>
+
+            <!-- Sunny Rainbow Window / Sky Decoration -->
+            <div
+                class="hidden sm:flex absolute left-[5%] top-[8%] w-[18%] h-[28%] rounded-2xl border-4 border-white bg-sky-200 shadow-inner items-center justify-center overflow-hidden pointer-events-none"
+                aria-hidden="true"
+            >
+                <div class="text-5xl">&#127752;</div>
+            </div>
+
+            <!-- Cute Garden Flower Banner -->
+            <div class="absolute top-0 left-[26%] right-[26%] flex justify-around text-xl sm:text-2xl pt-1 pointer-events-none" aria-hidden="true">
+                <span>&#127804;</span>
+                <span>&#127803;</span>
+                <span>&#127804;</span>
+                <span>&#127803;</span>
+                <span>&#127804;</span>
+            </div>
+
+            <!-- ROOM 3 STATION 1: Word Signpost (Sight Words / Missing Word) -->
+            <button id="station-signpost" class="station-btn" type="button" aria-label="Open Word Signpost Puzzle">
+                <span class="done-badge" aria-hidden="true">&#10003;</span>
+                <svg class="w-full h-3/4 max-h-28" viewBox="0 0 120 95" fill="none">
+                    <rect x="55" y="20" width="10" height="68" rx="4" fill="#92400e" />
+                    <polygon points="18,22 96,22 108,34 96,46 18,46" fill="#fde047" stroke="#ca8a04" stroke-width="3" />
+                    <polygon points="102,52 24,52 12,64 24,76 102,76" fill="#38bdf8" stroke="#0369a1" stroke-width="3" />
+                    <text x="58" y="39" text-anchor="middle" fill="#854d0e" font-size="12" font-weight="bold">READ</text>
+                    <text x="60" y="69" text-anchor="middle" fill="#0c4a6e" font-size="12" font-weight="bold">WORD</text>
+                </svg>
+                <span class="station-label">Word Signpost</span>
+            </button>
+
+            <!-- ROOM 3 STATION 2: Story Mailbox (Mini Reading Comprehension) -->
+            <button id="station-mailbox" class="station-btn" type="button" aria-label="Open Story Mailbox Puzzle">
+                <span class="done-badge" aria-hidden="true">&#10003;</span>
+                <svg class="w-full h-3/4 max-h-28" viewBox="0 0 120 95" fill="none">
+                    <rect x="55" y="54" width="10" height="34" fill="#92400e" />
+                    <rect x="20" y="24" width="80" height="36" rx="14" fill="#fb7185" stroke="#be123c" stroke-width="4" />
+                    <rect x="34" y="14" width="24" height="14" rx="3" fill="#fef3c7" stroke="#d97706" stroke-width="2" />
+                    <line x1="86" y1="16" x2="86" y2="38" stroke="#facc15" stroke-width="5" stroke-linecap="round" />
+                    <circle cx="86" cy="16" r="5" fill="#facc15" />
+                </svg>
+                <span class="station-label">Story Mailbox</span>
+            </button>
+
+            <!-- ROOM 3 STATION 3: Magic Reading Tree (Opposites) -->
+            <button id="station-tree" class="station-btn" type="button" aria-label="Open Magic Tree Opposites Puzzle">
+                <span class="done-badge" aria-hidden="true">&#10003;</span>
+                <svg class="w-full h-3/4 max-h-28" viewBox="0 0 120 95" fill="none">
+                    <rect x="50" y="52" width="20" height="36" rx="5" fill="#a16207" />
+                    <circle cx="60" cy="36" r="24" fill="#22c55e" stroke="#15803d" stroke-width="3" />
+                    <circle cx="38" cy="44" r="16" fill="#4ade80" />
+                    <circle cx="82" cy="44" r="16" fill="#4ade80" />
+                    <circle cx="48" cy="30" r="5" fill="#f43f5e" />
+                    <circle cx="72" cy="38" r="5" fill="#facc15" />
+                    <circle cx="58" cy="46" r="5" fill="#f43f5e" />
+                </svg>
+                <span class="station-label">Magic Tree</span>
+            </button>
+
+            <!-- ROOM 3 STATION 4: Storybook Final Exit Door -->
+            <button id="station-story-door" class="station-btn" type="button" aria-label="Open the Final Storybook Exit Door">
+                <svg class="w-full h-4/5 max-h-60" viewBox="0 0 120 170" fill="none">
+                    <rect x="10" y="8" width="100" height="156" rx="18" fill="#16a34a" stroke="#14532d" stroke-width="5" />
+                    <rect x="20" y="18" width="80" height="138" rx="12" fill="#fde68a" stroke="#ffffff" stroke-width="3" />
+                    <text x="60" y="64" text-anchor="middle" font-size="34">&#128218;</text>
+                    <rect x="39" y="92" width="42" height="40" rx="7" fill="#ffffff" stroke="#15803d" stroke-width="3" />
+                    <rect x="45" y="98" width="30" height="8" rx="3" fill="#dcfce7" />
+                    <circle cx="49" cy="115" r="3" fill="#f43f5e" />
+                    <circle cx="60" cy="115" r="3" fill="#38bdf8" />
+                    <circle cx="71" cy="115" r="3" fill="#4ade80" />
+                    <circle cx="49" cy="124" r="3" fill="#facc15" />
+                    <circle cx="60" cy="124" r="3" fill="#a855f7" />
+                    <circle cx="71" cy="124" r="3" fill="#fb923c" />
+                </svg>
+                <span class="station-label text-emerald-900">Storybook Exit</span>
+            </button>
+        </section>
+
+        <!-- =====================================================================
+             BIG "MY CLUE BAR" (KEEPS FOUND NUMBERS EASY TO SEE)
+             ===================================================================== -->
+        <section class="bg-white/95 border-4 border-amber-300 rounded-3xl px-4 py-3 shadow-md">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <h2 class="text-sm sm:text-base font-extrabold text-amber-800">
+                    &#128270; My Clue Bar (Secret Door Code)
+                </h2>
+                <span class="text-xs sm:text-sm font-bold text-slate-500">
+                    Use these 3 numbers on the Secret Door!
+                </span>
+            </div>
+            <div id="clue-bar" class="grid grid-cols-3 gap-3">
+                <!-- Populated dynamically by JavaScript -->
+            </div>
+        </section>
+    </main>
+
+    <!-- =====================================================================
+         MODAL POPUP FOR PUZZLES, HINTS, KEYPAD, AND WIN SCREEN
+         ===================================================================== -->
+    <div id="modal-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div id="modal-card" class="modal-card">
+            <div class="flex items-center justify-between px-5 py-3.5 bg-sky-100 border-b-4 border-sky-200 rounded-t-[1.35rem]">
+                <h2 id="modal-title" class="text-lg sm:text-xl font-extrabold text-sky-900">
+                    Station
+                </h2>
+                <button
+                    id="modal-close"
+                    type="button"
+                    class="w-10 h-10 rounded-full bg-white hover:bg-rose-100 border-2 border-slate-200 text-slate-700 font-black text-lg flex items-center justify-center transition"
+                    aria-label="Close"
+                >
+                    &#10005;
+                </button>
+            </div>
+            <div id="modal-body" class="p-5 space-y-4">
+                <!-- Dynamic content goes here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Confetti Container -->
+    <div id="confetti-layer" aria-hidden="true"></div>
+
+    <!-- =====================================================================
+         START SCREEN OVERLAY (SO PLAYERS ARE READY BEFORE THE TIMER STARTS)
+         ===================================================================== -->
+    <div
+        id="start-screen"
+        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gradient-to-b from-sky-200 via-amber-100 to-emerald-100"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="start-title"
+    >
+        <div class="w-full max-w-lg bg-white/95 border-[6px] border-yellow-300 rounded-[2rem] p-6 sm:p-8 shadow-2xl text-center space-y-5">
+            <div class="text-6xl">&#11088;&#128218;&#128682;</div>
+            <div>
+                <h1 id="start-title" class="text-3xl sm:text-4xl font-black text-sky-700 leading-tight">
+                    Starlight Classroom Escape
+                </h1>
+                <p class="text-base sm:text-lg font-bold text-slate-500 mt-1">
+                    A fun reading adventure for grades 1–4!
+                </p>
+            </div>
+
+            <div class="bg-sky-50 border-4 border-sky-200 rounded-2xl p-4 text-left space-y-2.5 text-sm sm:text-base font-bold text-slate-700">
+                <div class="flex items-start gap-2.5">
+                    <span class="text-xl">&#128269;</span>
+                    <span>Tap the bright objects in each room to solve <strong>3 reading clues</strong>.</span>
+                </div>
+                <div class="flex items-start gap-2.5">
+                    <span class="text-xl">&#128273;</span>
+                    <span>Use the 3 numbers from your <strong>Clue Bar</strong> to unlock the door.</span>
+                </div>
+                <div class="flex items-start gap-2.5">
+                    <span class="text-xl">&#128161;</span>
+                    <span>Stuck? Tap the smiling <strong>Hint</strong> button anytime!</span>
+                </div>
+            </div>
+
+            <button
+                id="btn-start-game"
+                type="button"
+                class="w-full bg-emerald-400 hover:bg-emerald-300 active:scale-95 border-4 border-emerald-600 text-white text-2xl font-black rounded-2xl py-4 shadow-lg transition"
+            >
+                &#128640; Start Adventure!
+            </button>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         GAME LOGIC (SIMPLE, CLEAN, WELL-COMMENTED)
+         ===================================================================== -->
+    <script>
+        (function () {
+            "use strict";
+
+            /* ---------------------------------------------------------------
+               1. QUESTION POOLS (FOR REPLAYABILITY — ALL READING-BASED!)
+               --------------------------------------------------------------- */
+            const QUESTION_POOLS = {
+                toybox: [
+                    {
+                        prompt: "Read the clue! What word fits the blank?",
+                        visual: "&#128214; &#129528;",
+                        equation: "I like to ____ a book.",
+                        options: ["read", "swim", "cook"],
+                        answer: "read",
+                        clue: "5",
+                        summary: '"I like to read a book!"',
+                        wrongMsg: "Read the sentence out loud and try again!",
+                        hint: "Tap the <strong>Toy Box</strong>! What do you do with a book? You <strong>read</strong> it!"
+                    },
+                    {
+                        prompt: "Read the clue! What word starts with the letter B?",
+                        visual: "&#128288;",
+                        equation: "Starts with B:",
+                        options: ["Ball", "Cat", "Dog"],
+                        answer: "Ball",
+                        clue: "6",
+                        summary: "Ball starts with the letter B!",
+                        wrongMsg: "Say each word out loud! Listen for the /b/ sound!",
+                        hint: "Tap the <strong>Toy Box</strong>! Which word makes the /b/ sound at the start? <strong>Ball</strong>!"
+                    },
+                    {
+                        prompt: "Read the clue! Which word is a toy you can bounce?",
+                        visual: "&#127936;",
+                        equation: "A bouncy toy is a:",
+                        options: ["Ball", "Book", "Bed"],
+                        answer: "Ball",
+                        clue: "4",
+                        summary: "A ball is a fun toy you can bounce!",
+                        wrongMsg: "Nice try! You can't bounce a bed or a book!",
+                        hint: "Tap the <strong>Toy Box</strong>! Think about which one bounces up and down: <strong>Ball</strong>!"
+                    },
+                    {
+                        prompt: "Read the clue! What word rhymes with TOY?",
+                        visual: "&#129528;",
+                        equation: "TOY rhymes with:",
+                        options: ["Boy", "Hat", "Sun"],
+                        answer: "Boy",
+                        clue: "7",
+                        summary: '"Toy" rhymes with "Boy"!',
+                        wrongMsg: "Say them together: Toy... Boy...",
+                        hint: "Tap the <strong>Toy Box</strong>! Both <strong>Toy</strong> and <strong>Boy</strong> end with -oy!"
+                    },
+                    {
+                        prompt: "Read the clue! Which word is spelled right?",
+                        visual: "&#128054;",
+                        equation: "A furry pet that barks:",
+                        options: ["dog", "dgo", "odg"],
+                        answer: "dog",
+                        clue: "3",
+                        summary: "D-O-G spells dog!",
+                        wrongMsg: "Sound out the letters: /d/ - /o/ - /g/!",
+                        hint: "Tap the <strong>Toy Box</strong>! It starts with D, then O, then G: <strong>dog</strong>!"
+                    },
+                    {
+                        prompt: "Read the clue! Finish the sentence:",
+                        visual: "&#11088;",
+                        equation: "The sun is very ____.",
+                        options: ["bright", "cold", "wet"],
+                        answer: "bright",
+                        clue: "8",
+                        summary: "The sun is very bright!",
+                        wrongMsg: "Read it again! The sun shines light everywhere!",
+                        hint: "Tap the <strong>Toy Box</strong>! Because the sun shines light, it is <strong>bright</strong>!"
+                    },
+                    {
+                        prompt: "Read the clue! What word fits the blank?",
+                        visual: "&#128690;",
+                        equation: "I can ____ my bike.",
+                        options: ["ride", "read", "eat"],
+                        answer: "ride",
+                        clue: "2",
+                        summary: '"I can ride my bike!"',
+                        wrongMsg: "Read the sentence out loud and try again!",
+                        hint: "Tap the <strong>Toy Box</strong>! You <strong>ride</strong> a bike!"
+                    },
+                    {
+                        prompt: "Read the clue! Which word starts with the letter C?",
+                        visual: "&#128663;",
+                        equation: "Starts with C:",
+                        options: ["Car", "Bat", "Pig"],
+                        answer: "Car",
+                        clue: "9",
+                        summary: "Car starts with the letter C!",
+                        wrongMsg: "Look at the first letter of each word!",
+                        hint: "Tap the <strong>Toy Box</strong>! The word starting with C is <strong>Car</strong>!"
+                    },
+                    {
+                        prompt: "Read the clue! Which word rhymes with PLAY?",
+                        visual: "&#127922;",
+                        equation: "PLAY rhymes with:",
+                        options: ["Day", "Fun", "Run"],
+                        answer: "Day",
+                        clue: "1",
+                        summary: '"Play" rhymes with "Day"!',
+                        wrongMsg: "Say them together: Play... Day...",
+                        hint: "Tap the <strong>Toy Box</strong>! Both <strong>Play</strong> and <strong>Day</strong> end with -ay!"
+                    },
+                    {
+                        prompt: "Read the clue! Which word is spelled right?",
+                        visual: "&#128049;",
+                        equation: "A pet that says Meow:",
+                        options: ["cat", "cta", "atc"],
+                        answer: "cat",
+                        clue: "4",
+                        summary: "C-A-T spells cat!",
+                        wrongMsg: "Sound out the letters: /c/ - /a/ - /t/!",
+                        hint: "Tap the <strong>Toy Box</strong>! It starts with C, then A, then T: <strong>cat</strong>!"
+                    },
+                    {
+                        prompt: "Read the clue! Finish the sentence:",
+                        visual: "&#127874;",
+                        equation: "The cake tastes ____.",
+                        options: ["sweet", "loud", "fast"],
+                        answer: "sweet",
+                        clue: "7",
+                        summary: "The cake tastes sweet!",
+                        wrongMsg: "Think about what yummy cake tastes like!",
+                        hint: "Tap the <strong>Toy Box</strong>! Cake tastes <strong>sweet</strong>!"
+                    },
+                    {
+                        prompt: "Read the clue! What word fits the blank?",
+                        visual: "&#128070;",
+                        equation: "Put the toy in the ____.",
+                        options: ["box", "sky", "ear"],
+                        answer: "box",
+                        clue: "3",
+                        summary: '"Put the toy in the box!"',
+                        wrongMsg: "Read it again! Where do you put toys away?",
+                        hint: "Tap the <strong>Toy Box</strong>! You put toys in the <strong>box</strong>!"
+                    }
+                ],
+                bookshelf: [
+                    {
+                        icon: "&#128049;",
+                        question: "Read the riddle: I purr and say 'Meow!' Who am I?",
+                        options: ["Cat", "Cow", "Duck"],
+                        answer: "Cat",
+                        clue: "4",
+                        summary: "A cat purrs and says Meow!",
+                        wrongMsg: "Nice try! Which animal says 'Meow'?",
+                        hint: "Tap the <strong>Animal Books</strong>! A furry pet that says Meow is a <strong>Cat</strong>!"
+                    },
+                    {
+                        icon: "&#128038;",
+                        question: "Read the riddle: I have wings and can fly in the sky. Who am I?",
+                        options: ["Bird", "Fish", "Dog"],
+                        answer: "Bird",
+                        clue: "8",
+                        summary: "A bird has wings and flies in the sky!",
+                        wrongMsg: "Try again! Which animal has feathers and wings?",
+                        hint: "Tap the <strong>Animal Books</strong>! A <strong>Bird</strong> has wings to fly!"
+                    },
+                    {
+                        icon: "&#128056;",
+                        question: "Read the riddle: I am green, I hop, and I say 'Ribbit!' Who am I?",
+                        options: ["Frog", "Bear", "Bee"],
+                        answer: "Frog",
+                        clue: "2",
+                        summary: "A green frog hops and says Ribbit!",
+                        wrongMsg: "Almost! Which animal says 'Ribbit'?",
+                        hint: "Tap the <strong>Animal Books</strong>! A green hopper is a <strong>Frog</strong>!"
+                    },
+                    {
+                        icon: "&#128046;",
+                        question: "Read the riddle: I live on a farm and give milk. I say 'Moo!' Who am I?",
+                        options: ["Cow", "Cat", "Owl"],
+                        answer: "Cow",
+                        clue: "5",
+                        summary: "A cow says Moo and gives us milk!",
+                        wrongMsg: "Nice try! Listen for the animal that says 'Moo!'",
+                        hint: "Tap the <strong>Animal Books</strong>! A <strong>Cow</strong> says Moo!"
+                    },
+                    {
+                        icon: "&#128034;",
+                        question: "Read the riddle: I walk very slowly and carry my shell. Who am I?",
+                        options: ["Turtle", "Horse", "Fox"],
+                        answer: "Turtle",
+                        clue: "7",
+                        summary: "A turtle carries its cozy shell on its back!",
+                        wrongMsg: "Try again! Which animal has a hard shell?",
+                        hint: "Tap the <strong>Animal Books</strong>! A slow animal with a shell is a <strong>Turtle</strong>!"
+                    },
+                    {
+                        icon: "&#128029;",
+                        question: "Read the riddle: I buzz around flowers and make sweet honey. Who am I?",
+                        options: ["Bee", "Dog", "Pig"],
+                        answer: "Bee",
+                        clue: "6",
+                        summary: "A honeybee buzzes and makes honey!",
+                        wrongMsg: "Close! Which animal says 'Buzz'?",
+                        hint: "Tap the <strong>Animal Books</strong>! A buzzing insect is a <strong>Bee</strong>!"
+                    },
+                    {
+                        icon: "&#128031;",
+                        question: "Read the riddle: I live in the water and swim with fins. Who am I?",
+                        options: ["Fish", "Bear", "Ant"],
+                        answer: "Fish",
+                        clue: "3",
+                        summary: "A fish swims in the water with its fins!",
+                        wrongMsg: "Try again! Which animal lives underwater?",
+                        hint: "Tap the <strong>Animal Books</strong>! A <strong>Fish</strong> swims with fins!"
+                    },
+                    {
+                        icon: "&#129409;",
+                        question: "Read the riddle: I am a big cat with a fluffy mane. I roar! Who am I?",
+                        options: ["Lion", "Duck", "Frog"],
+                        answer: "Lion",
+                        clue: "9",
+                        summary: "A lion is a big cat that roars!",
+                        wrongMsg: "Listen for the animal that says 'ROAR!'",
+                        hint: "Tap the <strong>Animal Books</strong>! A big roaring cat is a <strong>Lion</strong>!"
+                    },
+                    {
+                        icon: "&#128024;",
+                        question: "Read the riddle: I am very big, gray, and have a long trunk. Who am I?",
+                        options: ["Elephant", "Cat", "Owl"],
+                        answer: "Elephant",
+                        clue: "1",
+                        summary: "An elephant has a long trunk!",
+                        wrongMsg: "Think of a huge animal with big ears and a trunk!",
+                        hint: "Tap the <strong>Animal Books</strong>! An <strong>Elephant</strong> has a long trunk!"
+                    },
+                    {
+                        icon: "&#129417;",
+                        question: "Read the riddle: I stay awake at night and say 'Hoo! Hoo!' Who am I?",
+                        options: ["Owl", "Pig", "Dog"],
+                        answer: "Owl",
+                        clue: "4",
+                        summary: "An owl stays up at night and says Hoo!",
+                        wrongMsg: "Which bird says 'Hoo! Hoo!' at night?",
+                        hint: "Tap the <strong>Animal Books</strong>! An <strong>Owl</strong> says Hoo!"
+                    },
+                    {
+                        icon: "&#128055;",
+                        question: "Read the riddle: I am pink, live on a farm, and say 'Oink!' Who am I?",
+                        options: ["Pig", "Fox", "Bee"],
+                        answer: "Pig",
+                        clue: "8",
+                        summary: "A pink pig says Oink on the farm!",
+                        wrongMsg: "Nice try! Which animal says 'Oink!'?",
+                        hint: "Tap the <strong>Animal Books</strong>! A <strong>Pig</strong> says Oink!"
+                    },
+                    {
+                        icon: "&#128048;",
+                        question: "Read the riddle: I have long ears and love to hop and eat carrots. Who am I?",
+                        options: ["Bunny", "Fish", "Cow"],
+                        answer: "Bunny",
+                        clue: "2",
+                        summary: "A bunny hops and loves carrots!",
+                        wrongMsg: "Think of a fluffy hopper with long ears!",
+                        hint: "Tap the <strong>Animal Books</strong>! A <strong>Bunny</strong> has long ears!"
+                    }
+                ],
+                easel: [
+                    {
+                        prompt: "Read the sentence! Pick the color word that fits: The sky is ____.",
+                        color1: "bg-sky-400",
+                        color2: "bg-blue-500",
+                        options: [
+                            { label: "blue", value: "blue", cls: "bg-blue-500 hover:bg-blue-400 border-blue-700" },
+                            { label: "red", value: "red", cls: "bg-red-500 hover:bg-red-400 border-red-700" },
+                            { label: "pink", value: "pink", cls: "bg-pink-400 hover:bg-pink-300 border-pink-600" }
+                        ],
+                        answer: "blue",
+                        clue: "3",
+                        summary: "The daytime sky is blue!",
+                        wrongMsg: "Read it again! Look up outside on a sunny day!",
+                        hint: "Tap the <strong>Color Easel</strong>! The sunny sky is <strong>blue</strong>!"
+                    },
+                    {
+                        prompt: "Read the sentence! Pick the color word that fits: Grass is ____.",
+                        color1: "bg-green-400",
+                        color2: "bg-emerald-500",
+                        options: [
+                            { label: "green", value: "green", cls: "bg-green-500 hover:bg-green-400 border-green-700" },
+                            { label: "purple", value: "purple", cls: "bg-purple-500 hover:bg-purple-400 border-purple-700" },
+                            { label: "orange", value: "orange", cls: "bg-orange-500 hover:bg-orange-400 border-orange-700" }
+                        ],
+                        answer: "green",
+                        clue: "7",
+                        summary: "Healthy grass is green!",
+                        wrongMsg: "Nice try! What color is the grass in a park?",
+                        hint: "Tap the <strong>Color Easel</strong>! Grass in the yard is <strong>green</strong>!"
+                    },
+                    {
+                        prompt: "Read the sentence! Which color word rhymes with BED?",
+                        color1: "bg-red-400",
+                        color2: "bg-red-600",
+                        options: [
+                            { label: "red", value: "red", cls: "bg-red-500 hover:bg-red-400 border-red-700" },
+                            { label: "blue", value: "blue", cls: "bg-blue-500 hover:bg-blue-400 border-blue-700" },
+                            { label: "yellow", value: "yellow", cls: "bg-yellow-400 hover:bg-yellow-300 border-yellow-600 text-slate-900" }
+                        ],
+                        answer: "red",
+                        clue: "1",
+                        summary: '"Red" rhymes with "Bed"!',
+                        wrongMsg: "Say them out loud: Bed... Red...",
+                        hint: "Tap the <strong>Color Easel</strong>! Both <strong>bed</strong> and <strong>red</strong> end with -ed!"
+                    },
+                    {
+                        prompt: "Read the sentence! Which word starts with the letter P?",
+                        color1: "bg-purple-400",
+                        color2: "bg-pink-400",
+                        options: [
+                            { label: "purple", value: "purple", cls: "bg-purple-500 hover:bg-purple-400 border-purple-700" },
+                            { label: "green", value: "green", cls: "bg-green-500 hover:bg-green-400 border-green-700" },
+                            { label: "blue", value: "blue", cls: "bg-blue-500 hover:bg-blue-400 border-blue-700" }
+                        ],
+                        answer: "purple",
+                        clue: "9",
+                        summary: "Purple starts with the letter P!",
+                        wrongMsg: "Look at the very first letter of each word!",
+                        hint: "Tap the <strong>Color Easel</strong>! Find the word starting with P: <strong>purple</strong>!"
+                    },
+                    {
+                        prompt: "Read the sentence! A pumpkin is the color ____.",
+                        color1: "bg-orange-400",
+                        color2: "bg-orange-500",
+                        options: [
+                            { label: "orange", value: "orange", cls: "bg-orange-500 hover:bg-orange-400 border-orange-700" },
+                            { label: "blue", value: "blue", cls: "bg-blue-500 hover:bg-blue-400 border-blue-700" },
+                            { label: "gray", value: "gray", cls: "bg-slate-500 hover:bg-slate-400 border-slate-700" }
+                        ],
+                        answer: "orange",
+                        clue: "2",
+                        summary: "A pumpkin is bright orange!",
+                        wrongMsg: "Think of a Halloween pumpkin!",
+                        hint: "Tap the <strong>Color Easel</strong>! Pumpkins are <strong>orange</strong>!"
+                    },
+                    {
+                        prompt: "Read the sentence! A ripe banana is ____.",
+                        color1: "bg-yellow-300",
+                        color2: "bg-yellow-400",
+                        options: [
+                            { label: "yellow", value: "yellow", cls: "bg-yellow-400 hover:bg-yellow-300 border-yellow-600 text-slate-900" },
+                            { label: "purple", value: "purple", cls: "bg-purple-500 hover:bg-purple-400 border-purple-700" },
+                            { label: "blue", value: "blue", cls: "bg-blue-500 hover:bg-blue-400 border-blue-700" }
+                        ],
+                        answer: "yellow",
+                        clue: "6",
+                        summary: "A ripe banana is bright yellow!",
+                        wrongMsg: "Silly! Think of the color of the sun and a yummy banana!",
+                        hint: "Tap the <strong>Color Easel</strong>! Bananas are bright <strong>yellow</strong>!"
+                    },
+                    {
+                        prompt: "Read the sentence! A firetruck is bright ____.",
+                        color1: "bg-red-500",
+                        color2: "bg-rose-500",
+                        options: [
+                            { label: "red", value: "red", cls: "bg-red-500 hover:bg-red-400 border-red-700" },
+                            { label: "green", value: "green", cls: "bg-green-500 hover:bg-green-400 border-green-700" },
+                            { label: "yellow", value: "yellow", cls: "bg-yellow-400 hover:bg-yellow-300 border-yellow-600 text-slate-900" }
+                        ],
+                        answer: "red",
+                        clue: "4",
+                        summary: "A firetruck is bright red!",
+                        wrongMsg: "Think of a shiny red firetruck!",
+                        hint: "Tap the <strong>Color Easel</strong>! Firetrucks are <strong>red</strong>!"
+                    },
+                    {
+                        prompt: "Read the sentence! Fluffy clouds are ____.",
+                        color1: "bg-slate-100",
+                        color2: "bg-sky-200",
+                        options: [
+                            { label: "white", value: "white", cls: "bg-slate-200 hover:bg-slate-100 border-slate-400 text-slate-900" },
+                            { label: "purple", value: "purple", cls: "bg-purple-500 hover:bg-purple-400 border-purple-700" },
+                            { label: "green", value: "green", cls: "bg-green-500 hover:bg-green-400 border-green-700" }
+                        ],
+                        answer: "white",
+                        clue: "5",
+                        summary: "Fluffy daytime clouds are white!",
+                        wrongMsg: "Look up at fluffy clouds on a sunny day!",
+                        hint: "Tap the <strong>Color Easel</strong>! Fluffy clouds are <strong>white</strong>!"
+                    },
+                    {
+                        prompt: "Read the sentence! Which color word rhymes with INK?",
+                        color1: "bg-pink-300",
+                        color2: "bg-pink-500",
+                        options: [
+                            { label: "pink", value: "pink", cls: "bg-pink-400 hover:bg-pink-300 border-pink-600" },
+                            { label: "red", value: "red", cls: "bg-red-500 hover:bg-red-400 border-red-700" },
+                            { label: "blue", value: "blue", cls: "bg-blue-500 hover:bg-blue-400 border-blue-700" }
+                        ],
+                        answer: "pink",
+                        clue: "8",
+                        summary: '"Pink" rhymes with "Ink"!',
+                        wrongMsg: "Say them out loud: Ink... Pink...",
+                        hint: "Tap the <strong>Color Easel</strong>! Both <strong>ink</strong> and <strong>pink</strong> end with -ink!"
+                    },
+                    {
+                        prompt: "Read the sentence! Which word starts with the letter G?",
+                        color1: "bg-green-400",
+                        color2: "bg-emerald-500",
+                        options: [
+                            { label: "green", value: "green", cls: "bg-green-500 hover:bg-green-400 border-green-700" },
+                            { label: "blue", value: "blue", cls: "bg-blue-500 hover:bg-blue-400 border-blue-700" },
+                            { label: "red", value: "red", cls: "bg-red-500 hover:bg-red-400 border-red-700" }
+                        ],
+                        answer: "green",
+                        clue: "3",
+                        summary: "Green starts with the letter G!",
+                        wrongMsg: "Look at the very first letter of each color word!",
+                        hint: "Tap the <strong>Color Easel</strong>! Find the word starting with G: <strong>green</strong>!"
+                    },
+                    {
+                        prompt: "Read the sentence! Grapes can be the color ____.",
+                        color1: "bg-purple-400",
+                        color2: "bg-violet-500",
+                        options: [
+                            { label: "purple", value: "purple", cls: "bg-purple-500 hover:bg-purple-400 border-purple-700" },
+                            { label: "orange", value: "orange", cls: "bg-orange-500 hover:bg-orange-400 border-orange-700" },
+                            { label: "brown", value: "brown", cls: "bg-amber-700 hover:bg-amber-600 border-amber-900" }
+                        ],
+                        answer: "purple",
+                        clue: "7",
+                        summary: "Sweet grapes are often purple!",
+                        wrongMsg: "Think of yummy purple grapes!",
+                        hint: "Tap the <strong>Color Easel</strong>! Grapes are often <strong>purple</strong>!"
+                    },
+                    {
+                        prompt: "Read the sentence! Which color word rhymes with CLOWN?",
+                        color1: "bg-amber-600",
+                        color2: "bg-amber-800",
+                        options: [
+                            { label: "brown", value: "brown", cls: "bg-amber-700 hover:bg-amber-600 border-amber-900" },
+                            { label: "pink", value: "pink", cls: "bg-pink-400 hover:bg-pink-300 border-pink-600" },
+                            { label: "blue", value: "blue", cls: "bg-blue-500 hover:bg-blue-400 border-blue-700" }
+                        ],
+                        answer: "brown",
+                        clue: "1",
+                        summary: '"Brown" rhymes with "Clown"!',
+                        wrongMsg: "Say them out loud: Clown... Brown...",
+                        hint: "Tap the <strong>Color Easel</strong>! Both <strong>clown</strong> and <strong>brown</strong> end with -own!"
+                    }
+                ],
+                globe: [
+                    {
+                        icon: "&#128031;",
+                        question: "Read the sentence: A fish swims in the deep blue ____.",
+                        options: [
+                            { label: "ocean", value: "ocean", cls: "bg-sky-100 hover:bg-sky-200 border-sky-300 text-sky-900" },
+                            { label: "desert", value: "desert", cls: "bg-amber-100 hover:bg-amber-200 border-amber-300 text-amber-900" },
+                            { label: "tree", value: "tree", cls: "bg-emerald-100 hover:bg-emerald-200 border-emerald-300 text-emerald-900" }
+                        ],
+                        answer: "ocean",
+                        clue: "2",
+                        summary: "A fish swims in the deep blue ocean!",
+                        wrongMsg: "Nice try! Fish need lots of water to swim!",
+                        hint: "Tap the <strong>Nature Globe</strong>! Fish swim in the <strong>ocean</strong>!"
+                    },
+                    {
+                        icon: "&#9728;&#65039;",
+                        question: "Read the sentence: The warm ____ shines in the day sky.",
+                        options: [
+                            { label: "sun", value: "sun", cls: "bg-yellow-100 hover:bg-yellow-200 border-yellow-300 text-yellow-900" },
+                            { label: "moon", value: "moon", cls: "bg-indigo-100 hover:bg-indigo-200 border-indigo-300 text-indigo-900" },
+                            { label: "snow", value: "snow", cls: "bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-900" }
+                        ],
+                        answer: "sun",
+                        clue: "9",
+                        summary: "The warm sun shines in the day sky!",
+                        wrongMsg: "Try again! It shines brightly during the day!",
+                        hint: "Tap the <strong>Nature Globe</strong>! The daytime star is the <strong>sun</strong>!"
+                    },
+                    {
+                        icon: "&#127793;",
+                        question: "Read the sentence: Every plant drinks ____ to grow tall.",
+                        options: [
+                            { label: "water", value: "water", cls: "bg-sky-100 hover:bg-sky-200 border-sky-300 text-sky-900" },
+                            { label: "candy", value: "candy", cls: "bg-pink-100 hover:bg-pink-200 border-pink-300 text-pink-900" },
+                            { label: "books", value: "books", cls: "bg-rose-100 hover:bg-rose-200 border-rose-300 text-rose-900" }
+                        ],
+                        answer: "water",
+                        clue: "5",
+                        summary: "Every plant drinks water to grow tall!",
+                        wrongMsg: "Silly! Plants drink what falls from rainclouds!",
+                        hint: "Tap the <strong>Nature Globe</strong>! Plants drink <strong>water</strong>!"
+                    },
+                    {
+                        icon: "&#127769;",
+                        question: "Read the sentence: We see stars twinkle at ____.",
+                        options: [
+                            { label: "night", value: "night", cls: "bg-indigo-100 hover:bg-indigo-200 border-indigo-300 text-indigo-900" },
+                            { label: "noon", value: "noon", cls: "bg-yellow-100 hover:bg-yellow-200 border-yellow-300 text-yellow-900" },
+                            { label: "lunch", value: "lunch", cls: "bg-orange-100 hover:bg-orange-200 border-orange-300 text-orange-900" }
+                        ],
+                        answer: "night",
+                        clue: "3",
+                        summary: "We see stars twinkle at night!",
+                        wrongMsg: "Try again! When is the sky dark?",
+                        hint: "Tap the <strong>Nature Globe</strong>! Stars shine at <strong>night</strong>!"
+                    },
+                    {
+                        icon: "&#10052;&#65039;",
+                        question: "Read the sentence: Cold white snow falls in ____.",
+                        options: [
+                            { label: "winter", value: "winter", cls: "bg-sky-100 hover:bg-sky-200 border-sky-300 text-sky-900" },
+                            { label: "summer", value: "summer", cls: "bg-amber-100 hover:bg-amber-200 border-amber-300 text-amber-900" },
+                            { label: "spring", value: "spring", cls: "bg-emerald-100 hover:bg-emerald-200 border-emerald-300 text-emerald-900" }
+                        ],
+                        answer: "winter",
+                        clue: "4",
+                        summary: "Cold white snow falls in winter!",
+                        wrongMsg: "Brr! Think of the season when you build a snowman!",
+                        hint: "Tap the <strong>Nature Globe</strong>! Snow falls in <strong>winter</strong>!"
+                    },
+                    {
+                        icon: "&#128029;",
+                        question: "Read the sentence: Busy bees make sweet golden ____.",
+                        options: [
+                            { label: "honey", value: "honey", cls: "bg-amber-100 hover:bg-amber-200 border-amber-300 text-amber-900" },
+                            { label: "pizza", value: "pizza", cls: "bg-rose-100 hover:bg-rose-200 border-rose-300 text-rose-900" },
+                            { label: "soup", value: "soup", cls: "bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-900" }
+                        ],
+                        answer: "honey",
+                        clue: "7",
+                        summary: "Busy bees make sweet golden honey!",
+                        wrongMsg: "Haha, close! It's in the name honeybee!",
+                        hint: "Tap the <strong>Nature Globe</strong>! Honeybees make golden <strong>honey</strong>!"
+                    },
+                    {
+                        icon: "&#127752;",
+                        question: "Read the sentence: A colorful ____ appears after the rain.",
+                        options: [
+                            { label: "rainbow", value: "rainbow", cls: "bg-pink-100 hover:bg-pink-200 border-pink-300 text-pink-900" },
+                            { label: "pillow", value: "pillow", cls: "bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-900" },
+                            { label: "chair", value: "chair", cls: "bg-amber-100 hover:bg-amber-200 border-amber-300 text-amber-900" }
+                        ],
+                        answer: "rainbow",
+                        clue: "6",
+                        summary: "A colorful rainbow appears after the rain!",
+                        wrongMsg: "Think of all the pretty colors in the sky!",
+                        hint: "Tap the <strong>Nature Globe</strong>! After rain we see a <strong>rainbow</strong>!"
+                    },
+                    {
+                        icon: "&#127795;",
+                        question: "Read the sentence: Green leaves grow on tall ____.",
+                        options: [
+                            { label: "trees", value: "trees", cls: "bg-emerald-100 hover:bg-emerald-200 border-emerald-300 text-emerald-900" },
+                            { label: "beds", value: "beds", cls: "bg-sky-100 hover:bg-sky-200 border-sky-300 text-sky-900" },
+                            { label: "cups", value: "cups", cls: "bg-amber-100 hover:bg-amber-200 border-amber-300 text-amber-900" }
+                        ],
+                        answer: "trees",
+                        clue: "8",
+                        summary: "Green leaves grow on tall trees!",
+                        wrongMsg: "Where do you see leaves outside?",
+                        hint: "Tap the <strong>Nature Globe</strong>! Leaves grow on <strong>trees</strong>!"
+                    },
+                    {
+                        icon: "&#127754;",
+                        question: "Read the sentence: Ducks like to swim on the quiet ____.",
+                        options: [
+                            { label: "pond", value: "pond", cls: "bg-sky-100 hover:bg-sky-200 border-sky-300 text-sky-900" },
+                            { label: "road", value: "road", cls: "bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-900" },
+                            { label: "roof", value: "roof", cls: "bg-rose-100 hover:bg-rose-200 border-rose-300 text-rose-900" }
+                        ],
+                        answer: "pond",
+                        clue: "1",
+                        summary: "Ducks like to swim on the quiet pond!",
+                        wrongMsg: "Ducks need water to swim!",
+                        hint: "Tap the <strong>Nature Globe</strong>! Ducks swim in a <strong>pond</strong>!"
+                    },
+                    {
+                        icon: "&#127810;",
+                        question: "Read the sentence: Leaves turn red and orange in the ____.",
+                        options: [
+                            { label: "fall", value: "fall", cls: "bg-orange-100 hover:bg-orange-200 border-orange-300 text-orange-900" },
+                            { label: "spring", value: "spring", cls: "bg-emerald-100 hover:bg-emerald-200 border-emerald-300 text-emerald-900" },
+                            { label: "summer", value: "summer", cls: "bg-yellow-100 hover:bg-yellow-200 border-yellow-300 text-yellow-900" }
+                        ],
+                        answer: "fall",
+                        clue: "4",
+                        summary: "Leaves turn red and orange in the fall!",
+                        wrongMsg: "Which season is when leaves drop off trees?",
+                        hint: "Tap the <strong>Nature Globe</strong>! Leaves change color in <strong>fall</strong>!"
+                    },
+                    {
+                        icon: "&#128027;",
+                        question: "Read the sentence: A fuzzy caterpillar turns into a ____.",
+                        options: [
+                            { label: "butterfly", value: "butterfly", cls: "bg-purple-100 hover:bg-purple-200 border-purple-300 text-purple-900" },
+                            { label: "puppy", value: "puppy", cls: "bg-amber-100 hover:bg-amber-200 border-amber-300 text-amber-900" },
+                            { label: "frog", value: "frog", cls: "bg-emerald-100 hover:bg-emerald-200 border-emerald-300 text-emerald-900" }
+                        ],
+                        answer: "butterfly",
+                        clue: "5",
+                        summary: "A fuzzy caterpillar turns into a butterfly!",
+                        wrongMsg: "Think of the colorful winged bug!",
+                        hint: "Tap the <strong>Nature Globe</strong>! It becomes a <strong>butterfly</strong>!"
+                    },
+                    {
+                        icon: "&#127749;",
+                        question: "Read the sentence: In the morning, the sun rises in the ____.",
+                        options: [
+                            { label: "sky", value: "sky", cls: "bg-sky-100 hover:bg-sky-200 border-sky-300 text-sky-900" },
+                            { label: "sea", value: "sea", cls: "bg-indigo-100 hover:bg-indigo-200 border-indigo-300 text-indigo-900" },
+                            { label: "box", value: "box", cls: "bg-amber-100 hover:bg-amber-200 border-amber-300 text-amber-900" }
+                        ],
+                        answer: "sky",
+                        clue: "3",
+                        summary: "In the morning, the sun rises in the sky!",
+                        wrongMsg: "Look up high above the clouds!",
+                        hint: "Tap the <strong>Nature Globe</strong>! The sun rises in the <strong>sky</strong>!"
+                    }
+                ],
+                pattern: [
+                    {
+                        sequence: "A, B, C,",
+                        options: ["D", "F", "Z"],
+                        answer: "D",
+                        clue: "8",
+                        summary: "A, B, C, D — right in alphabet order!",
+                        wrongMsg: "Sing the ABC song softly and try again!",
+                        hint: "Tap the <strong>Pattern Board</strong>! After A, B, C comes <strong>D</strong>!"
+                    },
+                    {
+                        sequence: "cat, bat, hat,",
+                        options: ["mat", "dog", "sun"],
+                        answer: "mat",
+                        clue: "4",
+                        summary: "cat, bat, hat, mat — they all end with -at!",
+                        wrongMsg: "Listen to the ending sound: -at!",
+                        hint: "Tap the <strong>Pattern Board</strong>! Find the word ending in -at: <strong>mat</strong>!"
+                    },
+                    {
+                        sequence: "big, bigger,",
+                        options: ["biggest", "small", "blue"],
+                        answer: "biggest",
+                        clue: "7",
+                        summary: "big, bigger, biggest!",
+                        wrongMsg: "Keep the word pattern going: -er, then -est!",
+                        hint: "Tap the <strong>Pattern Board</strong>! After bigger comes <strong>biggest</strong>!"
+                    },
+                    {
+                        sequence: "sun, moon, sun,",
+                        options: ["moon", "car", "hat"],
+                        answer: "moon",
+                        clue: "6",
+                        summary: "sun, moon, sun, moon!",
+                        wrongMsg: "Read the words aloud to hear the beat!",
+                        hint: "Tap the <strong>Pattern Board</strong>! The word after sun is <strong>moon</strong>!"
+                    },
+                    {
+                        sequence: "one, two, three,",
+                        options: ["four", "ten", "dog"],
+                        answer: "four",
+                        clue: "2",
+                        summary: "one, two, three, four!",
+                        wrongMsg: "Read the number words in order!",
+                        hint: "Tap the <strong>Pattern Board</strong>! After three comes <strong>four</strong>!"
+                    },
+                    {
+                        sequence: "first, second,",
+                        options: ["third", "last", "fast"],
+                        answer: "third",
+                        clue: "9",
+                        summary: "first, second, third!",
+                        wrongMsg: "What comes right after second place?",
+                        hint: "Tap the <strong>Pattern Board</strong>! After first and second comes <strong>third</strong>!"
+                    },
+                    {
+                        sequence: "M, N, O,",
+                        options: ["P", "S", "B"],
+                        answer: "P",
+                        clue: "3",
+                        summary: "M, N, O, P — right in alphabet order!",
+                        wrongMsg: "Sing the ABC song softly: ...L, M, N, O, __!",
+                        hint: "Tap the <strong>Pattern Board</strong>! After M, N, O comes <strong>P</strong>!"
+                    },
+                    {
+                        sequence: "dog, fog, log,",
+                        options: ["hog", "cat", "sun"],
+                        answer: "hog",
+                        clue: "5",
+                        summary: "dog, fog, log, hog — they all end with -og!",
+                        wrongMsg: "Listen to the ending sound: -og!",
+                        hint: "Tap the <strong>Pattern Board</strong>! Find the word ending in -og: <strong>hog</strong>!"
+                    },
+                    {
+                        sequence: "day, night, day,",
+                        options: ["night", "car", "dog"],
+                        answer: "night",
+                        clue: "1",
+                        summary: "day, night, day, night!",
+                        wrongMsg: "Read the words aloud to hear the repeating pattern!",
+                        hint: "Tap the <strong>Pattern Board</strong>! After day comes <strong>night</strong>!"
+                    },
+                    {
+                        sequence: "small, smaller,",
+                        options: ["smallest", "big", "fast"],
+                        answer: "smallest",
+                        clue: "8",
+                        summary: "small, smaller, smallest!",
+                        wrongMsg: "Keep the word pattern going: -er, then -est!",
+                        hint: "Tap the <strong>Pattern Board</strong>! After smaller comes <strong>smallest</strong>!"
+                    },
+                    {
+                        sequence: "pan, can, fan,",
+                        options: ["man", "cup", "bed"],
+                        answer: "man",
+                        clue: "4",
+                        summary: "pan, can, fan, man — they all end with -an!",
+                        wrongMsg: "Listen to the ending sound: -an!",
+                        hint: "Tap the <strong>Pattern Board</strong>! Find the word ending in -an: <strong>man</strong>!"
+                    },
+                    {
+                        sequence: "in, out, in,",
+                        options: ["out", "up", "red"],
+                        answer: "out",
+                        clue: "7",
+                        summary: "in, out, in, out!",
+                        wrongMsg: "Read the words in order to hear the beat!",
+                        hint: "Tap the <strong>Pattern Board</strong>! After in comes <strong>out</strong>!"
+                    }
+                ],
+                rhyme: [
+                    {
+                        icon: "&#11088;",
+                        word: "STAR",
+                        options: [
+                            { label: "Car", value: "car", cls: "bg-pink-100 hover:bg-pink-200 border-pink-300 text-pink-900" },
+                            { label: "Sun", value: "sun", cls: "bg-amber-100 hover:bg-amber-200 border-amber-300 text-amber-900" },
+                            { label: "Dog", value: "dog", cls: "bg-sky-100 hover:bg-sky-200 border-sky-300 text-sky-900" }
+                        ],
+                        answer: "car",
+                        clue: "6",
+                        summary: '"Star" rhymes with "Car"!',
+                        wrongMsg: "Say them out loud: Star... Car... they sound alike!",
+                        hint: "Tap the <strong>Rhyme Book</strong>! Listen to the ending sound of <strong>Star</strong> and <strong>Car</strong>!"
+                    },
+                    {
+                        icon: "&#128049;",
+                        word: "CAT",
+                        options: [
+                            { label: "Hat", value: "hat", cls: "bg-purple-100 hover:bg-purple-200 border-purple-300 text-purple-900" },
+                            { label: "Cup", value: "cup", cls: "bg-emerald-100 hover:bg-emerald-200 border-emerald-300 text-emerald-900" },
+                            { label: "Bed", value: "bed", cls: "bg-amber-100 hover:bg-amber-200 border-amber-300 text-amber-900" }
+                        ],
+                        answer: "hat",
+                        clue: "3",
+                        summary: '"Cat" rhymes with "Hat"!',
+                        wrongMsg: "Say them out loud: Cat... Hat... they both end with -at!",
+                        hint: "Tap the <strong>Rhyme Book</strong>! Which word ends with the same sound as <strong>Cat</strong>? <strong>Hat</strong>!"
+                    },
+                    {
+                        icon: "&#128056;",
+                        word: "LOG",
+                        options: [
+                            { label: "Fish", value: "fish", cls: "bg-sky-100 hover:bg-sky-200 border-sky-300 text-sky-900" },
+                            { label: "Frog", value: "frog", cls: "bg-emerald-100 hover:bg-emerald-200 border-emerald-300 text-emerald-900" },
+                            { label: "Star", value: "star", cls: "bg-yellow-100 hover:bg-yellow-200 border-yellow-300 text-yellow-900" }
+                        ],
+                        answer: "frog",
+                        clue: "1",
+                        summary: '"Log" rhymes with "Frog"!',
+                        wrongMsg: "Say them out loud: Log... Frog... they both end with -og!",
+                        hint: "Tap the <strong>Rhyme Book</strong>! A green hopper rhymes with <strong>Log</strong>: <strong>Frog</strong>!"
+                    },
+                    {
+                        icon: "&#127774;",
+                        word: "SUN",
+                        options: [
+                            { label: "Fun", value: "fun", cls: "bg-yellow-100 hover:bg-yellow-200 border-yellow-300 text-yellow-900" },
+                            { label: "Cat", value: "cat", cls: "bg-pink-100 hover:bg-pink-200 border-pink-300 text-pink-900" },
+                            { label: "Cup", value: "cup", cls: "bg-sky-100 hover:bg-sky-200 border-sky-300 text-sky-900" }
+                        ],
+                        answer: "fun",
+                        clue: "5",
+                        summary: '"Sun" rhymes with "Fun"!',
+                        wrongMsg: "Say them out loud: Sun... Fun... they both end with -un!",
+                        hint: "Tap the <strong>Rhyme Book</strong>! Playing in the <strong>Sun</strong> is lots of <strong>Fun</strong>!"
+                    },
+                    {
+                        icon: "&#128029;",
+                        word: "BEE",
+                        options: [
+                            { label: "Tree", value: "tree", cls: "bg-emerald-100 hover:bg-emerald-200 border-emerald-300 text-emerald-900" },
+                            { label: "Dog", value: "dog", cls: "bg-amber-100 hover:bg-amber-200 border-amber-300 text-amber-900" },
+                            { label: "Box", value: "box", cls: "bg-purple-100 hover:bg-purple-200 border-purple-300 text-purple-900" }
+                        ],
+                        answer: "tree",
+                        clue: "8",
+                        summary: '"Bee" rhymes with "Tree"!',
+                        wrongMsg: "Say them out loud: Bee... Tree... they both end with -ee!",
+                        hint: "Tap the <strong>Rhyme Book</strong>! A buzzing <strong>Bee</strong> flies up in a <strong>Tree</strong>!"
+                    },
+                    {
+                        icon: "&#128027;",
+                        word: "BUG",
+                        options: [
+                            { label: "Rug", value: "rug", cls: "bg-rose-100 hover:bg-rose-200 border-rose-300 text-rose-900" },
+                            { label: "Car", value: "car", cls: "bg-sky-100 hover:bg-sky-200 border-sky-300 text-sky-900" },
+                            { label: "Sun", value: "sun", cls: "bg-yellow-100 hover:bg-yellow-200 border-yellow-300 text-yellow-900" }
+                        ],
+                        answer: "rug",
+                        clue: "4",
+                        summary: '"Bug" rhymes with "Rug"!',
+                        wrongMsg: "Say them out loud: Bug... Rug... snug as a bug in a rug!",
+                        hint: "Tap the <strong>Rhyme Book</strong>! Snug as a <strong>Bug</strong> in a <strong>Rug</strong>!"
+                    },
+                    {
+                        icon: "&#127856;",
+                        word: "CAKE",
+                        options: [
+                            { label: "Lake", value: "lake", cls: "bg-sky-100 hover:bg-sky-200 border-sky-300 text-sky-900" },
+                            { label: "Dog", value: "dog", cls: "bg-amber-100 hover:bg-amber-200 border-amber-300 text-amber-900" },
+                            { label: "Pen", value: "pen", cls: "bg-emerald-100 hover:bg-emerald-200 border-emerald-300 text-emerald-900" }
+                        ],
+                        answer: "lake",
+                        clue: "2",
+                        summary: '"Cake" rhymes with "Lake"!',
+                        wrongMsg: "Say them out loud: Cake... Lake...",
+                        hint: "Tap the <strong>Rhyme Book</strong>! Both <strong>Cake</strong> and <strong>Lake</strong> end with -ake!"
+                    },
+                    {
+                        icon: "&#128020;",
+                        word: "HEN",
+                        options: [
+                            { label: "Pen", value: "pen", cls: "bg-purple-100 hover:bg-purple-200 border-purple-300 text-purple-900" },
+                            { label: "Hat", value: "hat", cls: "bg-rose-100 hover:bg-rose-200 border-rose-300 text-rose-900" },
+                            { label: "Sun", value: "sun", cls: "bg-yellow-100 hover:bg-yellow-200 border-yellow-300 text-yellow-900" }
+                        ],
+                        answer: "pen",
+                        clue: "7",
+                        summary: '"Hen" rhymes with "Pen"!',
+                        wrongMsg: "Say them out loud: Hen... Pen...",
+                        hint: "Tap the <strong>Rhyme Book</strong>! Both <strong>Hen</strong> and <strong>Pen</strong> end with -en!"
+                    },
+                    {
+                        icon: "&#128674;",
+                        word: "BOAT",
+                        options: [
+                            { label: "Coat", value: "coat", cls: "bg-amber-100 hover:bg-amber-200 border-amber-300 text-amber-900" },
+                            { label: "Cup", value: "cup", cls: "bg-sky-100 hover:bg-sky-200 border-sky-300 text-sky-900" },
+                            { label: "Bug", value: "bug", cls: "bg-emerald-100 hover:bg-emerald-200 border-emerald-300 text-emerald-900" }
+                        ],
+                        answer: "coat",
+                        clue: "9",
+                        summary: '"Boat" rhymes with "Coat"!',
+                        wrongMsg: "Say them out loud: Boat... Coat...",
+                        hint: "Tap the <strong>Rhyme Book</strong>! Both <strong>Boat</strong> and <strong>Coat</strong> end with -oat!"
+                    },
+                    {
+                        icon: "&#128045;",
+                        word: "MOUSE",
+                        options: [
+                            { label: "House", value: "house", cls: "bg-pink-100 hover:bg-pink-200 border-pink-300 text-pink-900" },
+                            { label: "Tree", value: "tree", cls: "bg-emerald-100 hover:bg-emerald-200 border-emerald-300 text-emerald-900" },
+                            { label: "Star", value: "star", cls: "bg-yellow-100 hover:bg-yellow-200 border-yellow-300 text-yellow-900" }
+                        ],
+                        answer: "house",
+                        clue: "6",
+                        summary: '"Mouse" rhymes with "House"!',
+                        wrongMsg: "Say them out loud: Mouse... House...",
+                        hint: "Tap the <strong>Rhyme Book</strong>! A little <strong>Mouse</strong> lives in a <strong>House</strong>!"
+                    },
+                    {
+                        icon: "&#128293;",
+                        word: "POT",
+                        options: [
+                            { label: "Hot", value: "hot", cls: "bg-rose-100 hover:bg-rose-200 border-rose-300 text-rose-900" },
+                            { label: "Cat", value: "cat", cls: "bg-purple-100 hover:bg-purple-200 border-purple-300 text-purple-900" },
+                            { label: "Sun", value: "sun", cls: "bg-amber-100 hover:bg-amber-200 border-amber-300 text-amber-900" }
+                        ],
+                        answer: "hot",
+                        clue: "3",
+                        summary: '"Pot" rhymes with "Hot"!',
+                        wrongMsg: "Say them out loud: Pot... Hot...",
+                        hint: "Tap the <strong>Rhyme Book</strong>! Watch out, the <strong>Pot</strong> is <strong>Hot</strong>!"
+                    },
+                    {
+                        icon: "&#127783;&#65039;",
+                        word: "RAIN",
+                        options: [
+                            { label: "Train", value: "train", cls: "bg-sky-100 hover:bg-sky-200 border-sky-300 text-sky-900" },
+                            { label: "Bed", value: "bed", cls: "bg-amber-100 hover:bg-amber-200 border-amber-300 text-amber-900" },
+                            { label: "Dog", value: "dog", cls: "bg-emerald-100 hover:bg-emerald-200 border-emerald-300 text-emerald-900" }
+                        ],
+                        answer: "train",
+                        clue: "8",
+                        summary: '"Rain" rhymes with "Train"!',
+                        wrongMsg: "Say them out loud: Rain... Train...",
+                        hint: "Tap the <strong>Rhyme Book</strong>! Both <strong>Rain</strong> and <strong>Train</strong> end with -ain!"
+                    }
+                ],
+                signpost: [
+                    {
+                        prompt: "Read the sign! Which word fits the sentence?",
+                        sentence: "We ____ to the park.",
+                        options: ["go", "blue", "hat"],
+                        answer: "go",
+                        clue: "4",
+                        summary: '"We go to the park."',
+                        wrongMsg: "Read the sentence out loud with each word!",
+                        hint: "Tap the <strong>Word Signpost</strong>! Try: 'We <strong>go</strong> to the park!'"
+                    },
+                    {
+                        prompt: "Read the sign! Which word fits the sentence?",
+                        sentence: "She ____ a red bike.",
+                        options: ["has", "run", "up"],
+                        answer: "has",
+                        clue: "7",
+                        summary: '"She has a red bike."',
+                        wrongMsg: "Read it again! Which word sounds right?",
+                        hint: "Tap the <strong>Word Signpost</strong>! Try: 'She <strong>has</strong> a red bike!'"
+                    },
+                    {
+                        prompt: "Read the sign! Which word fits the sentence?",
+                        sentence: "I can ____ a rainbow.",
+                        options: ["see", "dog", "cup"],
+                        answer: "see",
+                        clue: "2",
+                        summary: '"I can see a rainbow."',
+                        wrongMsg: "You use your eyes to do this!",
+                        hint: "Tap the <strong>Word Signpost</strong>! Use your eyes to <strong>see</strong> a rainbow!"
+                    },
+                    {
+                        prompt: "Read the sign! Which word fits the sentence?",
+                        sentence: "The dog likes to ____ fast.",
+                        options: ["run", "book", "blue"],
+                        answer: "run",
+                        clue: "5",
+                        summary: '"The dog likes to run fast."',
+                        wrongMsg: "Which word is an action you do with your legs?",
+                        hint: "Tap the <strong>Word Signpost</strong>! Dogs like to <strong>run</strong> fast!"
+                    },
+                    {
+                        prompt: "Read the sign! Which word fits the sentence?",
+                        sentence: "Please ____ the door gently.",
+                        options: ["open", "eat", "sing"],
+                        answer: "open",
+                        clue: "8",
+                        summary: '"Please open the door gently."',
+                        wrongMsg: "Think about what you do to walk inside!",
+                        hint: "Tap the <strong>Word Signpost</strong>! You <strong>open</strong> a door!"
+                    },
+                    {
+                        prompt: "Read the sign! Which word fits the sentence?",
+                        sentence: "We ____ pizza for lunch.",
+                        options: ["ate", "flew", "read"],
+                        answer: "ate",
+                        clue: "3",
+                        summary: '"We ate pizza for lunch."',
+                        wrongMsg: "What do you do with yummy pizza?",
+                        hint: "Tap the <strong>Word Signpost</strong>! For lunch, you <strong>ate</strong> pizza!"
+                    },
+                    {
+                        prompt: "Read the sign! Which word fits the sentence?",
+                        sentence: "The frog can ____ high.",
+                        options: ["jump", "read", "cook"],
+                        answer: "jump",
+                        clue: "6",
+                        summary: '"The frog can jump high."',
+                        wrongMsg: "Read the sentence out loud! What do frogs do?",
+                        hint: "Tap the <strong>Word Signpost</strong>! Frogs love to <strong>jump</strong>!"
+                    },
+                    {
+                        prompt: "Read the sign! Which word fits the sentence?",
+                        sentence: "I ____ my hands before eating.",
+                        options: ["wash", "fly", "dig"],
+                        answer: "wash",
+                        clue: "9",
+                        summary: '"I wash my hands before eating."',
+                        wrongMsg: "Think about soap and water!",
+                        hint: "Tap the <strong>Word Signpost</strong>! Always <strong>wash</strong> your hands!"
+                    },
+                    {
+                        prompt: "Read the sign! Which word fits the sentence?",
+                        sentence: "The baby likes to ____ in the crib.",
+                        options: ["sleep", "drive", "swim"],
+                        answer: "sleep",
+                        clue: "1",
+                        summary: '"The baby likes to sleep in the crib."',
+                        wrongMsg: "What do you do in a cozy bed or crib?",
+                        hint: "Tap the <strong>Word Signpost</strong>! Babies <strong>sleep</strong> in a crib!"
+                    },
+                    {
+                        prompt: "Read the sign! Which word fits the sentence?",
+                        sentence: "We ____ a happy song together.",
+                        options: ["sang", "ate", "wore"],
+                        answer: "sang",
+                        clue: "4",
+                        summary: '"We sang a happy song together."',
+                        wrongMsg: "What do you do with music and a song?",
+                        hint: "Tap the <strong>Word Signpost</strong>! You <strong>sang</strong> a song!"
+                    },
+                    {
+                        prompt: "Read the sign! Which word fits the sentence?",
+                        sentence: "My coat keeps me ____ in winter.",
+                        options: ["warm", "wet", "loud"],
+                        answer: "warm",
+                        clue: "7",
+                        summary: '"My coat keeps me warm in winter."',
+                        wrongMsg: "Why do you wear a coat when it snows?",
+                        hint: "Tap the <strong>Word Signpost</strong>! A coat keeps you <strong>warm</strong>!"
+                    },
+                    {
+                        prompt: "Read the sign! Which word fits the sentence?",
+                        sentence: "The bird built a ____ in the tree.",
+                        options: ["nest", "car", "shoe"],
+                        answer: "nest",
+                        clue: "5",
+                        summary: '"The bird built a nest in the tree."',
+                        wrongMsg: "What cozy home does a bird make in a tree?",
+                        hint: "Tap the <strong>Word Signpost</strong>! Birds live in a <strong>nest</strong>!"
+                    }
+                ],
+                mailbox: [
+                    {
+                        story: "Sam has a little puppy. The puppy loves to play with a yellow ball.",
+                        question: "What color is the ball?",
+                        options: ["Yellow", "Green", "Blue"],
+                        answer: "Yellow",
+                        clue: "9",
+                        summary: "The story says the ball is yellow!",
+                        wrongMsg: "Read the second sentence again!",
+                        hint: "Tap the <strong>Story Mailbox</strong>! Read: '...a <strong>yellow</strong> ball.'"
+                    },
+                    {
+                        story: "Mia baked sweet muffins with her mom. They put berries on top.",
+                        question: "What did Mia put on top of the muffins?",
+                        options: ["Berries", "Cheese", "Sprinkles"],
+                        answer: "Berries",
+                        clue: "5",
+                        summary: "Mia put berries on top of the muffins!",
+                        wrongMsg: "Check the last sentence of the story!",
+                        hint: "Tap the <strong>Story Mailbox</strong>! Read: 'They put <strong>berries</strong> on top.'"
+                    },
+                    {
+                        story: "Ben wore his boots because it was raining outside. He jumped in a puddle!",
+                        question: "Why did Ben wear his boots?",
+                        options: ["It was raining", "It was snowing", "It was bedtime"],
+                        answer: "It was raining",
+                        clue: "3",
+                        summary: "Ben wore boots because it was raining!",
+                        wrongMsg: "Read the first sentence of the story again!",
+                        hint: "Tap the <strong>Story Mailbox</strong>! Read: 'because it was <strong>raining</strong> outside.'"
+                    },
+                    {
+                        story: "Leo went to the library on Friday. He picked out a book about dinosaurs.",
+                        question: "What was Leo's book about?",
+                        options: ["Dinosaurs", "Trains", "Cats"],
+                        answer: "Dinosaurs",
+                        clue: "6",
+                        summary: "Leo picked out a book about dinosaurs!",
+                        wrongMsg: "Read the second sentence again!",
+                        hint: "Tap the <strong>Story Mailbox</strong>! Read: '...a book about <strong>dinosaurs</strong>.'"
+                    },
+                    {
+                        story: "Ava planted a tiny seed in a red pot. She gave it water every morning.",
+                        question: "Where did Ava plant the seed?",
+                        options: ["In a red pot", "In a shoe", "On a bed"],
+                        answer: "In a red pot",
+                        clue: "2",
+                        summary: "Ava planted the seed in a red pot!",
+                        wrongMsg: "Check the first sentence of the story!",
+                        hint: "Tap the <strong>Story Mailbox</strong>! Read: '...in a <strong>red pot</strong>.'"
+                    },
+                    {
+                        story: "Omar built a tall tower with blocks. Then his little sister smiled and clapped.",
+                        question: "What did Omar build?",
+                        options: ["A tall tower", "A boat", "A kite"],
+                        answer: "A tall tower",
+                        clue: "4",
+                        summary: "Omar built a tall tower with blocks!",
+                        wrongMsg: "Read the first sentence again!",
+                        hint: "Tap the <strong>Story Mailbox</strong>! Read: 'Omar built a <strong>tall tower</strong>...'"
+                    },
+                    {
+                        story: "Nora wore her green hat to the beach. She found three shiny seashells in the sand.",
+                        question: "What did Nora find in the sand?",
+                        options: ["Three seashells", "A red ball", "A lost shoe"],
+                        answer: "Three seashells",
+                        clue: "8",
+                        summary: "Nora found three shiny seashells!",
+                        wrongMsg: "Read the second sentence again!",
+                        hint: "Tap the <strong>Story Mailbox</strong>! Read: '...<strong>three shiny seashells</strong>...'"
+                    },
+                    {
+                        story: "Eli helped his dad make breakfast. They flipped round pancakes with sweet syrup.",
+                        question: "What did Eli make with his dad?",
+                        options: ["Pancakes", "Soup", "Tacos"],
+                        answer: "Pancakes",
+                        clue: "1",
+                        summary: "Eli and his dad made round pancakes!",
+                        wrongMsg: "Check the last sentence of the story!",
+                        hint: "Tap the <strong>Story Mailbox</strong>! Read: 'They flipped round <strong>pancakes</strong>...'"
+                    },
+                    {
+                        story: "Zoe drew a picture of a purple dragon. Her teacher hung it on the classroom wall.",
+                        question: "What color was Zoe's dragon?",
+                        options: ["Purple", "Yellow", "Black"],
+                        answer: "Purple",
+                        clue: "7",
+                        summary: "Zoe drew a purple dragon!",
+                        wrongMsg: "Read the first sentence again!",
+                        hint: "Tap the <strong>Story Mailbox</strong>! Read: '...a <strong>purple</strong> dragon.'"
+                    },
+                    {
+                        story: "Max forgot his lunchbox on the kitchen table. His mom drove it to school for him.",
+                        question: "Where did Max forget his lunchbox?",
+                        options: ["On the table", "On the bus", "In the yard"],
+                        answer: "On the table",
+                        clue: "5",
+                        summary: "Max left his lunchbox on the kitchen table!",
+                        wrongMsg: "Check the first sentence of the story!",
+                        hint: "Tap the <strong>Story Mailbox</strong>! Read: '...on the kitchen <strong>table</strong>.'"
+                    },
+                    {
+                        story: "Lily loved riding her scooter after school. She always wore her bright blue helmet.",
+                        question: "What did Lily always wear?",
+                        options: ["A blue helmet", "A red scarf", "Sunglasses"],
+                        answer: "A blue helmet",
+                        clue: "3",
+                        summary: "Lily always wore her bright blue helmet!",
+                        wrongMsg: "Read the second sentence again!",
+                        hint: "Tap the <strong>Story Mailbox</strong>! Read: '...her bright <strong>blue helmet</strong>.'"
+                    },
+                    {
+                        story: "Jay found a tiny frog by the garden pond. He watched it hop onto a big green leaf.",
+                        question: "Where did the frog hop?",
+                        options: ["Onto a leaf", "Into a car", "Onto a chair"],
+                        answer: "Onto a leaf",
+                        clue: "6",
+                        summary: "The frog hopped onto a big green leaf!",
+                        wrongMsg: "Check the last sentence of the story!",
+                        hint: "Tap the <strong>Story Mailbox</strong>! Read: '...onto a big green <strong>leaf</strong>.'"
+                    }
+                ],
+                tree: [
+                    {
+                        word: "HOT",
+                        question: "What is the opposite of HOT?",
+                        options: ["Cold", "Warm", "Red"],
+                        answer: "Cold",
+                        clue: "6",
+                        summary: "Cold is the opposite of hot!",
+                        wrongMsg: "Think of ice cream and snow!",
+                        hint: "Tap the <strong>Magic Tree</strong>! The opposite of hot is <strong>cold</strong>!"
+                    },
+                    {
+                        word: "FAST",
+                        question: "What is the opposite of FAST?",
+                        options: ["Slow", "Quick", "Loud"],
+                        answer: "Slow",
+                        clue: "8",
+                        summary: "Slow is the opposite of fast!",
+                        wrongMsg: "Think of a turtle walking!",
+                        hint: "Tap the <strong>Magic Tree</strong>! The opposite of fast is <strong>slow</strong>!"
+                    },
+                    {
+                        word: "HAPPY",
+                        question: "What is the opposite of HAPPY?",
+                        options: ["Sad", "Glad", "Fun"],
+                        answer: "Sad",
+                        clue: "1",
+                        summary: "Sad is the opposite of happy!",
+                        wrongMsg: "Try again! What is the opposite of smiling?",
+                        hint: "Tap the <strong>Magic Tree</strong>! The opposite of happy is <strong>sad</strong>!"
+                    },
+                    {
+                        word: "BIG",
+                        question: "What is the opposite of BIG?",
+                        options: ["Small", "Tall", "Huge"],
+                        answer: "Small",
+                        clue: "3",
+                        summary: "Small is the opposite of big!",
+                        wrongMsg: "Think of a tiny ant next to an elephant!",
+                        hint: "Tap the <strong>Magic Tree</strong>! The opposite of big is <strong>small</strong>!"
+                    },
+                    {
+                        word: "UP",
+                        question: "What is the opposite of UP?",
+                        options: ["Down", "Over", "In"],
+                        answer: "Down",
+                        clue: "7",
+                        summary: "Down is the opposite of up!",
+                        wrongMsg: "If you don't look up, you look...",
+                        hint: "Tap the <strong>Magic Tree</strong>! The opposite of up is <strong>down</strong>!"
+                    },
+                    {
+                        word: "DAY",
+                        question: "What is the opposite of DAY?",
+                        options: ["Night", "Sun", "Noon"],
+                        answer: "Night",
+                        clue: "5",
+                        summary: "Night is the opposite of day!",
+                        wrongMsg: "When do the stars and moon come out?",
+                        hint: "Tap the <strong>Magic Tree</strong>! The opposite of day is <strong>night</strong>!"
+                    },
+                    {
+                        word: "LOUD",
+                        question: "What is the opposite of LOUD?",
+                        options: ["Quiet", "Big", "Fast"],
+                        answer: "Quiet",
+                        clue: "2",
+                        summary: "Quiet is the opposite of loud!",
+                        wrongMsg: "Think of whispering in the library!",
+                        hint: "Tap the <strong>Magic Tree</strong>! The opposite of loud is <strong>quiet</strong>!"
+                    },
+                    {
+                        word: "WET",
+                        question: "What is the opposite of WET?",
+                        options: ["Dry", "Cold", "Soft"],
+                        answer: "Dry",
+                        clue: "9",
+                        summary: "Dry is the opposite of wet!",
+                        wrongMsg: "Use a towel after a bath to get...",
+                        hint: "Tap the <strong>Magic Tree</strong>! The opposite of wet is <strong>dry</strong>!"
+                    },
+                    {
+                        word: "OPEN",
+                        question: "What is the opposite of OPEN?",
+                        options: ["Closed", "Wide", "Full"],
+                        answer: "Closed",
+                        clue: "4",
+                        summary: "Closed is the opposite of open!",
+                        wrongMsg: "If a door is not open, it is...",
+                        hint: "Tap the <strong>Magic Tree</strong>! The opposite of open is <strong>closed</strong>!"
+                    },
+                    {
+                        word: "FULL",
+                        question: "What is the opposite of FULL?",
+                        options: ["Empty", "Heavy", "Tall"],
+                        answer: "Empty",
+                        clue: "7",
+                        summary: "Empty is the opposite of full!",
+                        wrongMsg: "After you drink all your juice, the cup is...",
+                        hint: "Tap the <strong>Magic Tree</strong>! The opposite of full is <strong>empty</strong>!"
+                    },
+                    {
+                        word: "SOFT",
+                        question: "What is the opposite of SOFT?",
+                        options: ["Hard", "Fluffy", "Nice"],
+                        answer: "Hard",
+                        clue: "3",
+                        summary: "Hard is the opposite of soft!",
+                        wrongMsg: "Think of a rock next to a pillow!",
+                        hint: "Tap the <strong>Magic Tree</strong>! The opposite of soft is <strong>hard</strong>!"
+                    },
+                    {
+                        word: "OLD",
+                        question: "What is the opposite of OLD?",
+                        options: ["New", "Big", "Slow"],
+                        answer: "New",
+                        clue: "8",
+                        summary: "New is the opposite of old!",
+                        wrongMsg: "If a toy is not old, it is brand...",
+                        hint: "Tap the <strong>Magic Tree</strong>! The opposite of old is <strong>new</strong>!"
+                    }
+                ]
+            };
+
+            function pickRandom(list) {
+                return list[Math.floor(Math.random() * list.length)];
+            }
+
+            function shuffleArray(list) {
+                const copy = list.slice();
+                for (let i = copy.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [copy[i], copy[j]] = [copy[j], copy[i]];
+                }
+                return copy;
+            }
+
+            /* ---------------------------------------------------------------
+               2. GAME STATE
+               --------------------------------------------------------------- */
+            const state = {
+                currentRoom: 1,
+                soundOn: true,
+                escaped: false,
+                elapsedSeconds: 0,
+                timerId: null,
+                bestTime: null,
+                questions: {},
+                room1: {
+                    solved: { toybox: false, bookshelf: false, easel: false },
+                    clues: { toybox: null, bookshelf: null, easel: null },
+                    doorInput: "",
+                    doorCode: "543"
+                },
+                room2: {
+                    solved: { globe: false, pattern: false, rhyme: false },
+                    clues: { globe: null, pattern: null, rhyme: null },
+                    doorInput: "",
+                    doorCode: "286"
+                },
+                room3: {
+                    solved: { signpost: false, mailbox: false, tree: false },
+                    clues: { signpost: null, mailbox: null, tree: null },
+                    doorInput: "",
+                    doorCode: "496"
+                }
+            };
+
+            function randomizeQuestions() {
+                state.questions = {
+                    toybox: { ...pickRandom(QUESTION_POOLS.toybox) },
+                    bookshelf: { ...pickRandom(QUESTION_POOLS.bookshelf) },
+                    easel: { ...pickRandom(QUESTION_POOLS.easel) },
+                    globe: { ...pickRandom(QUESTION_POOLS.globe) },
+                    pattern: { ...pickRandom(QUESTION_POOLS.pattern) },
+                    rhyme: { ...pickRandom(QUESTION_POOLS.rhyme) },
+                    signpost: { ...pickRandom(QUESTION_POOLS.signpost) },
+                    mailbox: { ...pickRandom(QUESTION_POOLS.mailbox) },
+                    tree: { ...pickRandom(QUESTION_POOLS.tree) }
+                };
+
+                Object.values(state.questions).forEach((q) => {
+                    q.options = shuffleArray(q.options);
+                });
+
+                state.room1.doorCode =
+                    state.questions.toybox.clue +
+                    state.questions.bookshelf.clue +
+                    state.questions.easel.clue;
+
+                state.room2.doorCode =
+                    state.questions.globe.clue +
+                    state.questions.pattern.clue +
+                    state.questions.rhyme.clue;
+
+                state.room3.doorCode =
+                    state.questions.signpost.clue +
+                    state.questions.mailbox.clue +
+                    state.questions.tree.clue;
+            }
+
+            /* ---------------------------------------------------------------
+               3. DOM ELEMENTS
+               --------------------------------------------------------------- */
+            const dom = {
+                startScreen: document.getElementById("start-screen"),
+                btnStartGame: document.getElementById("btn-start-game"),
+                roomIndicatorText: document.getElementById("room-indicator-text"),
+                starCount: document.getElementById("star-count"),
+                timerDisplay: document.getElementById("timer-display"),
+                highscoreDisplay: document.getElementById("highscore-display"),
+                helperBanner: document.getElementById("helper-banner"),
+                clueBar: document.getElementById("clue-bar"),
+                btnHint: document.getElementById("btn-hint"),
+                btnSound: document.getElementById("btn-sound"),
+                soundIcon: document.getElementById("sound-icon"),
+                soundLabel: document.getElementById("sound-label"),
+                room1Scene: document.getElementById("room-1-scene"),
+                room2Scene: document.getElementById("room-2-scene"),
+                room3Scene: document.getElementById("room-3-scene"),
+                stationToybox: document.getElementById("station-toybox"),
+                stationBookshelf: document.getElementById("station-bookshelf"),
+                stationEasel: document.getElementById("station-easel"),
+                stationDoor: document.getElementById("station-door"),
+                stationGlobe: document.getElementById("station-globe"),
+                stationPattern: document.getElementById("station-pattern"),
+                stationRhyme: document.getElementById("station-rhyme"),
+                stationRainbowDoor: document.getElementById("station-rainbow-door"),
+                stationSignpost: document.getElementById("station-signpost"),
+                stationMailbox: document.getElementById("station-mailbox"),
+                stationTree: document.getElementById("station-tree"),
+                stationStoryDoor: document.getElementById("station-story-door"),
+                modalBackdrop: document.getElementById("modal-backdrop"),
+                modalCard: document.getElementById("modal-card"),
+                modalTitle: document.getElementById("modal-title"),
+                modalBody: document.getElementById("modal-body"),
+                modalClose: document.getElementById("modal-close"),
+                confettiLayer: document.getElementById("confetti-layer")
+            };
+
+            /* ---------------------------------------------------------------
+               4. FRIENDLY WEB AUDIO SOUND EFFECTS
+               --------------------------------------------------------------- */
+            let audioCtx = null;
+
+            function playTone(freq, duration, type = "sine", delay = 0) {
+                if (!state.soundOn) return;
+                try {
+                    if (!audioCtx) {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (!AudioCtx) return;
+                        audioCtx = new AudioCtx();
+                    }
+                    if (audioCtx.state === "suspended") {
+                        audioCtx.resume();
+                    }
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+                    gain.gain.setValueAtTime(0.08, audioCtx.currentTime + delay);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(audioCtx.currentTime + delay);
+                    osc.stop(audioCtx.currentTime + delay + duration);
+                } catch (e) {
+                    // Safely ignore audio restrictions
+                }
+            }
+
+            const sfx = {
+                pop: () => playTone(520, 0.08, "sine"),
+                chime: () => {
+                    playTone(523.25, 0.14, "triangle", 0);
+                    playTone(659.25, 0.14, "triangle", 0.1);
+                    playTone(783.99, 0.24, "triangle", 0.2);
+                },
+                boop: () => playTone(220, 0.16, "sawtooth"),
+                fanfare: () => {
+                    playTone(523.25, 0.15, "triangle", 0);
+                    playTone(659.25, 0.15, "triangle", 0.12);
+                    playTone(783.99, 0.15, "triangle", 0.24);
+                    playTone(1046.5, 0.38, "triangle", 0.36);
+                }
+            };
+
+            /* ---------------------------------------------------------------
+               5. MODAL & UI HELPERS
+               --------------------------------------------------------------- */
+            function openModal(titleHtml, bodyHtml) {
+                dom.modalTitle.innerHTML = titleHtml;
+                dom.modalBody.innerHTML = bodyHtml;
+                dom.modalBackdrop.classList.add("open");
+            }
+
+            function closeModal() {
+                dom.modalBackdrop.classList.remove("open");
+            }
+
+            function wiggleModal() {
+                dom.modalCard.classList.remove("wiggle");
+                void dom.modalCard.offsetWidth;
+                dom.modalCard.classList.add("wiggle");
+            }
+
+            /* ---------------------------------------------------------------
+               5A. TIMER & LOCAL HIGHSCORE HELPERS
+               --------------------------------------------------------------- */
+            function formatTime(totalSeconds) {
+                const mins = Math.floor(totalSeconds / 60);
+                const secs = totalSeconds % 60;
+                return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+            }
+
+            function updateTimerUI() {
+                dom.timerDisplay.textContent = formatTime(state.elapsedSeconds);
+                if (state.bestTime !== null) {
+                    dom.highscoreDisplay.textContent = `Best: ${formatTime(state.bestTime)}`;
+                } else {
+                    dom.highscoreDisplay.textContent = "Best: --:--";
+                }
+            }
+
+            function startTimer() {
+                stopTimer();
+                state.timerId = setInterval(() => {
+                    if (!state.escaped) {
+                        state.elapsedSeconds += 1;
+                        dom.timerDisplay.textContent = formatTime(state.elapsedSeconds);
+                    }
+                }, 1000);
+            }
+
+            function stopTimer() {
+                if (state.timerId !== null) {
+                    clearInterval(state.timerId);
+                    state.timerId = null;
+                }
+            }
+
+            /* ---------------------------------------------------------------
+               5A-2. WRONG ANSWER TIME PENALTY (+5 SECONDS)
+               --------------------------------------------------------------- */
+            const PENALTY_SECONDS = 5;
+
+            function applyPenalty(feedbackEl, message) {
+                sfx.boop();
+                if (!state.escaped) {
+                    state.elapsedSeconds += PENALTY_SECONDS;
+                    dom.timerDisplay.textContent = formatTime(state.elapsedSeconds);
+                }
+                const timerBadge = document.getElementById("timer-badge");
+                if (timerBadge) {
+                    timerBadge.classList.remove("bg-sky-100", "border-sky-300", "text-sky-800");
+                    timerBadge.classList.add("bg-rose-100", "border-rose-400", "text-rose-800");
+                    setTimeout(() => {
+                        timerBadge.classList.remove("bg-rose-100", "border-rose-400", "text-rose-800");
+                        timerBadge.classList.add("bg-sky-100", "border-sky-300", "text-sky-800");
+                    }, 700);
+                }
+                if (feedbackEl) {
+                    feedbackEl.className = "text-center text-base font-extrabold text-rose-500";
+                    feedbackEl.textContent = `${message} (+${PENALTY_SECONDS}s)`;
+                }
+                wiggleModal();
+            }
+
+            function updateUI() {
+                const room = state.currentRoom;
+                dom.room1Scene.classList.toggle("hidden", room !== 1);
+                dom.room2Scene.classList.toggle("hidden", room !== 2);
+                dom.room3Scene.classList.toggle("hidden", room !== 3);
+                dom.roomIndicatorText.textContent = `Room ${room} of 3`;
+
+                if (room === 1) {
+                    const s = state.room1.solved;
+                    const count = [s.toybox, s.bookshelf, s.easel].filter(Boolean).length;
+                    dom.starCount.textContent = `${count} / 3`;
+
+                    dom.stationToybox.classList.toggle("solved", s.toybox);
+                    dom.stationBookshelf.classList.toggle("solved", s.bookshelf);
+                    dom.stationEasel.classList.toggle("solved", s.easel);
+                    dom.stationDoor.classList.toggle("door-ready", count === 3);
+
+                    if (count === 3) {
+                        dom.helperBanner.innerHTML =
+                            "&#127881; You found all 3 numbers! Tap the <strong>Secret Door</strong> to go to Room 2!";
+                    } else {
+                        dom.helperBanner.textContent =
+                            "Tap a bright toy, book, or easel to solve a reading clue!";
+                    }
+
+                    const slots = [
+                        { label: "1st (Toy Box)", val: state.room1.clues.toybox },
+                        { label: "2nd (Books)", val: state.room1.clues.bookshelf },
+                        { label: "3rd (Easel)", val: state.room1.clues.easel }
+                    ];
+                    dom.clueBar.innerHTML = slots
+                        .map(
+                            (slot) => `
+                                <div class="rounded-2xl border-4 ${
+                                    slot.val !== null
+                                        ? "bg-emerald-50 border-emerald-400 text-emerald-800"
+                                        : "bg-slate-50 border-dashed border-slate-300 text-slate-400"
+                                } p-2.5 text-center">
+                                    <div class="text-xs sm:text-sm font-extrabold">${slot.label}</div>
+                                    <div class="text-2xl sm:text-3xl font-black mt-0.5">${slot.val !== null ? slot.val : "?"}</div>
+                                </div>
+                            `
+                        )
+                        .join("");
+                } else if (room === 2) {
+                    const s = state.room2.solved;
+                    const count = [s.globe, s.pattern, s.rhyme].filter(Boolean).length;
+                    dom.starCount.textContent = `${count} / 3`;
+
+                    dom.stationGlobe.classList.toggle("solved", s.globe);
+                    dom.stationPattern.classList.toggle("solved", s.pattern);
+                    dom.stationRhyme.classList.toggle("solved", s.rhyme);
+                    dom.stationRainbowDoor.classList.toggle("door-ready", count === 3);
+
+                    if (count === 3) {
+                        dom.helperBanner.innerHTML =
+                            "&#127752; Amazing! Tap the <strong>Rainbow Exit</strong> to go to Room 3!";
+                    } else {
+                        dom.helperBanner.textContent =
+                            "Welcome to the Secret Star Room! Solve 3 new reading puzzles!";
+                    }
+
+                    const slots = [
+                        { label: "1st (Globe)", val: state.room2.clues.globe },
+                        { label: "2nd (Pattern)", val: state.room2.clues.pattern },
+                        { label: "3rd (Rhyme)", val: state.room2.clues.rhyme }
+                    ];
+                    dom.clueBar.innerHTML = slots
+                        .map(
+                            (slot) => `
+                                <div class="rounded-2xl border-4 ${
+                                    slot.val !== null
+                                        ? "bg-purple-50 border-purple-400 text-purple-800"
+                                        : "bg-slate-50 border-dashed border-slate-300 text-slate-400"
+                                } p-2.5 text-center">
+                                    <div class="text-xs sm:text-sm font-extrabold">${slot.label}</div>
+                                    <div class="text-2xl sm:text-3xl font-black mt-0.5">${slot.val !== null ? slot.val : "?"}</div>
+                                </div>
+                            `
+                        )
+                        .join("");
+                } else {
+                    const s = state.room3.solved;
+                    const count = [s.signpost, s.mailbox, s.tree].filter(Boolean).length;
+                    dom.starCount.textContent = `${count} / 3`;
+
+                    dom.stationSignpost.classList.toggle("solved", s.signpost);
+                    dom.stationMailbox.classList.toggle("solved", s.mailbox);
+                    dom.stationTree.classList.toggle("solved", s.tree);
+                    dom.stationStoryDoor.classList.toggle("door-ready", count === 3);
+
+                    if (count === 3) {
+                        dom.helperBanner.innerHTML =
+                            "&#128218; Super reader! Tap the <strong>Storybook Exit</strong> to escape!";
+                    } else {
+                        dom.helperBanner.textContent =
+                            "Welcome to the Story Garden! Read 3 clues to unlock the final door!";
+                    }
+
+                    const slots = [
+                        { label: "1st (Signpost)", val: state.room3.clues.signpost },
+                        { label: "2nd (Mailbox)", val: state.room3.clues.mailbox },
+                        { label: "3rd (Tree)", val: state.room3.clues.tree }
+                    ];
+                    dom.clueBar.innerHTML = slots
+                        .map(
+                            (slot) => `
+                                <div class="rounded-2xl border-4 ${
+                                    slot.val !== null
+                                        ? "bg-emerald-50 border-emerald-400 text-emerald-800"
+                                        : "bg-slate-50 border-dashed border-slate-300 text-slate-400"
+                                } p-2.5 text-center">
+                                    <div class="text-xs sm:text-sm font-extrabold">${slot.label}</div>
+                                    <div class="text-2xl sm:text-3xl font-black mt-0.5">${slot.val !== null ? slot.val : "?"}</div>
+                                </div>
+                            `
+                        )
+                        .join("");
+                }
+            }
+
+            /* ---------------------------------------------------------------
+               5B. SECRET DOOR, RAINBOW DOOR & STORYBOOK EXIT KEYPAD
+               --------------------------------------------------------------- */
+            function openDoorKeypad(roomNumber) {
+                sfx.pop();
+                const roomState =
+                    roomNumber === 1 ? state.room1 : roomNumber === 2 ? state.room2 : state.room3;
+                const title =
+                    roomNumber === 1
+                        ? "&#128682; Secret Door Code"
+                        : roomNumber === 2
+                        ? "&#127752; Rainbow Door Code"
+                        : "&#128218; Storybook Exit Code";
+                roomState.doorInput = "";
+
+                openModal(
+                    title,
+                    `
+                        <p class="text-center text-base sm:text-lg font-bold text-slate-700">
+                            Type the 3 secret numbers from your Clue Bar!
+                        </p>
+
+                        <div id="keypad-display" class="bg-sky-50 border-4 border-sky-300 rounded-2xl py-3 text-center text-4xl font-black tracking-[0.6em] text-sky-900">
+                            ---
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2.5">
+                            ${["1", "2", "3", "4", "5", "6", "7", "8", "9"]
+                                .map(
+                                    (n) => `
+                                        <button type="button" data-digit="${n}" class="keypad-digit bg-slate-100 hover:bg-sky-100 active:scale-95 border-4 border-slate-200 rounded-2xl py-3 text-2xl font-black text-slate-800 transition">
+                                            ${n}
+                                        </button>
+                                    `
+                                )
+                                .join("")}
+                            <button id="keypad-clear" type="button" class="bg-rose-100 hover:bg-rose-200 active:scale-95 border-4 border-rose-300 rounded-2xl py-3 text-lg font-black text-rose-800 transition">
+                                Clear
+                            </button>
+                            <button type="button" data-digit="0" class="keypad-digit bg-slate-100 hover:bg-sky-100 active:scale-95 border-4 border-slate-200 rounded-2xl py-3 text-2xl font-black text-slate-800 transition">
+                                0
+                            </button>
+                            <button id="keypad-enter" type="button" class="bg-emerald-400 hover:bg-emerald-300 active:scale-95 border-4 border-emerald-600 rounded-2xl py-3 text-lg font-black text-white transition">
+                                Go!
+                            </button>
+                        </div>
+
+                        <div id="keypad-feedback" class="text-center text-base font-extrabold min-h-[1.5rem]"></div>
+                    `
+                );
+
+                const display = document.getElementById("keypad-display");
+                const feedback = document.getElementById("keypad-feedback");
+
+                function refreshDisplay() {
+                    const padded = roomState.doorInput.padEnd(3, "-");
+                    display.textContent = padded;
+                }
+
+                document.querySelectorAll(".keypad-digit").forEach((btn) => {
+                    btn.addEventListener("click", () => {
+                        if (roomState.doorInput.length < 3) {
+                            sfx.pop();
+                            roomState.doorInput += btn.dataset.digit;
+                            refreshDisplay();
+                            feedback.textContent = "";
+                        }
+                    });
+                });
+
+                document.getElementById("keypad-clear").addEventListener("click", () => {
+                    sfx.pop();
+                    roomState.doorInput = "";
+                    refreshDisplay();
+                    feedback.textContent = "";
+                });
+
+                document.getElementById("keypad-enter").addEventListener("click", () => {
+                    if (roomState.doorInput === roomState.doorCode) {
+                        sfx.fanfare();
+                        if (roomNumber === 1) {
+                            showRoomTransition(2, "Secret Star Room");
+                        } else if (roomNumber === 2) {
+                            showRoomTransition(3, "Story Garden");
+                        } else {
+                            state.escaped = true;
+                            stopTimer();
+                            const isNewRecord =
+                                state.bestTime === null || state.elapsedSeconds < state.bestTime;
+                            if (isNewRecord) {
+                                state.bestTime = state.elapsedSeconds;
+                            }
+                            updateTimerUI();
+                            launchConfetti();
+                            showWinScreen(isNewRecord);
+                        }
+                    } else {
+                        applyPenalty(feedback, "Oops! Check your Clue Bar and try again!");
+                        roomState.doorInput = "";
+                        refreshDisplay();
+                    }
+                });
+            }
+
+            function showRoomTransition(nextRoom, roomName) {
+                openModal(
+                    "&#127775; Door Unlocked!",
+                    `
+                        <div class="text-center space-y-4 py-2">
+                            <div class="text-6xl">&#10024;&#128682;&#10024;</div>
+                            <h3 class="text-2xl font-black text-purple-700">
+                                Awesome Job in Room ${nextRoom - 1}!
+                            </h3>
+                            <p class="text-lg font-bold text-slate-600">
+                                Ready to step into the <strong>${roomName}</strong>?
+                            </p>
+                            <button
+                                id="btn-enter-next-room"
+                                type="button"
+                                class="w-full bg-purple-500 hover:bg-purple-400 active:scale-95 border-4 border-purple-700 text-white text-xl font-black rounded-2xl py-3.5 shadow-md transition"
+                            >
+                                Enter Room ${nextRoom}! &#128640;
+                            </button>
+                        </div>
+                    `
+                );
+
+                document.getElementById("btn-enter-next-room").addEventListener("click", () => {
+                    sfx.pop();
+                    state.currentRoom = nextRoom;
+                    closeModal();
+                    updateUI();
+                });
+            }
+
+            /* ---------------------------------------------------------------
+               6. ROOM 1 PUZZLES (TOY BOX, BOOKSHELF, EASEL)
+               --------------------------------------------------------------- */
+            function openToyBox() {
+                sfx.pop();
+                const q = state.questions.toybox;
+
+                if (state.room1.solved.toybox) {
+                    openModal(
+                        "&#129528; Toy Box (Done!)",
+                        `
+                            <div class="text-center space-y-3 py-2">
+                                <div class="text-5xl">&#129528;</div>
+                                <p class="text-lg font-extrabold text-emerald-700">
+                                    Great reading! Your 1st number is <span class="text-3xl text-amber-600">${q.clue}</span>!
+                                </p>
+                                <p class="text-base font-bold text-slate-600">${q.summary}</p>
+                            </div>
+                        `
+                    );
+                    return;
+                }
+
+                openModal(
+                    "&#129528; Toy Box Reading Clue!",
+                    `
+                        <p class="text-lg font-bold text-center text-slate-700">${q.prompt}</p>
+                        <div class="bg-amber-50 border-4 border-amber-300 rounded-2xl p-4 text-center space-y-2">
+                            <div class="text-4xl">${q.visual}</div>
+                            <div class="text-2xl sm:text-3xl font-black text-amber-900">${q.equation}</div>
+                        </div>
+                        <div class="grid grid-cols-3 gap-3">
+                            ${q.options
+                                .map(
+                                    (opt) => `
+                                        <button type="button" data-answer="${opt}" class="toybox-choice bg-sky-100 hover:bg-sky-200 active:scale-95 border-4 border-sky-300 rounded-2xl py-3.5 text-xl font-black text-sky-900 transition">
+                                            ${opt}
+                                        </button>
+                                    `
+                                )
+                                .join("")}
+                        </div>
+                        <div id="toybox-feedback" class="text-center text-base font-extrabold min-h-[1.5rem]"></div>
+                    `
+                );
+
+                document.querySelectorAll(".toybox-choice").forEach((btn) => {
+                    btn.addEventListener("click", () => {
+                        const feedback = document.getElementById("toybox-feedback");
+                        if (btn.dataset.answer === q.answer) {
+                            sfx.chime();
+                            state.room1.solved.toybox = true;
+                            state.room1.clues.toybox = q.clue;
+                            updateUI();
+                            feedback.className = "text-center text-lg font-extrabold text-emerald-600";
+                            feedback.innerHTML = `&#127881; Yay! Your 1st number is <strong>${q.clue}</strong>!`;
+                        } else {
+                            applyPenalty(feedback, q.wrongMsg);
+                        }
+                    });
+                });
+            }
+
+            function openBookshelf() {
+                sfx.pop();
+                const q = state.questions.bookshelf;
+
+                if (state.room1.solved.bookshelf) {
+                    openModal(
+                        "&#128218; Animal Books (Done!)",
+                        `
+                            <div class="text-center space-y-3 py-2">
+                                <div class="text-5xl">${q.icon}</div>
+                                <p class="text-lg font-extrabold text-emerald-700">
+                                    Awesome! Your 2nd number is <span class="text-3xl text-amber-600">${q.clue}</span>!
+                                </p>
+                                <p class="text-base font-bold text-slate-600">${q.summary}</p>
+                            </div>
+                        `
+                    );
+                    return;
+                }
+
+                openModal(
+                    "&#128218; Animal Book Riddle!",
+                    `
+                        <div class="bg-sky-50 border-4 border-sky-200 rounded-2xl p-4 text-center space-y-2">
+                            <div class="text-5xl">${q.icon}</div>
+                            <p class="text-lg sm:text-xl font-extrabold text-slate-800">${q.question}</p>
+                        </div>
+                        <div class="grid grid-cols-3 gap-3">
+                            ${q.options
+                                .map(
+                                    (opt) => `
+                                        <button type="button" data-answer="${opt}" class="bookshelf-choice bg-emerald-100 hover:bg-emerald-200 active:scale-95 border-4 border-emerald-300 rounded-2xl py-3.5 text-xl font-black text-emerald-900 transition">
+                                            ${opt}
+                                        </button>
+                                    `
+                                )
+                                .join("")}
+                        </div>
+                        <div id="bookshelf-feedback" class="text-center text-base font-extrabold min-h-[1.5rem]"></div>
+                    `
+                );
+
+                document.querySelectorAll(".bookshelf-choice").forEach((btn) => {
+                    btn.addEventListener("click", () => {
+                        const feedback = document.getElementById("bookshelf-feedback");
+                        if (btn.dataset.answer === q.answer) {
+                            sfx.chime();
+                            state.room1.solved.bookshelf = true;
+                            state.room1.clues.bookshelf = q.clue;
+                            updateUI();
+                            feedback.className = "text-center text-lg font-extrabold text-emerald-600";
+                            feedback.innerHTML = `&#127881; Super! Your 2nd number is <strong>${q.clue}</strong>!`;
+                        } else {
+                            applyPenalty(feedback, q.wrongMsg);
+                        }
+                    });
+                });
+            }
+
+            function openEasel() {
+                sfx.pop();
+                const q = state.questions.easel;
+
+                if (state.room1.solved.easel) {
+                    openModal(
+                        "&#127912; Color Easel (Done!)",
+                        `
+                            <div class="text-center space-y-3 py-2">
+                                <div class="text-5xl">&#127912;</div>
+                                <p class="text-lg font-extrabold text-emerald-700">
+                                    Hooray! Your 3rd number is <span class="text-3xl text-amber-600">${q.clue}</span>!
+                                </p>
+                                <p class="text-base font-bold text-slate-600">${q.summary}</p>
+                            </div>
+                        `
+                    );
+                    return;
+                }
+
+                openModal(
+                    "&#127912; Color Easel Clue!",
+                    `
+                        <p class="text-lg font-bold text-center text-slate-700">${q.prompt}</p>
+                        <div class="flex items-center justify-center gap-4 py-2">
+                            <div class="w-14 h-14 rounded-full ${q.color1} border-4 border-white shadow-md"></div>
+                            <div class="w-14 h-14 rounded-full ${q.color2} border-4 border-white shadow-md"></div>
+                        </div>
+                        <div class="grid grid-cols-3 gap-3">
+                            ${q.options
+                                .map(
+                                    (opt) => `
+                                        <button type="button" data-answer="${opt.value}" class="easel-choice ${opt.cls} active:scale-95 border-4 text-white rounded-2xl py-3.5 text-lg font-black transition">
+                                            ${opt.label}
+                                        </button>
+                                    `
+                                )
+                                .join("")}
+                        </div>
+                        <div id="easel-feedback" class="text-center text-base font-extrabold min-h-[1.5rem]"></div>
+                    `
+                );
+
+                document.querySelectorAll(".easel-choice").forEach((btn) => {
+                    btn.addEventListener("click", () => {
+                        const feedback = document.getElementById("easel-feedback");
+                        if (btn.dataset.answer === q.answer) {
+                            sfx.chime();
+                            state.room1.solved.easel = true;
+                            state.room1.clues.easel = q.clue;
+                            updateUI();
+                            feedback.className = "text-center text-lg font-extrabold text-emerald-600";
+                            feedback.innerHTML = `&#127881; You got it! Your 3rd number is <strong>${q.clue}</strong>!`;
+                        } else {
+                            applyPenalty(feedback, q.wrongMsg);
+                        }
+                    });
+                });
+            }
+
+            /* ---------------------------------------------------------------
+               7. ROOM 2 PUZZLES (NATURE GLOBE, PATTERN BOARD, RHYME BOOK)
+               --------------------------------------------------------------- */
+            function openGlobePuzzle() {
+                sfx.pop();
+                const q = state.questions.globe;
+
+                if (state.room2.solved.globe) {
+                    openModal(
+                        "&#127757; Nature Globe (Done!)",
+                        `
+                            <div class="text-center space-y-3 py-2">
+                                <div class="text-5xl">${q.icon}</div>
+                                <p class="text-lg font-extrabold text-emerald-700">
+                                    Awesome! Your 1st number is <span class="text-3xl text-amber-600">${q.clue}</span>!
+                                </p>
+                                <p class="text-base font-bold text-slate-600">${q.summary}</p>
+                            </div>
+                        `
+                    );
+                    return;
+                }
+
+                openModal(
+                    "&#127757; Nature Globe Clue!",
+                    `
+                        <div class="bg-purple-50 border-4 border-purple-200 rounded-2xl p-4 text-center space-y-2">
+                            <div class="text-5xl">${q.icon}</div>
+                            <p class="text-lg sm:text-xl font-extrabold text-slate-800">${q.question}</p>
+                        </div>
+                        <div class="grid grid-cols-3 gap-3">
+                            ${q.options
+                                .map(
+                                    (opt) => `
+                                        <button type="button" data-answer="${opt.value}" class="globe-choice ${opt.cls} active:scale-95 border-4 rounded-2xl py-3.5 text-lg font-black transition">
+                                            ${opt.label}
+                                        </button>
+                                    `
+                                )
+                                .join("")}
+                        </div>
+                        <div id="globe-feedback" class="text-center text-base font-extrabold min-h-[1.5rem]"></div>
+                    `
+                );
+
+                document.querySelectorAll(".globe-choice").forEach((btn) => {
+                    btn.addEventListener("click", () => {
+                        const feedback = document.getElementById("globe-feedback");
+                        if (btn.dataset.answer === q.answer) {
+                            sfx.chime();
+                            state.room2.solved.globe = true;
+                            state.room2.clues.globe = q.clue;
+                            updateUI();
+                            feedback.className = "text-center text-lg font-extrabold text-emerald-600";
+                            feedback.innerHTML = `&#127881; Great job! Your 1st number is <strong>${q.clue}</strong>!`;
+                        } else {
+                            applyPenalty(feedback, q.wrongMsg);
+                        }
+                    });
+                });
+            }
+
+            function openPatternPuzzle() {
+                sfx.pop();
+                const q = state.questions.pattern;
+
+                if (state.room2.solved.pattern) {
+                    openModal(
+                        "&#129513; Pattern Board (Done!)",
+                        `
+                            <div class="text-center space-y-3 py-2">
+                                <div class="text-5xl">&#129513;</div>
+                                <p class="text-lg font-extrabold text-emerald-700">
+                                    Yay! Your 2nd number is <span class="text-3xl text-amber-600">${q.clue}</span>!
+                                </p>
+                                <p class="text-base font-bold text-slate-600">${q.summary}</p>
+                            </div>
+                        `
+                    );
+                    return;
+                }
+
+                openModal(
+                    "&#129513; Pattern Board!",
+                    `
+                        <p class="text-lg font-bold text-center text-slate-700">What comes next in the word pattern?</p>
+                        <div class="bg-purple-50 border-4 border-purple-300 rounded-2xl p-4 text-center">
+                            <div class="text-2xl sm:text-3xl font-black text-purple-900">${q.sequence} ___</div>
+                        </div>
+                        <div class="grid grid-cols-3 gap-3">
+                            ${q.options
+                                .map(
+                                    (opt) => `
+                                        <button type="button" data-answer="${opt}" class="pattern-choice bg-amber-100 hover:bg-amber-200 active:scale-95 border-4 border-amber-300 rounded-2xl py-3.5 text-xl font-black text-amber-900 transition">
+                                            ${opt}
+                                        </button>
+                                    `
+                                )
+                                .join("")}
+                        </div>
+                        <div id="pattern-feedback" class="text-center text-base font-extrabold min-h-[1.5rem]"></div>
+                    `
+                );
+
+                document.querySelectorAll(".pattern-choice").forEach((btn) => {
+                    btn.addEventListener("click", () => {
+                        const feedback = document.getElementById("pattern-feedback");
+                        if (btn.dataset.answer === q.answer) {
+                            sfx.chime();
+                            state.room2.solved.pattern = true;
+                            state.room2.clues.pattern = q.clue;
+                            updateUI();
+                            feedback.className = "text-center text-lg font-extrabold text-emerald-600";
+                            feedback.innerHTML = `&#127881; Awesome! Your 2nd number is <strong>${q.clue}</strong>!`;
+                        } else {
+                            applyPenalty(feedback, q.wrongMsg);
+                        }
+                    });
+                });
+            }
+
+            function openRhymePuzzle() {
+                sfx.pop();
+                const q = state.questions.rhyme;
+
+                if (state.room2.solved.rhyme) {
+                    openModal(
+                        "&#128214; Rhyme Book (Done!)",
+                        `
+                            <div class="text-center space-y-3 py-2">
+                                <div class="text-5xl">${q.icon}</div>
+                                <p class="text-lg font-extrabold text-emerald-700">
+                                    Hooray! Your 3rd number is <span class="text-3xl text-amber-600">${q.clue}</span>!
+                                </p>
+                                <p class="text-base font-bold text-slate-600">${q.summary}</p>
+                            </div>
+                        `
+                    );
+                    return;
+                }
+
+                openModal(
+                    "&#128214; Rhyme Book!",
+                    `
+                        <div class="text-center space-y-2">
+                            <div class="text-5xl">${q.icon}</div>
+                            <p class="text-xl font-extrabold text-slate-800">Which word rhymes with <span class="text-purple-700">${q.word}</span>?</p>
+                        </div>
+                        <div class="grid grid-cols-3 gap-3">
+                            ${q.options
+                                .map(
+                                    (opt) => `
+                                        <button type="button" data-answer="${opt.value}" class="rhyme-choice ${opt.cls} active:scale-95 border-4 rounded-2xl py-3.5 text-xl font-black transition">
+                                            ${opt.label}
+                                        </button>
+                                    `
+                                )
+                                .join("")}
+                        </div>
+                        <div id="rhyme-feedback" class="text-center text-base font-extrabold min-h-[1.5rem]"></div>
+                    `
+                );
+
+                document.querySelectorAll(".rhyme-choice").forEach((btn) => {
+                    btn.addEventListener("click", () => {
+                        const feedback = document.getElementById("rhyme-feedback");
+                        if (btn.dataset.answer === q.answer) {
+                            sfx.chime();
+                            state.room2.solved.rhyme = true;
+                            state.room2.clues.rhyme = q.clue;
+                            updateUI();
+                            feedback.className = "text-center text-lg font-extrabold text-emerald-600";
+                            feedback.innerHTML = `&#127881; Super rhyme! Your 3rd number is <strong>${q.clue}</strong>!`;
+                        } else {
+                            applyPenalty(feedback, q.wrongMsg);
+                        }
+                    });
+                });
+            }
+
+            /* ---------------------------------------------------------------
+               10B. ROOM 3 PUZZLES (STORY GARDEN — ALL READING!)
+               --------------------------------------------------------------- */
+            function openSignpostPuzzle() {
+                sfx.pop();
+                const q = state.questions.signpost;
+
+                if (state.room3.solved.signpost) {
+                    openModal(
+                        "&#128679; Word Signpost (Done!)",
+                        `
+                            <div class="text-center space-y-3 py-2">
+                                <div class="text-5xl">&#128214;</div>
+                                <p class="text-lg font-extrabold text-emerald-700">
+                                    Great reading! Your 1st number is <span class="text-3xl text-amber-600">${q.clue}</span>!
+                                </p>
+                                <p class="text-base font-bold text-slate-600">${q.summary}</p>
+                            </div>
+                        `
+                    );
+                    return;
+                }
+
+                openModal(
+                    "&#128679; Word Signpost!",
+                    `
+                        <p class="text-lg font-bold text-center text-slate-700">${q.prompt}</p>
+                        <div class="bg-yellow-50 border-4 border-yellow-300 rounded-2xl p-4 text-center">
+                            <div class="text-2xl sm:text-3xl font-black text-amber-900">${q.sentence}</div>
+                        </div>
+                        <div class="grid grid-cols-3 gap-3">
+                            ${q.options
+                                .map(
+                                    (opt) => `
+                                        <button type="button" data-answer="${opt}" class="signpost-choice bg-sky-100 hover:bg-sky-200 active:scale-95 border-4 border-sky-300 rounded-2xl py-3.5 text-xl font-black text-sky-900 transition">
+                                            ${opt}
+                                        </button>
+                                    `
+                                )
+                                .join("")}
+                        </div>
+                        <div id="signpost-feedback" class="text-center text-base font-extrabold min-h-[1.5rem]"></div>
+                    `
+                );
+
+                document.querySelectorAll(".signpost-choice").forEach((btn) => {
+                    btn.addEventListener("click", () => {
+                        const feedback = document.getElementById("signpost-feedback");
+                        if (btn.dataset.answer === q.answer) {
+                            sfx.chime();
+                            state.room3.solved.signpost = true;
+                            state.room3.clues.signpost = q.clue;
+                            updateUI();
+                            feedback.className = "text-center text-lg font-extrabold text-emerald-600";
+                            feedback.innerHTML = `&#127881; Awesome! Your 1st number is <strong>${q.clue}</strong>!`;
+                        } else {
+                            applyPenalty(feedback, q.wrongMsg);
+                        }
+                    });
+                });
+            }
+
+            function openMailboxPuzzle() {
+                sfx.pop();
+                const q = state.questions.mailbox;
+
+                if (state.room3.solved.mailbox) {
+                    openModal(
+                        "&#128235; Story Mailbox (Done!)",
+                        `
+                            <div class="text-center space-y-3 py-2">
+                                <div class="text-5xl">&#128236;</div>
+                                <p class="text-lg font-extrabold text-emerald-700">
+                                    Yay! Your 2nd number is <span class="text-3xl text-amber-600">${q.clue}</span>!
+                                </p>
+                                <p class="text-base font-bold text-slate-600">${q.summary}</p>
+                            </div>
+                        `
+                    );
+                    return;
+                }
+
+                openModal(
+                    "&#128235; Story Mailbox!",
+                    `
+                        <div class="bg-rose-50 border-4 border-rose-200 rounded-2xl p-4 text-center text-lg font-bold text-slate-800 leading-relaxed">
+                            "${q.story}"
+                        </div>
+                        <p class="text-xl font-extrabold text-center text-slate-800">${q.question}</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            ${q.options
+                                .map(
+                                    (opt) => `
+                                        <button type="button" data-answer="${opt}" class="mailbox-choice bg-emerald-100 hover:bg-emerald-200 active:scale-95 border-4 border-emerald-300 rounded-2xl py-3.5 text-lg font-black text-emerald-900 transition">
+                                            ${opt}
+                                        </button>
+                                    `
+                                )
+                                .join("")}
+                        </div>
+                        <div id="mailbox-feedback" class="text-center text-base font-extrabold min-h-[1.5rem]"></div>
+                    `
+                );
+
+                document.querySelectorAll(".mailbox-choice").forEach((btn) => {
+                    btn.addEventListener("click", () => {
+                        const feedback = document.getElementById("mailbox-feedback");
+                        if (btn.dataset.answer === q.answer) {
+                            sfx.chime();
+                            state.room3.solved.mailbox = true;
+                            state.room3.clues.mailbox = q.clue;
+                            updateUI();
+                            feedback.className = "text-center text-lg font-extrabold text-emerald-600";
+                            feedback.innerHTML = `&#127881; Super reader! Your 2nd number is <strong>${q.clue}</strong>!`;
+                        } else {
+                            applyPenalty(feedback, q.wrongMsg);
+                        }
+                    });
+                });
+            }
+
+            function openTreePuzzle() {
+                sfx.pop();
+                const q = state.questions.tree;
+
+                if (state.room3.solved.tree) {
+                    openModal(
+                        "&#127795; Magic Tree (Done!)",
+                        `
+                            <div class="text-center space-y-3 py-2">
+                                <div class="text-5xl">&#127795;</div>
+                                <p class="text-lg font-extrabold text-emerald-700">
+                                    Hooray! Your 3rd number is <span class="text-3xl text-amber-600">${q.clue}</span>!
+                                </p>
+                                <p class="text-base font-bold text-slate-600">${q.summary}</p>
+                            </div>
+                        `
+                    );
+                    return;
+                }
+
+                openModal(
+                    "&#127795; Magic Tree Opposites!",
+                    `
+                        <div class="text-center space-y-2">
+                            <p class="text-xl font-extrabold text-slate-800">${q.question}</p>
+                            <div class="inline-block bg-emerald-50 border-4 border-emerald-300 rounded-2xl px-6 py-2 text-3xl font-black text-emerald-900">
+                                ${q.word}
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-3 gap-3">
+                            ${q.options
+                                .map(
+                                    (opt) => `
+                                        <button type="button" data-answer="${opt}" class="tree-choice bg-purple-100 hover:bg-purple-200 active:scale-95 border-4 border-purple-300 rounded-2xl py-3.5 text-xl font-black text-purple-900 transition">
+                                            ${opt}
+                                        </button>
+                                    `
+                                )
+                                .join("")}
+                        </div>
+                        <div id="tree-feedback" class="text-center text-base font-extrabold min-h-[1.5rem]"></div>
+                    `
+                );
+
+                document.querySelectorAll(".tree-choice").forEach((btn) => {
+                    btn.addEventListener("click", () => {
+                        const feedback = document.getElementById("tree-feedback");
+                        if (btn.dataset.answer === q.answer) {
+                            sfx.chime();
+                            state.room3.solved.tree = true;
+                            state.room3.clues.tree = q.clue;
+                            updateUI();
+                            feedback.className = "text-center text-lg font-extrabold text-emerald-600";
+                            feedback.innerHTML = `&#127881; You got it! Your 3rd number is <strong>${q.clue}</strong>!`;
+                        } else {
+                            applyPenalty(feedback, q.wrongMsg);
+                        }
+                    });
+                });
+            }
+
+            /* ---------------------------------------------------------------
+               11. SMILING LIGHTBULB HINT SYSTEM (ROOM- & QUESTION-SPECIFIC)
+               --------------------------------------------------------------- */
+            function showHint() {
+                sfx.pop();
+                let message = "";
+
+                if (state.currentRoom === 1) {
+                    if (!state.room1.solved.toybox) {
+                        message = state.questions.toybox.hint;
+                    } else if (!state.room1.solved.bookshelf) {
+                        message = state.questions.bookshelf.hint;
+                    } else if (!state.room1.solved.easel) {
+                        message = state.questions.easel.hint;
+                    } else {
+                        message = `Tap the <strong>Secret Door</strong> and type your 3 numbers: <strong>${state.room1.doorCode.split("").join(" - ")}</strong>!`;
+                    }
+                } else if (state.currentRoom === 2) {
+                    if (!state.room2.solved.globe) {
+                        message = state.questions.globe.hint;
+                    } else if (!state.room2.solved.pattern) {
+                        message = state.questions.pattern.hint;
+                    } else if (!state.room2.solved.rhyme) {
+                        message = state.questions.rhyme.hint;
+                    } else {
+                        message = `Tap the <strong>Rainbow Exit</strong> and type your 3 numbers: <strong>${state.room2.doorCode.split("").join(" - ")}</strong>!`;
+                    }
+                } else {
+                    if (!state.room3.solved.signpost) {
+                        message = state.questions.signpost.hint;
+                    } else if (!state.room3.solved.mailbox) {
+                        message = state.questions.mailbox.hint;
+                    } else if (!state.room3.solved.tree) {
+                        message = state.questions.tree.hint;
+                    } else {
+                        message = `Tap the <strong>Storybook Exit</strong> and type your 3 numbers: <strong>${state.room3.doorCode.split("").join(" - ")}</strong>!`;
+                    }
+                }
+
+                openModal(
+                    "&#128161; Friendly Hint!",
+                    `
+                        <div class="bg-yellow-50 border-4 border-yellow-300 rounded-2xl p-5 text-center space-y-2">
+                            <div class="text-5xl">&#128516;</div>
+                            <p class="text-lg font-bold text-slate-800 leading-relaxed">${message}</p>
+                        </div>
+                    `
+                );
+            }
+
+            function launchConfetti() {
+                dom.confettiLayer.innerHTML = "";
+                const colors = ["#f43f5e", "#facc15", "#4ade80", "#38bdf8", "#a78bfa", "#fb923c"];
+                for (let i = 0; i < 65; i++) {
+                    const piece = document.createElement("div");
+                    piece.className = "confetti-piece";
+                    piece.style.left = `${Math.random() * 100}%`;
+                    piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                    piece.style.animationDuration = `${2.2 + Math.random() * 2}s`;
+                    piece.style.animationDelay = `${Math.random() * 0.6}s`;
+                    dom.confettiLayer.appendChild(piece);
+                }
+            }
+
+            function showWinScreen(isNewRecord) {
+                const r1Code = state.room1.doorCode.split("").join("-");
+                const r2Code = state.room2.doorCode.split("").join("-");
+                const r3Code = state.room3.doorCode.split("").join("-");
+                const runTime = formatTime(state.elapsedSeconds);
+                const bestTimeText = formatTime(state.bestTime);
+                const recordBanner = isNewRecord
+                    ? `<div class="inline-block bg-yellow-100 border-2 border-yellow-400 text-amber-800 font-black rounded-full px-4 py-1 text-sm">&#127775; New Best Time!</div>`
+                    : "";
+
+                openModal(
+                    "&#127881; Hooray! You Escaped All 3 Rooms!",
+                    `
+                        <div class="text-center space-y-4 py-2">
+                            <div class="text-6xl">&#127942;</div>
+                            ${recordBanner}
+                            <h3 class="text-2xl font-black text-emerald-700">
+                                You Opened the Storybook Exit!
+                            </h3>
+                            <div class="flex justify-center gap-3">
+                                <div class="bg-sky-50 border-2 border-sky-300 rounded-2xl px-4 py-2">
+                                    <div class="text-xs font-bold text-sky-700">Your Time</div>
+                                    <div class="text-xl font-black text-sky-900">${runTime}</div>
+                                </div>
+                                <div class="bg-emerald-50 border-2 border-emerald-300 rounded-2xl px-4 py-2">
+                                    <div class="text-xs font-bold text-emerald-700">Best Time</div>
+                                    <div class="text-xl font-black text-emerald-900">${bestTimeText}</div>
+                                </div>
+                            </div>
+                            <p class="text-lg font-bold text-slate-600">
+                                You cleared Room 1 (<strong>${r1Code}</strong>), Room 2 (<strong>${r2Code}</strong>), and Room 3 (<strong>${r3Code}</strong>)! You are a Super Reader! &#11088;&#11088;&#11088;
+                            </p>
+                            <button
+                                id="btn-play-again"
+                                type="button"
+                                class="w-full bg-amber-400 hover:bg-amber-300 active:scale-95 border-4 border-amber-600 text-slate-900 text-xl font-black rounded-2xl py-3.5 shadow-md transition"
+                            >
+                                &#128260; Play Again with New Questions!
+                            </button>
+                        </div>
+                    `
+                );
+
+                document.getElementById("btn-play-again").addEventListener("click", resetGame);
+            }
+
+            function resetGame() {
+                sfx.pop();
+                randomizeQuestions();
+                state.currentRoom = 1;
+                state.escaped = false;
+                state.elapsedSeconds = 0;
+                state.room1.solved = { toybox: false, bookshelf: false, easel: false };
+                state.room1.clues = { toybox: null, bookshelf: null, easel: null };
+                state.room1.doorInput = "";
+                state.room2.solved = { globe: false, pattern: false, rhyme: false };
+                state.room2.clues = { globe: null, pattern: null, rhyme: null };
+                state.room2.doorInput = "";
+                state.room3.solved = { signpost: false, mailbox: false, tree: false };
+                state.room3.clues = { signpost: null, mailbox: null, tree: null };
+                state.room3.doorInput = "";
+                dom.confettiLayer.innerHTML = "";
+                closeModal();
+                updateUI();
+                updateTimerUI();
+                startTimer();
+            }
+
+            /* ---------------------------------------------------------------
+               13. EVENT LISTENERS & STARTUP
+               --------------------------------------------------------------- */
+            function init() {
+                randomizeQuestions();
+                updateTimerUI();
+
+                // Start Screen button launches the game and starts the timer
+                dom.btnStartGame.addEventListener("click", () => {
+                    sfx.chime();
+                    dom.startScreen.classList.add("hidden");
+                    startTimer();
+                });
+
+                // Room 1 listeners
+                dom.stationToybox.addEventListener("click", openToyBox);
+                dom.stationBookshelf.addEventListener("click", openBookshelf);
+                dom.stationEasel.addEventListener("click", openEasel);
+                dom.stationDoor.addEventListener("click", () => openDoorKeypad(1));
+
+                // Room 2 listeners
+                dom.stationGlobe.addEventListener("click", openGlobePuzzle);
+                dom.stationPattern.addEventListener("click", openPatternPuzzle);
+                dom.stationRhyme.addEventListener("click", openRhymePuzzle);
+                dom.stationRainbowDoor.addEventListener("click", () => openDoorKeypad(2));
+
+                // Room 3 listeners
+                dom.stationSignpost.addEventListener("click", openSignpostPuzzle);
+                dom.stationMailbox.addEventListener("click", openMailboxPuzzle);
+                dom.stationTree.addEventListener("click", openTreePuzzle);
+                dom.stationStoryDoor.addEventListener("click", () => openDoorKeypad(3));
+
+                dom.btnHint.addEventListener("click", showHint);
+
+                dom.btnSound.addEventListener("click", () => {
+                    state.soundOn = !state.soundOn;
+                    dom.soundIcon.innerHTML = state.soundOn ? "&#128266;" : "&#128263;";
+                    dom.soundLabel.textContent = state.soundOn ? "On" : "Off";
+                    if (state.soundOn) sfx.pop();
+                });
+
+                dom.modalClose.addEventListener("click", () => {
+                    sfx.pop();
+                    closeModal();
+                });
+
+                dom.modalBackdrop.addEventListener("click", (event) => {
+                    if (event.target === dom.modalBackdrop) {
+                        closeModal();
+                    }
+                });
+
+                updateUI();
+            }
+
+            init();
+        })();
+    </script>
+</body>
+</html>

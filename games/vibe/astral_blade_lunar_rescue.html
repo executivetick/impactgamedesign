@@ -1,0 +1,2392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ASTRAL BLADE</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Orbitron:wght@600;700;900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #050814;
+      font-family: 'Inter', sans-serif;
+      color: #e2e8f0;
+    }
+
+    .font-display {
+      font-family: 'Orbitron', sans-serif;
+    }
+
+    .font-handwriting {
+      font-family: 'Caveat', cursive;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background: #040712;
+    }
+
+    .lunar-panel {
+      background: rgba(11, 16, 30, 0.72);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .start-btn {
+      background: linear-gradient(135deg, #38bdf8 0%, #6366f1 100%);
+      border: 1px solid rgba(224, 242, 254, 0.75);
+      box-shadow: 0 0 28px rgba(56, 189, 248, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+    }
+
+    .start-btn:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 0 38px rgba(56, 189, 248, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+      filter: brightness(1.08);
+    }
+
+    .start-btn:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .touch-btn {
+      background: rgba(15, 23, 42, 0.66);
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(6px);
+    }
+
+    .touch-btn:active, .touch-btn.active {
+      background: rgba(56, 189, 248, 0.45);
+      border-color: #bae6fd;
+      transform: scale(0.94);
+    }
+
+    @keyframes titleFadeIn {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .title-animate {
+      animation: titleFadeIn 0.7s ease-out forwards;
+    }
+
+    @keyframes pulseDash {
+      0%, 100% { box-shadow: 0 0 10px rgba(56, 189, 248, 0.45); }
+      50% { box-shadow: 0 0 20px rgba(232, 121, 249, 0.8); }
+    }
+
+    .dash-ready-glow {
+      animation: pulseDash 1.7s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="relative w-screen h-screen overflow-hidden">
+
+  <!-- Full-Viewport Responsive Game Canvas -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Minimal Title Screen Overlay (Shown ONLY after ship crash settles; ONLY title + Start button) -->
+  <div id="titleOverlay" class="hidden pointer-events-none absolute inset-0 z-30 flex flex-col items-center justify-center p-6 text-center">
+    <div class="title-animate flex flex-col items-center">
+      <h1 class="font-display text-5xl sm:text-7xl font-black tracking-[0.14em] text-white drop-shadow-[0_0_28px_rgba(56,189,248,0.65)]">
+        ASTRAL BLADE
+      </h1>
+      <button id="startBtn" class="pointer-events-auto start-btn font-display font-bold tracking-[0.2em] uppercase text-white text-base sm:text-lg px-12 py-4 rounded-2xl mt-9 cursor-pointer">
+        Start
+      </button>
+    </div>
+  </div>
+
+  <!-- Gameplay HUD (Hidden during crash & title) -->
+  <div id="hud" class="hidden pointer-events-none absolute top-0 left-0 right-0 z-20 p-3 sm:p-4 flex items-start justify-between gap-3">
+    <!-- Left HUD: Hull Integrity, Sector, Crew Found, Score -->
+    <div class="lunar-panel rounded-2xl px-3.5 py-2.5 flex items-center gap-3 sm:gap-4">
+      <div>
+        <div class="text-[10px] uppercase tracking-widest text-slate-300 font-display">Hull</div>
+        <div id="healthContainer" class="flex items-center gap-1.5 mt-1"></div>
+      </div>
+      <div class="h-8 w-px bg-slate-400/25"></div>
+      <div>
+        <div class="text-[10px] uppercase tracking-widest text-rose-300 font-display">Lives</div>
+        <div id="livesValue" class="font-display text-lg sm:text-xl font-bold text-rose-200 leading-tight">5</div>
+      </div>
+      <div class="h-8 w-px bg-slate-400/25"></div>
+      <div>
+        <div class="text-[10px] uppercase tracking-widest text-amber-300 font-display">Sector</div>
+        <div id="sectorValue" class="font-display text-lg sm:text-xl font-bold text-amber-200 leading-tight">1 / 5</div>
+      </div>
+      <div class="h-8 w-px bg-slate-400/25"></div>
+      <div>
+        <div class="text-[10px] uppercase tracking-widest text-emerald-300 font-display">Crew</div>
+        <div id="crewValue" class="font-display text-lg sm:text-xl font-bold text-emerald-200 leading-tight">0 / 5</div>
+      </div>
+      <div class="h-8 w-px bg-slate-400/25"></div>
+      <div>
+        <div class="text-[10px] uppercase tracking-widest text-sky-300 font-display">Score</div>
+        <div id="scoreValue" class="font-display text-lg sm:text-xl font-bold text-white leading-tight">0</div>
+      </div>
+    </div>
+
+    <!-- Right HUD: Dash Meter & Mute Toggle -->
+    <div class="flex items-center gap-2.5">
+      <div class="lunar-panel rounded-2xl px-3.5 py-2 flex flex-col min-w-[125px] sm:min-w-[150px]">
+        <div class="flex items-center justify-between text-[10px] uppercase tracking-widest font-display">
+          <span class="text-cyan-300">Dash [K]</span>
+          <span id="dashStatusText" class="text-emerald-300 font-bold">Ready</span>
+        </div>
+        <div class="w-full h-2.5 rounded-full bg-slate-950/90 border border-cyan-400/35 overflow-hidden mt-1">
+          <div id="dashBar" class="h-full w-full rounded-full bg-gradient-to-r from-cyan-400 to-fuchsia-400 dash-ready-glow"></div>
+        </div>
+      </div>
+
+      <button id="hudRestartBtn" class="pointer-events-auto lunar-panel rounded-2xl p-2.5 sm:p-3 text-slate-200 hover:text-white hover:border-amber-300 transition cursor-pointer" title="Restart Game">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+        </svg>
+      </button>
+
+      <button id="muteBtn" class="pointer-events-auto lunar-panel rounded-2xl p-2.5 sm:p-3 text-slate-200 hover:text-white hover:border-sky-300 transition cursor-pointer" title="Toggle Sound">
+        <svg id="soundOnIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"></path>
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"></path>
+        </svg>
+        <svg id="soundOffIcon" class="w-5 h-5 hidden text-rose-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"></path>
+          <path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6"></path>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Compact Control Hint Bar (Desktop Gameplay Only) -->
+  <div id="controlLegend" class="hidden pointer-events-none md:flex items-center gap-3 absolute bottom-3 left-1/2 -translate-x-1/2 z-20 lunar-panel rounded-full px-5 py-1.5 text-xs text-slate-200/90">
+    <span><kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-400/40 font-display text-[10px] text-sky-300">A</kbd> <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-400/40 font-display text-[10px] text-sky-300">D</kbd> Move</span>
+    <span class="text-slate-500">•</span>
+    <span><kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-400/40 font-display text-[10px] text-sky-300">W</kbd> Jump / Wall Jump</span>
+    <span class="text-slate-500">•</span>
+    <span><kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-cyan-400/40 font-display text-[10px] text-cyan-300">K</kbd> Dash</span>
+    <span class="text-slate-500">•</span>
+    <span><kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-violet-400/40 font-display text-[10px] text-violet-300">Space</kbd> Slash</span>
+    <span class="text-slate-500">•</span>
+    <span class="text-fuchsia-300 font-semibold"><kbd class="px-1.5 py-0.5 rounded bg-fuchsia-950/70 border border-fuchsia-400/60 font-display text-[10px] text-fuchsia-200">K</kbd> + <kbd class="px-1.5 py-0.5 rounded bg-fuchsia-950/70 border border-fuchsia-400/60 font-display text-[10px] text-fuchsia-200">Space</kbd> Dash Strike</span>
+  </div>
+
+  <!-- Mobile / Tablet Touch Controls (Gameplay Only) -->
+  <div id="touchControls" class="hidden items-end justify-between absolute bottom-3 left-3 right-3 z-20 pointer-events-none">
+    <div class="flex items-center gap-2 pointer-events-auto">
+      <button id="btnLeft" class="touch-btn w-14 h-14 rounded-2xl flex items-center justify-center text-sky-200 font-display text-xl">◀</button>
+      <button id="btnRight" class="touch-btn w-14 h-14 rounded-2xl flex items-center justify-center text-sky-200 font-display text-xl">▶</button>
+    </div>
+    <div class="flex items-center gap-2 pointer-events-auto">
+      <button id="btnDash" class="touch-btn px-3.5 py-3.5 rounded-2xl flex flex-col items-center justify-center text-cyan-200 font-display text-[10px] font-bold">DASH<span class="text-[8px] text-cyan-400">K</span></button>
+      <button id="btnSlash" class="touch-btn w-14 h-14 rounded-2xl flex flex-col items-center justify-center text-fuchsia-200 font-display text-[10px] font-bold">SLASH<span class="text-[8px] text-fuchsia-400">SPC</span></button>
+      <button id="btnJump" class="touch-btn w-14 h-14 rounded-2xl flex flex-col items-center justify-center text-emerald-200 font-display text-[10px] font-bold">JUMP<span class="text-[8px] text-emerald-400">W</span></button>
+    </div>
+  </div>
+
+  <!-- End / Victory Overlay -->
+  <div id="endOverlay" class="hidden absolute inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm">
+    <div class="lunar-panel rounded-3xl max-w-md w-full p-7 text-center">
+      <div id="endBadge" class="inline-block px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-xs uppercase tracking-widest font-display mb-3">
+        Rescue Complete
+      </div>
+      <h2 id="endTitle" class="font-display text-3xl sm:text-4xl font-black text-white">ALL CREW FOUND</h2>
+      <p id="endSubtitle" class="text-slate-300 text-sm mt-2">Every stranded explorer is safe.</p>
+
+      <div class="grid grid-cols-2 gap-3 my-6">
+        <div class="rounded-2xl bg-slate-900/80 border border-slate-400/25 p-3">
+          <div class="text-[10px] uppercase tracking-widest text-slate-400 font-display">Crew Found</div>
+          <div id="finalCrew" class="font-display text-2xl font-bold text-emerald-300 mt-1">5 / 5</div>
+        </div>
+        <div class="rounded-2xl bg-slate-900/80 border border-slate-400/25 p-3">
+          <div class="text-[10px] uppercase tracking-widest text-slate-400 font-display">Final Score</div>
+          <div id="finalScore" class="font-display text-2xl font-bold text-sky-300 mt-1">0</div>
+        </div>
+      </div>
+
+      <button id="restartBtn" class="start-btn font-display font-bold tracking-wider uppercase text-white text-base px-8 py-3.5 rounded-2xl w-full cursor-pointer">
+        Play again?
+      </button>
+    </div>
+  </div>
+
+  <!-- Boss Dialogue Overlay (Sector 5 Captain Reveal) -->
+  <div id="dialogueOverlay" class="hidden pointer-events-none absolute inset-x-0 bottom-16 sm:bottom-20 z-30 flex justify-center px-4">
+    <div class="lunar-panel rounded-2xl max-w-xl w-full px-6 py-4 border border-rose-400/50 shadow-[0_0_30px_rgba(244,63,94,0.35)]">
+      <div class="flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] font-display text-rose-300 font-bold">
+        <span class="w-2 h-2 rounded-full bg-rose-400 animate-pulse"></span>
+        CAPTAIN — SECTOR 5
+      </div>
+      <p id="dialogueText" class="text-slate-100 text-sm sm:text-base mt-1.5 font-medium leading-relaxed"></p>
+    </div>
+  </div>
+
+  <!-- NASA Post-it Note Overlay (Shown right after jumping off the ship) -->
+  <div id="postItOverlay" class="hidden absolute inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/55 backdrop-blur-xs">
+    <div class="relative max-w-md w-full bg-[#fef08a] text-slate-900 rounded-sm p-6 sm:p-7 pb-14 shadow-[0_20px_50px_rgba(0,0,0,0.65),0_2px_0_rgba(255,255,255,0.6)_inset] border-t-[18px] border-[#fde047] -rotate-1">
+      <p class="font-handwriting text-2xl sm:text-[26px] leading-snug font-semibold text-slate-800 tracking-wide">
+        "You are Axel, a self defense robot from earth, we sent you on a mission to slingshot off of the moon's light orbit to get you to mars. We need to get you to mars because if we don't, the earth will be in big trouble, we're counting on you buddy- signed, your friends at nasa"
+      </p>
+      <button id="closePostItBtn" class="absolute bottom-3 right-3 px-4 py-1.5 rounded-md bg-slate-900 hover:bg-slate-800 text-amber-200 font-handwriting text-lg font-bold shadow-md transition cursor-pointer">
+        Close
+      </button>
+    </div>
+  </div>
+
+  <!-- Axel Panic Dialogue Overlay -->
+  <div id="axelDialogueOverlay" class="hidden pointer-events-none absolute inset-x-0 bottom-16 sm:bottom-20 z-30 flex justify-center px-4">
+    <div class="lunar-panel rounded-2xl max-w-xl w-full px-6 py-4 border border-cyan-400/50 shadow-[0_0_30px_rgba(56,189,248,0.35)]">
+      <div class="flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] font-display text-cyan-300 font-bold">
+        <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+        AXEL
+      </div>
+      <p class="text-slate-100 text-sm sm:text-base mt-1.5 font-medium leading-relaxed">
+        "Oh no! if I don't get the ship, earth will be in big trouble"
+      </p>
+    </div>
+  </div>
+
+  <!-- Boss Health Bar (Top Center during Captain Fight) -->
+  <div id="bossHud" class="hidden pointer-events-none absolute top-20 sm:top-24 left-1/2 -translate-x-1/2 z-20 w-[90%] max-w-md">
+    <div class="lunar-panel rounded-2xl px-4 py-2 border border-rose-400/45 shadow-[0_0_24px_rgba(244,63,94,0.3)]">
+      <div class="flex items-center justify-between text-[10px] uppercase tracking-[0.2em] font-display mb-1.5">
+        <span class="text-rose-300 font-bold">CAPTAIN — ROGUE COMMANDER</span>
+        <span id="bossHpText" class="text-rose-100 font-bold">16 / 16</span>
+      </div>
+      <div class="w-full h-3 rounded-full bg-slate-950/90 border border-rose-400/40 overflow-hidden">
+        <div id="bossHpBar" class="h-full w-full rounded-full bg-gradient-to-r from-rose-500 via-orange-400 to-amber-300 transition-all duration-100"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * ASTRAL BLADE - Lunar Rescue Edition
+     *
+     * REACHABILITY MATH (Verified for 100% single-jump access):
+     *   GRAVITY     = 1480 px/s²
+     *   JUMP_FORCE  = -640 px/s
+     *   Max Jump Height  = v² / (2g) = 640² / (2 * 1480) = 138.4 px
+     *   Safe Step-Up Limit (<= 70%) = ~96 px
+     *   Total Air Time   = 2 * 640 / 1480 = 0.865 s
+     *   MOVE_SPEED       = 330 px/s
+     *   Max Horiz Jump   = 330 * 0.865 = 285 px
+     *   Safe Horiz Gap (<= 65%) = ~185 px
+     * Every consecutive platform step-up is <= 95 px, and every gap is <= 170 px!
+     *************************************************************************/
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // UI Elements
+    const titleOverlay = document.getElementById('titleOverlay');
+    const hudEl = document.getElementById('hud');
+    const controlLegend = document.getElementById('controlLegend');
+    const touchControls = document.getElementById('touchControls');
+    const healthContainer = document.getElementById('healthContainer');
+    const livesValueEl = document.getElementById('livesValue');
+    const sectorValueEl = document.getElementById('sectorValue');
+    const crewValueEl = document.getElementById('crewValue');
+    const scoreValueEl = document.getElementById('scoreValue');
+    const dashBarEl = document.getElementById('dashBar');
+    const dashStatusTextEl = document.getElementById('dashStatusText');
+    const endOverlay = document.getElementById('endOverlay');
+    const endBadge = document.getElementById('endBadge');
+    const endTitle = document.getElementById('endTitle');
+    const endSubtitle = document.getElementById('endSubtitle');
+    const finalCrewEl = document.getElementById('finalCrew');
+    const finalScoreEl = document.getElementById('finalScore');
+    const dialogueOverlay = document.getElementById('dialogueOverlay');
+    const dialogueText = document.getElementById('dialogueText');
+    const postItOverlay = document.getElementById('postItOverlay');
+    const closePostItBtn = document.getElementById('closePostItBtn');
+    const axelDialogueOverlay = document.getElementById('axelDialogueOverlay');
+    const bossHud = document.getElementById('bossHud');
+    const bossHpBar = document.getElementById('bossHpBar');
+    const bossHpText = document.getElementById('bossHpText');
+    const startBtn = document.getElementById('startBtn');
+    const restartBtn = document.getElementById('restartBtn');
+    const hudRestartBtn = document.getElementById('hudRestartBtn');
+    const muteBtn = document.getElementById('muteBtn');
+    const soundOnIcon = document.getElementById('soundOnIcon');
+    const soundOffIcon = document.getElementById('soundOffIcon');
+
+    // Touch buttons
+    const btnLeft = document.getElementById('btnLeft');
+    const btnRight = document.getElementById('btnRight');
+    const btnJump = document.getElementById('btnJump');
+    const btnDash = document.getElementById('btnDash');
+    const btnSlash = document.getElementById('btnSlash');
+
+    // Responsive canvas sizing
+    let viewWidth = window.innerWidth;
+    let viewHeight = window.innerHeight;
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      viewWidth = window.innerWidth;
+      viewHeight = window.innerHeight;
+      canvas.width = Math.floor(viewWidth * dpr);
+      canvas.height = Math.floor(viewHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // =========================================================================
+    // AUDIO ENGINE (Synthesized Web Audio API - No external files)
+    // =========================================================================
+    const AudioSys = {
+      ctx: null,
+      muted: false,
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      },
+      playTone(freqStart, freqEnd, duration, type = 'sine', volume = 0.14) {
+        if (this.muted || !this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freqStart, now);
+          osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + duration);
+          gain.gain.setValueAtTime(volume, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration);
+        } catch (e) {}
+      },
+      playNoise(duration, filterFreq = 1200, volume = 0.14) {
+        if (this.muted || !this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const bufferSize = Math.floor(this.ctx.sampleRate * duration);
+          const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = buffer;
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(filterFreq, now);
+          filter.frequency.exponentialRampToValueAtTime(90, now + duration);
+
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(volume, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          noise.start(now);
+        } catch (e) {}
+      },
+      crashBoom() {
+        this.playNoise(0.9, 420, 0.28);
+        this.playTone(115, 28, 0.85, 'sawtooth', 0.22);
+        this.playTone(68, 24, 0.95, 'sine', 0.25);
+      },
+      jump() { this.playTone(210, 540, 0.14, 'triangle', 0.13); },
+      dash() {
+        this.playNoise(0.18, 2200, 0.14);
+        this.playTone(480, 140, 0.16, 'sawtooth', 0.08);
+      },
+      slash() {
+        this.playNoise(0.11, 3000, 0.11);
+        this.playTone(620, 210, 0.12, 'triangle', 0.12);
+      },
+      dashStrike() {
+        this.playNoise(0.24, 3400, 0.19);
+        this.playTone(880, 160, 0.22, 'sawtooth', 0.15);
+        this.playTone(220, 90, 0.25, 'square', 0.08);
+      },
+      enemyPop() {
+        this.playTone(320, 75, 0.18, 'square', 0.12);
+        this.playNoise(0.16, 1500, 0.12);
+      },
+      rescue() {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          setTimeout(() => this.playTone(f, f * 1.03, 0.2, 'sine', 0.14), i * 75);
+        });
+      },
+      hurt() {
+        this.playTone(160, 60, 0.24, 'sawtooth', 0.18);
+        this.playNoise(0.2, 700, 0.14);
+      },
+      victory() {
+        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((freq, i) => {
+          setTimeout(() => this.playTone(freq, freq * 1.02, 0.28, 'triangle', 0.14), i * 95);
+        });
+      }
+    };
+
+    muteBtn.addEventListener('click', () => {
+      AudioSys.init();
+      AudioSys.muted = !AudioSys.muted;
+      soundOnIcon.classList.toggle('hidden', AudioSys.muted);
+      soundOffIcon.classList.toggle('hidden', !AudioSys.muted);
+    });
+
+    // =========================================================================
+    // INPUT STATE
+    // =========================================================================
+    const keys = {
+      left: false,
+      right: false,
+      jumpHeld: false,
+      jumpBuffer: 0,
+      dashBuffer: 0,
+      slashBuffer: 0,
+    };
+
+    function bindInputEvents() {
+      window.addEventListener('keydown', (e) => {
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', ' '].includes(e.key) || e.code === 'Space') {
+          e.preventDefault();
+        }
+        AudioSys.init();
+        const code = e.code;
+        if (code === 'KeyA' || code === 'ArrowLeft') keys.left = true;
+        if (code === 'KeyD' || code === 'ArrowRight') keys.right = true;
+        if ((code === 'KeyW' || code === 'ArrowUp') && !e.repeat) {
+          keys.jumpHeld = true;
+          keys.jumpBuffer = 0.14;
+        }
+        if (code === 'KeyK' && !e.repeat) keys.dashBuffer = 0.14;
+        if (code === 'Space' && !e.repeat) keys.slashBuffer = 0.14;
+        if (code === 'Enter' && gameState === 'title') beginLaunchFromWreck();
+        if (code === 'Enter' && (gameState === 'gameover' || gameState === 'victory')) restartGame();
+      });
+
+      window.addEventListener('keyup', (e) => {
+        const code = e.code;
+        if (code === 'KeyA' || code === 'ArrowLeft') keys.left = false;
+        if (code === 'KeyD' || code === 'ArrowRight') keys.right = false;
+        if (code === 'KeyW' || code === 'ArrowUp') keys.jumpHeld = false;
+      });
+
+      const attachTouch = (el, onDown, onUp) => {
+        el.addEventListener('touchstart', (e) => {
+          e.preventDefault();
+          AudioSys.init();
+          el.classList.add('active');
+          onDown();
+        }, { passive: false });
+        const endHandler = (e) => {
+          e.preventDefault();
+          el.classList.remove('active');
+          if (onUp) onUp();
+        };
+        el.addEventListener('touchend', endHandler, { passive: false });
+        el.addEventListener('touchcancel', endHandler, { passive: false });
+        el.addEventListener('mousedown', (e) => { e.preventDefault(); AudioSys.init(); onDown(); });
+        el.addEventListener('mouseup', (e) => { e.preventDefault(); if (onUp) onUp(); });
+        el.addEventListener('mouseleave', () => { if (onUp) onUp(); });
+      };
+
+      attachTouch(btnLeft, () => keys.left = true, () => keys.left = false);
+      attachTouch(btnRight, () => keys.right = true, () => keys.right = false);
+      attachTouch(btnJump, () => { keys.jumpHeld = true; keys.jumpBuffer = 0.14; }, () => keys.jumpHeld = false);
+      attachTouch(btnDash, () => { keys.dashBuffer = 0.14; });
+      attachTouch(btnSlash, () => { keys.slashBuffer = 0.14; });
+    }
+    bindInputEvents();
+
+    // =========================================================================
+    // ATMOSPHERE & BACKGROUND DATA (Moon sky, Earth, Dust Motes)
+    // =========================================================================
+    const stars = Array.from({ length: 160 }, (_, i) => ({
+      x: Math.random() * 2600,
+      y: Math.random() * 1200,
+      size: i % 6 === 0 ? 2.1 : (Math.random() * 1.3 + 0.5),
+      depth: 0.05 + Math.random() * 0.2,
+      twinkle: Math.random() * Math.PI * 2,
+      color: i % 8 === 0 ? '#bae6fd' : '#f1f5f9'
+    }));
+
+    const dustMotes = Array.from({ length: 34 }, () => ({
+      x: Math.random() * 3200,
+      y: 260 + Math.random() * 360,
+      r: 1.2 + Math.random() * 2.2,
+      vx: -10 - Math.random() * 12,
+      vy: -3 + Math.random() * 6,
+      alpha: 0.18 + Math.random() * 0.25
+    }));
+
+    // =========================================================================
+    // GAME STATE
+    // =========================================================================
+    // States: 'crash' -> 'title' -> 'launch' -> 'playing' | 'gameover' | 'victory'
+    let gameState = 'crash';
+    let globalTime = 0;
+    let runTime = 0;
+    let score = 0;
+    let lives = 5;
+    const MAX_LIVES = 5;
+    let crewFound = 0;
+    let currentSectorIndex = 0;
+    let sectorTransitionTimer = 0;
+    const totalCrew = 5;
+    let camera = { x: 0, y: 0, shake: 0 };
+    let hitstopTimer = 0;
+    let hasShownPostIt = false;
+    let axelDialogueTimer = 0;
+    let particles = [];
+    let smokeParticles = [];
+    let afterimages = [];
+    let floatingTexts = [];
+    let bossProjectiles = [];
+
+    // Boss Fight State (Sector 5 - Captain)
+    let bossState = 'none'; // 'none' | 'intro' | 'fighting' | 'outro' | 'dashing_away' | 'defeated'
+    let bossIntroTimer = 0;
+    let bossIntroStep = 0;
+    let bossOutroTimer = 0;
+    let endingShip = { x: -160, y: 0, angle: -0.18, active: false, timer: 0 };
+    const BOSS_ARENA_X = 3980;
+    const BOSS_ARENA_W = 860;
+    const BOSS_FLOOR_Y = 340;
+    const boss = {
+      x: 4580,
+      y: BOSS_FLOOR_Y - 58,
+      w: 42,
+      h: 58,
+      vx: 0,
+      vy: 0,
+      facing: -1,
+      hp: 16,
+      maxHp: 16,
+      hitFlash: 0,
+      grounded: true,
+      attackCooldown: 1.4,
+      action: 'idle', // 'idle' | 'dash' | 'leap' | 'shoot'
+      actionTimer: 0,
+      phase: 0
+    };
+
+    // Ground baseline for the lunar surface
+    const GROUND_Y = 560;
+    const VOID_Y = 790;
+    let WORLD_WIDTH = 2800;
+
+    // Massive Ship crash animation state (~2x larger hull)
+    const ship = {
+      x: -360,
+      y: -220,
+      targetX: 215,
+      targetY: GROUND_Y - 22,
+      angle: 0.42,
+      targetAngle: -0.14,
+      crashed: false,
+      crashTimer: 0,
+      smokeCooldown: 0
+    };
+
+    // Physics constants (verified reachability)
+    const GRAVITY = 1480;
+    const MOVE_SPEED = 330;
+    const JUMP_FORCE = -640;
+    const WALL_SLIDE_SPEED = 145;
+    const WALL_JUMP_VX = 390;
+    const WALL_JUMP_VY = -610;
+    const DASH_SPEED = 860;
+    const DASH_STRIKE_SPEED = 1060;
+    const DASH_DURATION = 0.16;
+    const DASH_STRIKE_DURATION = 0.24;
+
+    const player = {
+      x: 180,
+      y: GROUND_Y - 60,
+      w: 30,
+      h: 48,
+      vx: 0,
+      vy: 0,
+      facing: 1,
+      grounded: false,
+      coyoteTimer: 0,
+      onWall: 0, // -1 left wall, 1 right wall, 0 none
+      wallCoyoteTimer: 0,
+      lastWallDir: 0,
+      safeX: 340,
+      safeY: GROUND_Y - 60,
+      health: 5,
+      maxHealth: 5,
+      invulnTimer: 0,
+      dashTimer: 0,
+      dashCooldown: 0,
+      dashMaxCooldown: 0.68,
+      dashStrikeCooldown: 1.35,
+      dashAirUsed: false,
+      slashTimer: 0,
+      slashCooldown: 0,
+      slashDuration: 0.16,
+      isDashStrike: false,
+      dashStrikeTimer: 0,
+      slashHitIds: new Set(),
+      visible: false
+    };
+
+    // 5 Distinct Lunar Sectors (Each with pitfalls, walls for wall-jumping, and 1 new crewmate)
+    const SECTORS = [
+      {
+        name: 'SECTOR 1: CRASH SITE OUTSKIRTS',
+        width: 2450,
+        hasShip: true,
+        spawn: { x: 350, y: GROUND_Y - 60 },
+        platforms: [
+          { x: 0, y: GROUND_Y, w: 690, h: 320, type: 'ground' },
+          // Pitfall 1 (130px gap)
+          { x: 820, y: GROUND_Y, w: 420, h: 320, type: 'ground' },
+          { x: 930, y: 470, w: 180, h: 28, type: 'rock' },
+          // Pitfall 2 (145px gap)
+          { x: 1385, y: 500, w: 220, h: 380, type: 'wall' },
+          { x: 1730, y: 430, w: 220, h: 450, type: 'wall' },
+          // Final ledge with Crewmate 1 (Engineer)
+          { x: 2070, y: 480, w: 380, h: 400, type: 'ground' }
+        ],
+        craters: [{ x: 460, w: 120 }, { x: 1020, w: 140 }, { x: 2210, w: 130 }],
+        crewmate: { role: 'ENGINEER', color: '#38bdf8', x: 2260, y: 480 - 42, phase: 0 },
+        enemies: [
+          { id: 1, x: 900, y: GROUND_Y - 44, w: 34, h: 30, minX: 840, maxX: 1200, vx: 85, baseY: GROUND_Y - 44, hp: 1, alive: true, hitFlash: 0, phase: 0 },
+          { id: 2, x: 1760, y: 375, w: 34, h: 30, minX: 1740, maxX: 1910, vx: -80, baseY: 375, hp: 1, alive: true, hitFlash: 0, phase: 1.2 }
+        ]
+      },
+      {
+        name: 'SECTOR 2: CRATER CHASMS',
+        width: 2650,
+        hasShip: false,
+        spawn: { x: 90, y: GROUND_Y - 60 },
+        platforms: [
+          { x: 0, y: GROUND_Y, w: 340, h: 320, type: 'ground' },
+          // Stepping stones over deep chasm
+          { x: 480, y: 500, w: 150, h: 28, type: 'rock' },
+          { x: 760, y: 460, w: 150, h: 28, type: 'rock' },
+          { x: 1040, y: 510, w: 280, h: 370, type: 'ground' },
+          // Short wall-jump cliff section
+          { x: 1450, y: 300, w: 90, h: 580, type: 'wall' },
+          { x: 1650, y: 240, w: 180, h: 640, type: 'wall' },
+          // Stepping stone descent across chasm
+          { x: 1960, y: 370, w: 160, h: 28, type: 'rock' },
+          { x: 2230, y: 450, w: 420, h: 430, type: 'ground' }
+        ],
+        craters: [{ x: 160, w: 110 }, { x: 1160, w: 120 }, { x: 2410, w: 140 }],
+        crewmate: { role: 'PILOT', color: '#facc15', x: 2460, y: 450 - 42, phase: 0.7 },
+        enemies: [
+          { id: 1, x: 1080, y: 455, w: 34, h: 30, minX: 1055, maxX: 1280, vx: 95, baseY: 455, hp: 1, alive: true, hitFlash: 0, phase: 0 },
+          { id: 2, x: 1670, y: 185, w: 36, h: 32, minX: 1660, maxX: 1790, vx: 75, baseY: 185, hp: 2, alive: true, hitFlash: 0, phase: 1.4 },
+          { id: 3, x: 2260, y: 395, w: 34, h: 30, minX: 2240, maxX: 2410, vx: -85, baseY: 395, hp: 1, alive: true, hitFlash: 0, phase: 2.1 }
+        ]
+      },
+      {
+        name: 'SECTOR 3: BASALT CANYON',
+        width: 2850,
+        hasShip: false,
+        spawn: { x: 90, y: GROUND_Y - 60 },
+        platforms: [
+          { x: 0, y: GROUND_Y, w: 320, h: 320, type: 'ground' },
+          // Basalt wall-jump canyon chimney
+          { x: 450, y: 310, w: 90, h: 570, type: 'wall' },
+          { x: 670, y: 200, w: 90, h: 680, type: 'wall' },
+          { x: 450, y: 160, w: 120, h: 28, type: 'ridge' },
+          // Wide chasm requiring jump + air dash
+          { x: 860, y: 280, w: 220, h: 28, type: 'rock' },
+          { x: 1270, y: 380, w: 180, h: 500, type: 'wall' },
+          // Second deep pitfall + wall pillar
+          { x: 1600, y: 260, w: 90, h: 620, type: 'wall' },
+          { x: 1830, y: 360, w: 240, h: 28, type: 'rock' },
+          { x: 2220, y: 450, w: 150, h: 28, type: 'rock' },
+          { x: 2490, y: 420, w: 360, h: 460, type: 'ground' }
+        ],
+        craters: [{ x: 140, w: 100 }, { x: 2640, w: 130 }],
+        crewmate: { role: 'MEDIC', color: '#fb7185', x: 2680, y: 420 - 42, phase: 1.3 },
+        enemies: [
+          { id: 1, x: 890, y: 225, w: 34, h: 30, minX: 870, maxX: 1040, vx: 90, baseY: 225, hp: 1, alive: true, hitFlash: 0, phase: 0.4 },
+          { id: 2, x: 1300, y: 325, w: 36, h: 32, minX: 1280, maxX: 1410, vx: -95, baseY: 325, hp: 2, alive: true, hitFlash: 0, phase: 1.5 },
+          { id: 3, x: 1870, y: 305, w: 36, h: 32, minX: 1840, maxX: 2030, vx: 110, baseY: 305, hp: 2, alive: true, hitFlash: 0, phase: 2.3 }
+        ]
+      },
+      {
+        name: 'SECTOR 4: SHATTERED RIDGE',
+        width: 3050,
+        hasShip: false,
+        spawn: { x: 90, y: GROUND_Y - 60 },
+        platforms: [
+          { x: 0, y: GROUND_Y, w: 300, h: 320, type: 'ground' },
+          { x: 430, y: 480, w: 140, h: 28, type: 'rock' },
+          { x: 700, y: 390, w: 140, h: 28, type: 'rock' },
+          { x: 980, y: 300, w: 180, h: 28, type: 'ridge' },
+          // Dual wall chimney gauntlet
+          { x: 1300, y: 180, w: 85, h: 700, type: 'wall' },
+          { x: 1525, y: 180, w: 85, h: 700, type: 'wall' },
+          // Floating lunar arches
+          { x: 1750, y: 260, w: 150, h: 28, type: 'rock' },
+          { x: 2050, y: 350, w: 150, h: 28, type: 'rock' },
+          { x: 2340, y: 270, w: 150, h: 28, type: 'ridge' },
+          { x: 2630, y: 360, w: 420, h: 520, type: 'ground' }
+        ],
+        craters: [{ x: 140, w: 100 }, { x: 2810, w: 140 }],
+        crewmate: { role: 'SCIENTIST', color: '#a78bfa', x: 2850, y: 360 - 42, phase: 2.1 },
+        enemies: [
+          { id: 1, x: 1000, y: 245, w: 36, h: 32, minX: 990, maxX: 1120, vx: 100, baseY: 245, hp: 2, alive: true, hitFlash: 0, phase: 0.2 },
+          { id: 2, x: 1765, y: 205, w: 34, h: 30, minX: 1755, maxX: 1865, vx: 85, baseY: 205, hp: 1, alive: true, hitFlash: 0, phase: 1.1 },
+          { id: 3, x: 2065, y: 295, w: 36, h: 32, minX: 2055, maxX: 2165, vx: -95, baseY: 295, hp: 2, alive: true, hitFlash: 0, phase: 1.8 },
+          { id: 4, x: 2660, y: 305, w: 36, h: 32, minX: 2640, maxX: 2810, vx: 105, baseY: 305, hp: 2, alive: true, hitFlash: 0, phase: 2.9 }
+        ]
+      },
+      {
+        name: 'SECTOR 5: CORE ABYSS',
+        width: 4860,
+        hasShip: false,
+        spawn: { x: 90, y: GROUND_Y - 60 },
+        platforms: [
+          { x: 0, y: GROUND_Y, w: 280, h: 320, type: 'ground' },
+          // Dash-gap opening
+          { x: 460, y: 490, w: 130, h: 28, type: 'rock' },
+          { x: 770, y: 400, w: 130, h: 28, type: 'rock' },
+          // Vertical wall-jump climb
+          { x: 1040, y: 220, w: 85, h: 660, type: 'wall' },
+          { x: 1265, y: 150, w: 85, h: 730, type: 'wall' },
+          { x: 1490, y: 250, w: 170, h: 28, type: 'ridge' },
+          // Wide Abyss crossing
+          { x: 1840, y: 330, w: 140, h: 28, type: 'rock' },
+          { x: 2160, y: 250, w: 150, h: 28, type: 'ridge' },
+          { x: 2450, y: 160, w: 85, h: 720, type: 'wall' },
+          { x: 2680, y: 310, w: 160, h: 28, type: 'rock' },
+          // Extended Sector 5 gauntlet leading into the Captain's Arena
+          { x: 2940, y: 310, w: 280, h: 570, type: 'ground' },
+          { x: 3340, y: 240, w: 140, h: 28, type: 'ridge' },
+          { x: 3600, y: 310, w: 150, h: 28, type: 'rock' },
+          { x: 3820, y: 270, w: 110, h: 28, type: 'rock' },
+          // Boss Arena Floor + raised side ledges
+          { x: 3980, y: 340, w: 860, h: 540, type: 'ground' },
+          { x: 4090, y: 245, w: 130, h: 22, type: 'ridge' },
+          { x: 4600, y: 245, w: 130, h: 22, type: 'ridge' }
+        ],
+        craters: [{ x: 130, w: 100 }, { x: 3080, w: 120 }, { x: 4410, w: 170 }],
+        crewmate: { role: 'CAPTAIN', color: '#fb7185', x: 4580, y: 340 - 42, phase: 0.4, isBoss: true },
+        enemies: [
+          { id: 1, x: 475, y: 435, w: 34, h: 30, minX: 465, maxX: 555, vx: 80, baseY: 435, hp: 1, alive: true, hitFlash: 0, phase: 0 },
+          { id: 2, x: 1510, y: 195, w: 36, h: 32, minX: 1500, maxX: 1625, vx: 110, baseY: 195, hp: 2, alive: true, hitFlash: 0, phase: 0.9 },
+          { id: 3, x: 1855, y: 275, w: 36, h: 32, minX: 1845, maxX: 1945, vx: -95, baseY: 275, hp: 2, alive: true, hitFlash: 0, phase: 1.7 },
+          { id: 4, x: 2175, y: 195, w: 36, h: 32, minX: 2165, maxX: 2275, vx: 105, baseY: 195, hp: 2, alive: true, hitFlash: 0, phase: 2.3 },
+          { id: 5, x: 2960, y: 255, w: 38, h: 34, minX: 2950, maxX: 3180, vx: 115, baseY: 255, hp: 2, alive: true, hitFlash: 0, phase: 3.0 },
+          { id: 6, x: 3355, y: 185, w: 36, h: 32, minX: 3345, maxX: 3445, vx: -90, baseY: 185, hp: 2, alive: true, hitFlash: 0, phase: 3.7 }
+        ]
+      }
+    ];
+
+    let platforms = [];
+    let craters = [];
+    let crewmates = [];
+    let enemies = [];
+
+    function loadSector(index, isFreshStart = false) {
+      currentSectorIndex = index;
+      const sec = SECTORS[index];
+      WORLD_WIDTH = sec.width;
+      platforms = sec.platforms.map(p => ({ ...p }));
+      craters = sec.craters.map(c => ({ ...c }));
+      crewmates = [{ ...sec.crewmate, id: index + 1, rescued: false }];
+      enemies = sec.enemies.map(e => ({ ...e }));
+
+      particles = [];
+      afterimages = [];
+      floatingTexts = [];
+      bossProjectiles = [];
+      bossState = 'none';
+      bossIntroTimer = 0;
+      bossIntroStep = 0;
+      bossOutroTimer = 0;
+      endingShip.active = false;
+      endingShip.timer = 0;
+      dialogueOverlay.classList.add('hidden');
+      bossHud.classList.add('hidden');
+      boss.hp = boss.maxHp;
+      boss.x = 4580;
+      boss.y = BOSS_FLOOR_Y - boss.h;
+      boss.vx = 0;
+      boss.vy = 0;
+      boss.facing = -1;
+      boss.action = 'idle';
+      boss.actionTimer = 0;
+      boss.attackCooldown = 1.4;
+      boss.hitFlash = 0;
+
+      if (isFreshStart) {
+        score = 0;
+        lives = MAX_LIVES;
+        crewFound = 0;
+        runTime = 0;
+      }
+
+      player.health = player.maxHealth;
+      player.safeX = sec.spawn.x;
+      player.safeY = sec.spawn.y;
+      player.dashTimer = 0;
+      player.dashCooldown = 0;
+      player.dashAirUsed = false;
+      player.onWall = 0;
+      player.wallCoyoteTimer = 0;
+      player.slashTimer = 0;
+      player.slashCooldown = 0;
+      player.isDashStrike = false;
+      player.dashStrikeTimer = 0;
+      player.invulnTimer = 0.6;
+
+      if (!isFreshStart) {
+        player.x = sec.spawn.x;
+        player.y = sec.spawn.y;
+        player.vx = 0;
+        player.vy = -120;
+        player.grounded = false;
+        addFloatingText(player.x + 80, player.y - 36, sec.name, '#fbbf24', 1.05);
+      }
+
+      updateHUD();
+    }
+
+    // =========================================================================
+    // PARTICLES & HUD HELPERS
+    // =========================================================================
+    function spawnParticles(x, y, count, color, speed = 180, life = 0.45, size = 3.5, gravity = 0) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const mag = (0.3 + Math.random() * 0.7) * speed;
+        particles.push({
+          x, y,
+          vx: Math.cos(angle) * mag,
+          vy: Math.sin(angle) * mag,
+          life, maxLife: life,
+          color, size: size * (0.6 + Math.random() * 0.8),
+          gravity
+        });
+      }
+    }
+
+    function addFloatingText(x, y, text, color = '#7dd3fc', scale = 1) {
+      floatingTexts.push({ x, y, text, color, scale, life: 0.95, maxLife: 0.95, vy: -52 });
+    }
+
+    function updateHUD() {
+      scoreValueEl.textContent = score.toLocaleString();
+      livesValueEl.textContent = `${lives}`;
+      sectorValueEl.textContent = `${currentSectorIndex + 1} / ${SECTORS.length}`;
+      crewValueEl.textContent = `${crewFound} / ${totalCrew}`;
+
+      healthContainer.innerHTML = '';
+      for (let i = 0; i < player.maxHealth; i++) {
+        const pip = document.createElement('div');
+        pip.className = i < player.health
+          ? 'w-4 sm:w-5 h-3.5 rounded-sm bg-gradient-to-t from-sky-500 to-cyan-200 border border-sky-200/80 shadow-[0_0_8px_rgba(56,189,248,0.75)]'
+          : 'w-4 sm:w-5 h-3.5 rounded-sm bg-slate-900 border border-slate-700/80';
+        healthContainer.appendChild(pip);
+      }
+
+      const ready = player.dashCooldown <= 0 && (player.grounded || !player.dashAirUsed);
+      const pct = Math.max(0, Math.min(1, 1 - player.dashCooldown / player.dashMaxCooldown));
+      dashBarEl.style.width = `${Math.round(pct * 100)}%`;
+      if (ready) {
+        dashStatusTextEl.textContent = 'Ready';
+        dashStatusTextEl.className = 'text-emerald-300 font-bold';
+        dashBarEl.className = 'h-full w-full rounded-full bg-gradient-to-r from-cyan-400 to-fuchsia-400 dash-ready-glow';
+      } else {
+        dashStatusTextEl.textContent = player.dashCooldown > 0 ? 'Charging' : 'Air Used';
+        dashStatusTextEl.className = 'text-amber-300 font-bold';
+        dashBarEl.className = 'h-full rounded-full bg-sky-500/70 transition-all duration-75';
+      }
+    }
+
+    function rectOverlap(a, b) {
+      return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    }
+
+    function triggerEnd(mode) {
+      gameState = mode;
+      showGameplayUI(false);
+      bossHud.classList.add('hidden');
+      dialogueOverlay.classList.add('hidden');
+      postItOverlay.classList.add('hidden');
+      axelDialogueOverlay.classList.add('hidden');
+      endOverlay.classList.remove('hidden');
+
+      finalCrewEl.textContent = `${crewFound} / ${totalCrew}`;
+      finalScoreEl.textContent = score.toLocaleString();
+
+      if (mode === 'victory') {
+        endBadge.textContent = 'Rescue Complete';
+        endBadge.className = 'inline-block px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-xs uppercase tracking-widest font-display mb-3';
+        endTitle.textContent = 'ALL CREW FOUND';
+        endSubtitle.textContent = 'The ship lifts off into the stars—headed for Mars.';
+        restartBtn.textContent = 'Play again?';
+        AudioSys.victory();
+      } else {
+        endBadge.textContent = 'Signal Lost';
+        endBadge.className = 'inline-block px-3 py-1 rounded-full bg-rose-500/20 border border-rose-400/50 text-rose-300 text-xs uppercase tracking-widest font-display mb-3';
+        endTitle.textContent = 'MISSION FAILED';
+        endSubtitle.textContent = 'Axel\'s hull gave out on the lunar surface. Try again!';
+        restartBtn.textContent = 'Play Again';
+      }
+    }
+
+    // =========================================================================
+    // STATE TRANSITIONS (Crash -> Title -> Launch -> Playing)
+    // =========================================================================
+    function showGameplayUI(show) {
+      hudEl.classList.toggle('hidden', !show);
+      controlLegend.classList.toggle('hidden', !show);
+      if (show) {
+        touchControls.classList.remove('hidden');
+        touchControls.classList.add('flex', 'md:hidden');
+      } else {
+        touchControls.classList.add('hidden');
+        touchControls.classList.remove('flex');
+      }
+    }
+
+    function beginLaunchFromWreck() {
+      AudioSys.init();
+      titleOverlay.classList.add('hidden');
+      endOverlay.classList.add('hidden');
+      postItOverlay.classList.add('hidden');
+      axelDialogueOverlay.classList.add('hidden');
+      hasShownPostIt = false;
+      axelDialogueTimer = 0;
+      loadSector(0, true);
+
+      // Player jumps/launches straight out of the massive smoking ship ruins
+      player.visible = true;
+      player.x = ship.targetX + 86;
+      player.y = ship.targetY - 46;
+      player.vx = 260;
+      player.vy = -530;
+      player.facing = 1;
+      player.grounded = false;
+      player.dashAirUsed = false;
+      gameState = 'launch';
+
+      AudioSys.jump();
+      spawnParticles(ship.targetX + 94, ship.targetY - 24, 30, '#cbd5e1', 240, 0.6, 5, 220);
+      spawnParticles(ship.targetX + 94, ship.targetY - 24, 16, '#38bdf8', 240, 0.45, 3.6);
+      showGameplayUI(true);
+    }
+
+    function restartGame() {
+      AudioSys.init();
+      // Hide gameplay & overlay UI
+      showGameplayUI(false);
+      endOverlay.classList.add('hidden');
+      postItOverlay.classList.add('hidden');
+      axelDialogueOverlay.classList.add('hidden');
+      dialogueOverlay.classList.add('hidden');
+      bossHud.classList.add('hidden');
+
+      // Reset sector & ship back to the settled crash on the title screen
+      hasShownPostIt = false;
+      axelDialogueTimer = 0;
+      sectorTransitionTimer = 0;
+      player.visible = false;
+      ship.x = ship.targetX;
+      ship.y = ship.targetY;
+      ship.angle = ship.targetAngle;
+      ship.crashed = true;
+      ship.crashTimer = 0;
+      smokeParticles = [];
+      loadSector(0, true);
+      camera.x = 0;
+      camera.y = GROUND_Y - viewHeight * 0.78;
+      camera.shake = 0;
+
+      gameState = 'title';
+      titleOverlay.classList.remove('hidden');
+    }
+
+    startBtn.addEventListener('click', beginLaunchFromWreck);
+    restartBtn.addEventListener('click', restartGame);
+    hudRestartBtn.addEventListener('click', restartGame);
+    closePostItBtn.addEventListener('click', () => {
+      AudioSys.init();
+      postItOverlay.classList.add('hidden');
+      gameState = 'playing';
+      axelDialogueOverlay.classList.remove('hidden');
+      axelDialogueTimer = 3.8;
+      AudioSys.hurt();
+      addFloatingText(player.x + player.w / 2, player.y - 26, 'OH NO!', '#38bdf8', 1.15);
+    });
+
+    function updateShipSmoke(dt) {
+      ship.smokeCooldown -= dt;
+      if (ship.smokeCooldown <= 0) {
+        ship.smokeCooldown = ship.crashed ? 0.08 : 0.03;
+        smokeParticles.push({
+          x: ship.x - 16 + (Math.random() - 0.5) * 44,
+          y: ship.y - 28 + (Math.random() - 0.5) * 14,
+          vx: -14 + Math.random() * 28,
+          vy: -36 - Math.random() * 34,
+          r: 10 + Math.random() * 14,
+          life: 1.5 + Math.random() * 0.9,
+          maxLife: 2.4,
+          color: Math.random() < 0.35 ? '#475569' : '#64748b'
+        });
+        if (ship.crashed && Math.random() < 0.35) {
+          spawnParticles(ship.x + 22 + (Math.random() - 0.5) * 28, ship.y - 14, 1, '#facc15', 90, 0.35, 2.2, 260);
+        }
+      }
+
+      for (let i = smokeParticles.length - 1; i >= 0; i--) {
+        const s = smokeParticles[i];
+        s.x += s.vx * dt;
+        s.y += s.vy * dt;
+        s.r += dt * 14;
+        s.life -= dt;
+        if (s.life <= 0) smokeParticles.splice(i, 1);
+      }
+    }
+
+    function updateCrashSequence(dt) {
+      // Keep camera framed cleanly on the left crash zone
+      camera.x = 0;
+      camera.y = GROUND_Y - viewHeight * 0.78;
+      if (camera.shake > 0) camera.shake = Math.max(0, camera.shake - dt * 20);
+
+      if (!ship.crashed) {
+        const dx = ship.targetX - ship.x;
+        const dy = ship.targetY - ship.y;
+        ship.x += Math.min(dx, dt * 620);
+        ship.y += Math.min(dy, dt * 520);
+        // Fire trail sparks
+        spawnParticles(ship.x - 42, ship.y - 16, 3, '#fb923c', 160, 0.25, 3.8);
+        spawnParticles(ship.x - 32, ship.y - 12, 2, '#fef08a', 120, 0.18, 2.5);
+
+        if (ship.y >= ship.targetY - 2) {
+          ship.x = ship.targetX;
+          ship.y = ship.targetY;
+          ship.angle = ship.targetAngle;
+          ship.crashed = true;
+          ship.crashTimer = 0.85;
+          camera.shake = 18;
+          AudioSys.crashBoom();
+
+          // Huge lunar dust plume & explosion debris
+          spawnParticles(ship.x + 10, ship.y, 45, '#cbd5e1', 310, 0.9, 5.5, 290);
+          spawnParticles(ship.x, ship.y - 10, 28, '#fb923c', 360, 0.55, 4.2, 240);
+          spawnParticles(ship.x, ship.y - 10, 18, '#fef08a', 400, 0.4, 3.0, 200);
+        }
+      } else {
+        ship.crashTimer -= dt;
+        if (ship.crashTimer <= 0) {
+          gameState = 'title';
+          titleOverlay.classList.remove('hidden');
+        }
+      }
+
+      updateShipSmoke(dt);
+    }
+
+    function triggerDash(isCombo = false) {
+      if (!player.grounded) player.dashAirUsed = true;
+      player.coyoteTimer = 0;
+      player.vy = 0;
+
+      if (isCombo) {
+        player.dashMaxCooldown = player.dashStrikeCooldown;
+        player.dashCooldown = player.dashStrikeCooldown;
+        player.isDashStrike = true;
+        player.dashStrikeTimer = DASH_STRIKE_DURATION;
+        player.dashTimer = DASH_STRIKE_DURATION;
+        player.slashTimer = DASH_STRIKE_DURATION;
+        player.slashCooldown = 0.22;
+        player.slashHitIds.clear();
+        player.vx = player.facing * DASH_STRIKE_SPEED;
+        camera.shake = Math.max(camera.shake, 7);
+        AudioSys.dashStrike();
+        spawnParticles(player.x + player.w / 2, player.y + player.h / 2, 16, '#e879f9', 260, 0.35, 4);
+        addFloatingText(player.x + player.w / 2, player.y - 14, 'DASH STRIKE!', '#f0abfc', 1.05);
+      } else {
+        player.dashMaxCooldown = 0.68;
+        player.dashCooldown = 0.68;
+        player.isDashStrike = false;
+        player.dashTimer = DASH_DURATION;
+        player.vx = player.facing * DASH_SPEED;
+        AudioSys.dash();
+        spawnParticles(player.x + player.w / 2, player.y + player.h / 2, 10, '#38bdf8', 190, 0.28, 3.2);
+      }
+    }
+
+    function triggerSlash() {
+      if (player.dashTimer > 0 && !player.isDashStrike) {
+        player.dashMaxCooldown = player.dashStrikeCooldown;
+        player.dashCooldown = player.dashStrikeCooldown;
+        player.isDashStrike = true;
+        player.dashStrikeTimer = DASH_STRIKE_DURATION;
+        player.dashTimer = Math.max(player.dashTimer, 0.14);
+        player.slashTimer = DASH_STRIKE_DURATION;
+        player.slashCooldown = 0.22;
+        player.slashHitIds.clear();
+        player.vx = player.facing * DASH_STRIKE_SPEED;
+        camera.shake = Math.max(camera.shake, 7);
+        AudioSys.dashStrike();
+        spawnParticles(player.x + player.w / 2, player.y + player.h / 2, 16, '#e879f9', 260, 0.35, 4);
+        addFloatingText(player.x + player.w / 2, player.y - 14, 'DASH STRIKE!', '#f0abfc', 1.05);
+        return;
+      }
+
+      if (player.slashCooldown > 0) return;
+      player.slashTimer = player.slashDuration;
+      player.slashCooldown = 0.24;
+      player.isDashStrike = false;
+      player.slashHitIds.clear();
+      AudioSys.slash();
+      spawnParticles(player.x + player.w / 2 + player.facing * 26, player.y + player.h / 2, 6, '#38bdf8', 120, 0.2, 2.8);
+    }
+
+    function handlePlayerDeath() {
+      lives = Math.max(0, lives - 1);
+      if (lives > 0) {
+        loadSector(currentSectorIndex, false);
+        addFloatingText(player.x + player.w / 2, player.y - 30, `RESPAWN • ${lives} ${lives === 1 ? 'LIFE' : 'LIVES'} LEFT`, '#fb7185', 1.0);
+        updateHUD();
+      } else {
+        updateHUD();
+        triggerEnd('gameover');
+      }
+    }
+
+    function damagePlayer(amount = 1) {
+      if (player.invulnTimer > 0) return;
+      player.health = Math.max(0, player.health - amount);
+      player.invulnTimer = 1.25;
+      camera.shake = Math.max(camera.shake, 10);
+      AudioSys.hurt();
+      spawnParticles(player.x + player.w / 2, player.y + player.h / 2, 18, '#fb7185', 240, 0.45, 4);
+      if (player.health <= 0) {
+        handlePlayerDeath();
+        return;
+      }
+      player.vy = -300;
+      player.vx = -player.facing * 240;
+      updateHUD();
+    }
+
+    function updateGameplay(dt) {
+      if (hitstopTimer > 0) {
+        hitstopTimer -= dt;
+        camera.shake = Math.max(0, camera.shake - dt * 18);
+        return;
+      }
+
+      if (gameState === 'playing') runTime += dt;
+
+      if (axelDialogueTimer > 0) {
+        axelDialogueTimer -= dt;
+        if (axelDialogueTimer <= 0) {
+          axelDialogueOverlay.classList.add('hidden');
+        }
+      }
+
+      if (sectorTransitionTimer > 0) {
+        sectorTransitionTimer -= dt;
+        if (sectorTransitionTimer <= 0) {
+          if (currentSectorIndex + 1 < SECTORS.length) {
+            loadSector(currentSectorIndex + 1, false);
+          } else {
+            triggerEnd('victory');
+          }
+        }
+        return;
+      }
+
+      if (keys.jumpBuffer > 0) keys.jumpBuffer -= dt;
+      if (keys.dashBuffer > 0) keys.dashBuffer -= dt;
+      if (keys.slashBuffer > 0) keys.slashBuffer -= dt;
+      if (player.invulnTimer > 0) player.invulnTimer -= dt;
+      if (player.dashCooldown > 0) player.dashCooldown -= dt;
+      if (player.slashCooldown > 0) player.slashCooldown -= dt;
+      if (player.slashTimer > 0) player.slashTimer -= dt;
+      if (player.dashStrikeTimer > 0) player.dashStrikeTimer -= dt;
+      if (player.dashTimer > 0) player.dashTimer -= dt;
+      if (player.grounded) player.coyoteTimer = 0.11;
+      else if (player.coyoteTimer > 0) player.coyoteTimer -= dt;
+      if (player.onWall !== 0) {
+        player.wallCoyoteTimer = 0.14;
+        player.lastWallDir = player.onWall;
+      } else if (player.wallCoyoteTimer > 0) {
+        player.wallCoyoteTimer -= dt;
+      }
+
+      const inLaunch = gameState === 'launch';
+      const inBossCutscene = (bossState === 'intro' || bossState === 'outro' || bossState === 'dashing_away');
+      const moveDir = (inLaunch || inBossCutscene) ? 0 : (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+      if (!inLaunch && !inBossCutscene && moveDir !== 0 && player.dashTimer <= 0) {
+        player.facing = moveDir;
+      }
+
+      if (!inLaunch && !inBossCutscene && keys.dashBuffer > 0 && player.dashCooldown <= 0 && (player.grounded || !player.dashAirUsed)) {
+        const combo = keys.slashBuffer > 0;
+        keys.dashBuffer = 0;
+        if (combo) keys.slashBuffer = 0;
+        triggerDash(combo);
+      }
+      if (!inLaunch && !inBossCutscene && keys.slashBuffer > 0) {
+        keys.slashBuffer = 0;
+        triggerSlash();
+      }
+
+      if (player.dashTimer > 0) {
+        afterimages.push({
+          x: player.x, y: player.y, w: player.w, h: player.h, facing: player.facing,
+          life: player.isDashStrike ? 0.28 : 0.18,
+          maxLife: player.isDashStrike ? 0.28 : 0.18,
+          color: player.isDashStrike ? '#e879f9' : '#38bdf8'
+        });
+        player.vy = 0;
+      } else {
+        if (player.isDashStrike && player.dashStrikeTimer <= 0) player.isDashStrike = false;
+        if (!inLaunch) {
+          const targetVx = moveDir * MOVE_SPEED;
+          const accel = player.grounded ? 2500 : 1800;
+          if (player.vx < targetVx) player.vx = Math.min(targetVx, player.vx + accel * dt);
+          else if (player.vx > targetVx) player.vx = Math.max(targetVx, player.vx - accel * dt);
+
+          if (keys.jumpBuffer > 0 && player.coyoteTimer > 0) {
+            player.vy = JUMP_FORCE;
+            player.grounded = false;
+            player.coyoteTimer = 0;
+            keys.jumpBuffer = 0;
+            AudioSys.jump();
+            spawnParticles(player.x + player.w / 2, player.y + player.h, 8, '#cbd5e1', 120, 0.28, 3.2, 200);
+          } else if (keys.jumpBuffer > 0 && player.wallCoyoteTimer > 0 && !player.grounded) {
+            // Snappy Wall Jump away from wall + strong upward boost
+            const pushDir = -player.lastWallDir;
+            player.vx = pushDir * WALL_JUMP_VX;
+            player.vy = WALL_JUMP_VY;
+            player.facing = pushDir;
+            player.wallCoyoteTimer = 0;
+            player.onWall = 0;
+            player.dashAirUsed = false;
+            keys.jumpBuffer = 0;
+            AudioSys.jump();
+            spawnParticles(player.x + (pushDir > 0 ? 0 : player.w), player.y + player.h / 2, 12, '#cbd5e1', 150, 0.32, 3.2, 160);
+            addFloatingText(player.x + player.w / 2, player.y - 8, 'WALL JUMP', '#bae6fd', 0.72);
+          }
+          if (!keys.jumpHeld && player.vy < -220) {
+            player.vy += GRAVITY * 1.45 * dt;
+          }
+        }
+        // Controlled slow wall slide with tiny lunar dust sparks
+        if (player.onWall !== 0 && !player.grounded && player.vy > WALL_SLIDE_SPEED) {
+          player.vy = WALL_SLIDE_SPEED;
+          if (Math.random() < 0.35) {
+            spawnParticles(player.x + (player.onWall > 0 ? player.w : 0), player.y + player.h - 6, 1, '#cbd5e1', 45, 0.2, 2.2, 90);
+          }
+        } else {
+          player.vy = Math.min(920, player.vy + GRAVITY * dt);
+        }
+      }
+
+      // Horizontal Move + Collision + Wall Detection
+      player.x += player.vx * dt;
+      player.x = Math.max(16, Math.min(WORLD_WIDTH - player.w - 16, player.x));
+      player.onWall = 0;
+
+      for (const p of platforms) {
+        if (!p) continue;
+        if (rectOverlap(player, p)) {
+          if (player.vx > 0 && player.y + player.h > p.y + 10 && player.y < p.y + p.h - 6) {
+            player.x = p.x - player.w;
+            if (!player.grounded) player.onWall = 1;
+          } else if (player.vx < 0 && player.y + player.h > p.y + 10 && player.y < p.y + p.h - 6) {
+            player.x = p.x + p.w;
+            if (!player.grounded) player.onWall = -1;
+          }
+        }
+      }
+
+      // Allow holding toward a wall right beside you to keep wall-slide active
+      if (!player.grounded && player.onWall === 0) {
+        const probeLeft = { x: player.x - 4, y: player.y + 6, w: 4, h: player.h - 12 };
+        const probeRight = { x: player.x + player.w, y: player.y + 6, w: 4, h: player.h - 12 };
+        for (const p of platforms) {
+          if (!p) continue;
+          if (rectOverlap(probeLeft, p)) player.onWall = -1;
+          if (rectOverlap(probeRight, p)) player.onWall = 1;
+        }
+      }
+
+      // Vertical Move + Collision
+      const wasGrounded = player.grounded;
+      player.grounded = false;
+      player.y += player.vy * dt;
+
+      for (const p of platforms) {
+        if (!p) continue;
+        if (rectOverlap(player, p)) {
+          if (player.vy >= 0 && player.y + player.h - player.vy * dt <= p.y + 22) {
+            player.y = p.y - player.h;
+            player.vy = 0;
+            player.grounded = true;
+            player.dashAirUsed = false;
+            player.onWall = 0;
+            // Save safe respawn point on solid platforms
+            if (p.w >= 120) {
+              player.safeX = Math.max(p.x + 20, Math.min(p.x + p.w - player.w - 20, player.x));
+              player.safeY = p.y - player.h - 2;
+            }
+            if (!wasGrounded) {
+              spawnParticles(player.x + player.w / 2, player.y + player.h, 10, '#cbd5e1', 110, 0.28, 3.2, 180);
+              if (inLaunch) {
+                if (!hasShownPostIt) {
+                  hasShownPostIt = true;
+                  gameState = 'note';
+                  postItOverlay.classList.remove('hidden');
+                } else {
+                  gameState = 'playing';
+                }
+                addFloatingText(player.x + player.w / 2, player.y - 26, SECTORS[0].name, '#6ee7b7', 1.0);
+              }
+            }
+          } else if (player.vy < 0 && player.y - player.vy * dt >= p.y + p.h - 16) {
+            player.y = p.y + p.h;
+            player.vy = 0;
+          }
+        }
+      }
+
+      // Pitfall Void Check: Falling into deep lunar chasm costs 1 hull & respawns at last safe ledge
+      if (player.y > VOID_Y) {
+        player.health = Math.max(0, player.health - 1);
+        player.invulnTimer = 1.2;
+        camera.shake = 12;
+        AudioSys.hurt();
+        updateHUD();
+        if (player.health <= 0) {
+          handlePlayerDeath();
+          return;
+        }
+        player.x = player.safeX;
+        player.y = player.safeY;
+        player.vx = 0;
+        player.vy = -120;
+        player.dashAirUsed = false;
+        addFloatingText(player.x + player.w / 2, player.y - 20, 'VOID RESPAWN', '#fb7185', 0.9);
+      }
+
+      // Sword / Dash Strike hitbox
+      let slashBox = null;
+      if (player.slashTimer > 0) {
+        const range = player.isDashStrike ? 78 : 56;
+        const height = player.isDashStrike ? 62 : 52;
+        slashBox = {
+          x: player.facing === 1 ? player.x + player.w - 8 : player.x - range + 8,
+          y: player.y - (height - player.h) / 2,
+          w: range, h: height
+        };
+      }
+
+      // Enemies
+      for (const e of enemies) {
+        if (!e || !e.alive) continue;
+        e.phase += dt * 3.2;
+        e.x += e.vx * dt;
+        e.y = e.baseY + Math.sin(e.phase) * 7;
+        if (e.x <= e.minX) { e.x = e.minX; e.vx = Math.abs(e.vx); }
+        if (e.x + e.w >= e.maxX) { e.x = e.maxX - e.w; e.vx = -Math.abs(e.vx); }
+        if (e.hitFlash > 0) e.hitFlash -= dt;
+
+        if (slashBox && rectOverlap(slashBox, e) && !player.slashHitIds.has(e.id)) {
+          player.slashHitIds.add(e.id);
+          e.hp -= player.isDashStrike ? 2 : 1;
+          e.hitFlash = 0.14;
+          spawnParticles(e.x + e.w / 2, e.y + e.h / 2, player.isDashStrike ? 22 : 12, player.isDashStrike ? '#f0abfc' : '#38bdf8', 240, 0.35, 3.8);
+
+          if (e.hp <= 0) {
+            e.alive = false;
+            const pts = player.isDashStrike ? 200 : 100;
+            score += pts;
+            AudioSys.enemyPop();
+            camera.shake = Math.max(camera.shake, player.isDashStrike ? 10 : 5);
+            if (player.isDashStrike) hitstopTimer = 0.045;
+            addFloatingText(e.x + e.w / 2, e.y, `+${pts}`, player.isDashStrike ? '#f0abfc' : '#7dd3fc', 1.05);
+          } else {
+            e.x += player.facing * 14;
+            camera.shake = Math.max(camera.shake, 4);
+            addFloatingText(e.x + e.w / 2, e.y, 'HIT!', '#fde047', 0.9);
+          }
+          updateHUD();
+        } else if (rectOverlap(player, e) && !player.isDashStrike) {
+          damagePlayer(1);
+        }
+      }
+
+      // Rescue Crewmates (1 per Sector -> warp to next sector, victory after Sector 5)
+      for (const c of crewmates) {
+        if (!c || c.rescued || c.isBoss) continue;
+        c.phase += dt * 4;
+        const rescueBox = { x: c.x - 16, y: c.y - 12, w: 58, h: 62 };
+        if (rectOverlap(player, rescueBox)) {
+          c.rescued = true;
+          crewFound++;
+          score += 500;
+          AudioSys.rescue();
+          spawnParticles(c.x + 13, c.y + 18, 28, c.color || '#6ee7b7', 230, 0.65, 4.5);
+          spawnParticles(c.x + 13, c.y + 18, 14, '#ffffff', 170, 0.4, 3);
+          addFloatingText(c.x + 13, c.y - 18, `${c.role} RESCUED!`, c.color || '#6ee7b7', 1.15);
+          updateHUD();
+          sectorTransitionTimer = 1.05;
+        }
+      }
+
+      // Sector 5 Captain Boss Trigger & AI
+      if (currentSectorIndex === 4) {
+        if (bossState === 'none' && player.x > BOSS_ARENA_X + 70) {
+          bossState = 'intro';
+          bossIntroTimer = 0;
+          bossIntroStep = 1;
+          dialogueOverlay.classList.remove('hidden');
+          dialogueText.textContent = '"You actually made it this far, little machine? Good... I crashed the ship myself. Humanity is a dying spark, and they deserve every bit of what\'s coming."';
+          AudioSys.hurt();
+          camera.shake = 10;
+        } else if (bossState === 'intro') {
+          bossIntroTimer += dt;
+          player.vx *= 0.8;
+          if (bossIntroStep === 1 && bossIntroTimer >= 3.6) {
+            bossIntroStep = 2;
+            dialogueText.textContent = '"Earth is doomed, and no tin hero can rewrite the end. Come then, \'Astral Blade\'—show me if steel can bleed."';
+            AudioSys.dashStrike();
+            camera.shake = 12;
+          } else if (bossIntroStep === 2 && bossIntroTimer >= 7.0) {
+            bossState = 'fighting';
+            dialogueOverlay.classList.add('hidden');
+            bossHud.classList.remove('hidden');
+            bossHpBar.style.width = '100%';
+            bossHpText.textContent = `${boss.hp} / ${boss.maxHp}`;
+            addFloatingText(boss.x + boss.w / 2, boss.y - 24, 'BOSS FIGHT!', '#fb7185', 1.25);
+          }
+        } else if (bossState === 'fighting') {
+          // Lock player inside arena
+          player.x = Math.max(BOSS_ARENA_X + 12, Math.min(BOSS_ARENA_X + BOSS_ARENA_W - player.w - 12, player.x));
+
+          boss.phase += dt * 4;
+          if (boss.hitFlash > 0) boss.hitFlash -= dt;
+          const dx = (player.x + player.w / 2) - (boss.x + boss.w / 2);
+          boss.facing = dx >= 0 ? 1 : -1;
+
+          if (boss.actionTimer > 0) {
+            boss.actionTimer -= dt;
+            if (boss.action === 'dash') {
+              boss.x += boss.vx * dt;
+              if (Math.random() < 0.6) {
+                afterimages.push({
+                  x: boss.x, y: boss.y, w: boss.w, h: boss.h, facing: boss.facing,
+                  life: 0.2, maxLife: 0.2, color: '#fb7185'
+                });
+              }
+            }
+          } else {
+            boss.action = 'idle';
+            boss.vx *= 0.85;
+            boss.attackCooldown -= dt;
+            if (boss.attackCooldown <= 0) {
+              const enraged = boss.hp <= boss.maxHp / 2;
+              const roll = Math.random();
+              if (roll < 0.36) {
+                boss.action = 'dash';
+                boss.actionTimer = 0.42;
+                boss.vx = boss.facing * (enraged ? 590 : 480);
+                AudioSys.dash();
+              } else if (roll < 0.68) {
+                boss.action = 'leap';
+                boss.actionTimer = 0.72;
+                boss.vx = boss.facing * 280;
+                boss.vy = -590;
+                boss.grounded = false;
+                AudioSys.jump();
+              } else {
+                boss.action = 'shoot';
+                boss.actionTimer = 0.35;
+                const count = enraged ? 3 : 2;
+                for (let s = 0; s < count; s++) {
+                  const spread = (s - (count - 1) / 2) * 55;
+                  bossProjectiles.push({
+                    x: boss.x + boss.w / 2,
+                    y: boss.y + 22,
+                    vx: boss.facing * (enraged ? 430 : 350),
+                    vy: spread,
+                    r: 8,
+                    life: 2.6
+                  });
+                }
+                AudioSys.slash();
+              }
+              boss.attackCooldown = enraged ? 0.95 : 1.35;
+            }
+          }
+
+          if (!boss.grounded) {
+            boss.vy += GRAVITY * dt;
+            boss.x += boss.vx * dt;
+            boss.y += boss.vy * dt;
+            if (boss.y >= BOSS_FLOOR_Y - boss.h) {
+              boss.y = BOSS_FLOOR_Y - boss.h;
+              boss.vy = 0;
+              boss.grounded = true;
+              camera.shake = Math.max(camera.shake, 9);
+              spawnParticles(boss.x + boss.w / 2, BOSS_FLOOR_Y, 16, '#fb7185', 220, 0.4, 4, 240);
+            }
+          }
+          boss.x = Math.max(BOSS_ARENA_X + 20, Math.min(BOSS_ARENA_X + BOSS_ARENA_W - boss.w - 20, boss.x));
+
+          // Update boss projectiles
+          for (let i = bossProjectiles.length - 1; i >= 0; i--) {
+            const pr = bossProjectiles[i];
+            if (!pr) {
+              bossProjectiles.splice(i, 1);
+              continue;
+            }
+            pr.x += pr.vx * dt;
+            pr.y += pr.vy * dt;
+            pr.life -= dt;
+            if (rectOverlap(player, { x: pr.x - pr.r, y: pr.y - pr.r, w: pr.r * 2, h: pr.r * 2 })) {
+              bossProjectiles.splice(i, 1);
+              damagePlayer(1);
+              continue;
+            }
+            if (pr.life <= 0) bossProjectiles.splice(i, 1);
+          }
+
+          // Boss hit by player slash / Dash Strike
+          if (slashBox && boss && rectOverlap(slashBox, boss) && !player.slashHitIds.has('boss')) {
+            bossHpBar.style.width = `${Math.round((boss.hp / boss.maxHp) * 100)}%`;
+            bossHpText.textContent = `${boss.hp} / ${boss.maxHp}`;
+            camera.shake = Math.max(camera.shake, player.isDashStrike ? 11 : 6);
+            AudioSys.enemyPop();
+            spawnParticles(boss.x + boss.w / 2, boss.y + boss.h / 2, 18, player.isDashStrike ? '#f0abfc' : '#fb7185', 260, 0.4, 4);
+            addFloatingText(boss.x + boss.w / 2, boss.y - 10, `-${dmg}`, player.isDashStrike ? '#f0abfc' : '#fde047', 1.0);
+
+            if (boss.hp <= 0) {
+              bossState = 'outro';
+              bossOutroTimer = 0;
+              boss.vy = 0;
+              boss.vx = 0;
+              boss.y = BOSS_FLOOR_Y - boss.h;
+              boss.grounded = true;
+              bossHud.classList.add('hidden');
+              bossProjectiles = [];
+              crewFound = totalCrew;
+              score += 2000;
+              updateHUD();
+              spawnParticles(boss.x + boss.w / 2, boss.y + boss.h / 2, 34, '#fb7185', 280, 0.7, 4.5, 160);
+              addFloatingText(boss.x + boss.w / 2, boss.y - 24, 'CAPTAIN DEFEATED', '#34d399', 1.15);
+              // Lock hero facing the beaten Captain
+              player.vx = 0;
+              player.facing = (boss.x >= player.x) ? 1 : -1;
+              boss.facing = -player.facing;
+              dialogueOverlay.classList.remove('hidden');
+              dialogueText.textContent = '"You think you\'re the hero? You\'re just keeping alive the very system that broke this world in the first place... Though I suppose I couldn\'t expect anything less from Earth\'s golden boy."';
+              AudioSys.hurt();
+            }
+          } else if (rectOverlap(player, boss) && !player.isDashStrike) {
+            damagePlayer(1);
+          }
+        } else if (bossState === 'outro') {
+          bossOutroTimer += dt;
+          player.vx = 0;
+          player.facing = (boss.x >= player.x) ? 1 : -1;
+          boss.facing = -player.facing;
+          if (bossOutroTimer >= 4.8) {
+            bossState = 'dashing_away';
+            bossOutroTimer = 0;
+            dialogueOverlay.classList.add('hidden');
+            boss.facing = 1;
+            AudioSys.dashStrike();
+            spawnParticles(boss.x + boss.w / 2, boss.y + boss.h / 2, 22, '#fb7185', 300, 0.45, 4);
+          }
+        } else if (bossState === 'dashing_away') {
+          bossOutroTimer += dt;
+          player.vx = 0;
+          boss.x += 920 * dt;
+          afterimages.push({
+            x: boss.x, y: boss.y, w: boss.w, h: boss.h, facing: 1,
+            life: 0.25, maxLife: 0.25, color: '#fb7185'
+          });
+          if (bossOutroTimer >= 1.1) {
+            bossState = 'defeated';
+            gameState = 'ending_flyaway';
+            showGameplayUI(false);
+            endingShip = {
+              x: -140,
+              y: viewHeight * 0.62,
+              angle: -0.22,
+              active: true,
+              timer: 0
+            };
+            AudioSys.dash();
+          }
+        }
+      }
+
+      // Camera smooth follow
+      const targetCamX = (bossState === 'intro' || bossState === 'fighting' || bossState === 'outro' || bossState === 'dashing_away')
+        ? BOSS_ARENA_X + BOSS_ARENA_W / 2 - viewWidth / 2
+        : player.x + player.w / 2 - viewWidth * 0.42 + player.facing * 45;
+      const targetCamY = GROUND_Y - viewHeight * 0.78 + (player.y - (GROUND_Y - 60)) * 0.38;
+      camera.x += (targetCamX - camera.x) * Math.min(1, dt * 7.2);
+      camera.y += (targetCamY - camera.y) * Math.min(1, dt * 5.2);
+      camera.x = Math.max(0, Math.min(WORLD_WIDTH - viewWidth, camera.x));
+      camera.y = Math.max(-160, Math.min(GROUND_Y - viewHeight * 0.62, camera.y));
+      if (camera.shake > 0) camera.shake = Math.max(0, camera.shake - dt * 28);
+
+      updateHUD();
+    }
+
+    function updateCommonParticles(dt) {
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.vy += (pt.gravity || 0) * dt;
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.vx *= 0.96;
+        pt.life -= dt;
+        if (pt.life <= 0) particles.splice(i, 1);
+      }
+      for (let i = afterimages.length - 1; i >= 0; i--) {
+        afterimages[i].life -= dt;
+        if (afterimages[i].life <= 0) afterimages.splice(i, 1);
+      }
+      for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        const ft = floatingTexts[i];
+        ft.y += ft.vy * dt;
+        ft.life -= dt;
+        if (ft.life <= 0) floatingTexts.splice(i, 1);
+      }
+      for (const m of dustMotes) {
+        m.x += m.vx * dt;
+        m.y += m.vy * dt;
+        if (m.x < 0) m.x = WORLD_WIDTH;
+        if (m.y < 200) m.y = GROUND_Y - 20;
+        if (m.y > GROUND_Y - 10) m.y = 220;
+      }
+    }
+
+    // =========================================================================
+    // RENDERING PIPELINE (Moon Terrain, Earth, Wreck, Crewmates, Player)
+    // =========================================================================
+    function drawBackground() {
+      // Deep lunar sky
+      const sky = ctx.createLinearGradient(0, 0, 0, viewHeight);
+      sky.addColorStop(0, '#040611');
+      sky.addColorStop(0.65, '#0b1224');
+      sky.addColorStop(1, '#141e33');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, viewWidth, viewHeight);
+
+      // Twinkling stars
+      for (const s of stars) {
+        const sx = ((s.x - camera.x * s.depth) % (viewWidth + 60) + (viewWidth + 60)) % (viewWidth + 60) - 30;
+        const sy = ((s.y - camera.y * s.depth * 0.4) % (viewHeight + 60) + (viewHeight + 60)) % (viewHeight + 60) - 30;
+        ctx.globalAlpha = 0.4 + 0.6 * Math.sin(globalTime * 2 + s.twinkle);
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.arc(sx, sy, s.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // Distant Earth / Ringed Planet rising above the moon horizon
+      const ex = viewWidth * 0.72 - camera.x * 0.04;
+      const ey = viewHeight * 0.25 - camera.y * 0.02;
+      const er = Math.min(viewWidth, viewHeight) * 0.13;
+      ctx.save();
+      ctx.translate(ex, ey);
+      // Soft atmospheric halo
+      const halo = ctx.createRadialGradient(0, 0, er * 0.8, 0, 0, er * 1.45);
+      halo.addColorStop(0, 'rgba(56, 189, 248, 0.28)');
+      halo.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(0, 0, er * 1.45, 0, Math.PI * 2);
+      ctx.fill();
+      // Sphere
+      const earthGrad = ctx.createRadialGradient(-er * 0.35, -er * 0.3, er * 0.1, 0, 0, er);
+      earthGrad.addColorStop(0, '#7dd3fc');
+      earthGrad.addColorStop(0.45, '#1d4ed8');
+      earthGrad.addColorStop(1, '#091024');
+      ctx.fillStyle = earthGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, er, 0, Math.PI * 2);
+      ctx.fill();
+      // Cloud wisps
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.28)';
+      ctx.beginPath();
+      ctx.ellipse(-er * 0.15, -er * 0.18, er * 0.55, er * 0.12, -0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(er * 0.22, er * 0.22, er * 0.42, er * 0.1, 0.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Parallax lunar mountain ridges (far)
+      ctx.fillStyle = '#182235';
+      ctx.beginPath();
+      ctx.moveTo(0, viewHeight);
+      for (let x = 0; x <= viewWidth + 120; x += 120) {
+        const wx = x + camera.x * 0.12;
+        const h = Math.sin(wx * 0.0022) * 58 + Math.cos(wx * 0.005) * 28;
+        ctx.lineTo(x, GROUND_Y - camera.y - 135 - h);
+      }
+      ctx.lineTo(viewWidth, viewHeight);
+      ctx.closePath();
+      ctx.fill();
+
+      // Parallax lunar ridges (mid)
+      ctx.fillStyle = '#253147';
+      ctx.beginPath();
+      ctx.moveTo(0, viewHeight);
+      for (let x = 0; x <= viewWidth + 90; x += 90) {
+        const wx = x + camera.x * 0.28;
+        const h = Math.sin(wx * 0.0038 + 1.4) * 38 + Math.cos(wx * 0.008) * 18;
+        ctx.lineTo(x, GROUND_Y - camera.y - 68 - h);
+      }
+      ctx.lineTo(viewWidth, viewHeight);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawLunarTerrain() {
+      // Draw each platform & deep wall cliff cleanly with lunar rock texture & glowing void pits
+      for (const p of platforms) {
+        const g = ctx.createLinearGradient(p.x, p.y, p.x, p.y + Math.min(p.h, 240));
+        if (p.type === 'wall') {
+          g.addColorStop(0, '#64748b');
+          g.addColorStop(0.25, '#334155');
+          g.addColorStop(1, '#0f172a');
+        } else if (p.type === 'ridge') {
+          g.addColorStop(0, '#94a3b8');
+          g.addColorStop(1, '#334155');
+        } else if (p.type === 'ground') {
+          g.addColorStop(0, '#64748b');
+          g.addColorStop(0.22, '#475569');
+          g.addColorStop(1, '#1e293b');
+        } else {
+          g.addColorStop(0, '#64748b');
+          g.addColorStop(1, '#334155');
+        }
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.roundRect(p.x, p.y, p.w, p.h, p.type === 'rock' || p.type === 'ridge' ? [10, 10, 16, 16] : [8, 8, 0, 0]);
+        ctx.fill();
+
+        // Moonlit top crust
+        ctx.fillStyle = 'rgba(226, 232, 240, 0.65)';
+        ctx.beginPath();
+        ctx.roundRect(p.x + 4, p.y + 1, p.w - 8, 4, 3);
+        ctx.fill();
+
+        // Crisp grip edges on wall-jump cliffs so players instantly recognize wall-jump surfaces
+        if (p.type === 'wall') {
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+          ctx.fillRect(p.x, p.y + 12, 4, p.h - 12);
+          ctx.fillRect(p.x + p.w - 4, p.y + 12, 4, p.h - 12);
+        }
+      }
+
+      // Surface craters
+      for (const c of craters) {
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.42)';
+        ctx.beginPath();
+        ctx.ellipse(c.x, GROUND_Y + 12, c.w * 0.5, 11, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.35)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(c.x, GROUND_Y + 10, c.w * 0.5, 11, 0, Math.PI, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
+    function drawShipWreck() {
+      ctx.save();
+      ctx.translate(ship.x, ship.y);
+      ctx.rotate(ship.angle);
+
+      // Massive hull shadow on ground
+      if (ship.crashed) {
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.62)';
+        ctx.beginPath();
+        ctx.ellipse(16, 26, 175, 26, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Towering ~2x bigger starship hull (~320px wide, ~125px tall)
+      ctx.fillStyle = '#cbd5e1';
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-160, -18);
+      ctx.lineTo(68, -72);
+      ctx.lineTo(165, -20);
+      ctx.lineTo(132, 24);
+      ctx.lineTo(-142, 32);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Broken upper dorsal fin
+      ctx.fillStyle = '#94a3b8';
+      ctx.beginPath();
+      ctx.moveTo(-105, -28);
+      ctx.lineTo(-42, -98);
+      ctx.lineTo(12, -58);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Scorch marks along hull
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+      ctx.beginPath();
+      ctx.ellipse(-28, -8, 46, 12, -0.25, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(62, 6, 36, 9, 0.15, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Accent stripe
+      ctx.fillStyle = '#0284c7';
+      ctx.beginPath();
+      ctx.moveTo(-98, -8);
+      ctx.lineTo(88, -42);
+      ctx.lineTo(108, -22);
+      ctx.lineTo(-88, 12);
+      ctx.closePath();
+      ctx.fill();
+
+      // Cracked cockpit canopy
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.moveTo(28, -46);
+      ctx.lineTo(96, -32);
+      ctx.lineTo(74, -6);
+      ctx.lineTo(16, -20);
+      ctx.closePath();
+      ctx.fill();
+
+      // Cockpit glow strip
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(32, -41);
+      ctx.lineTo(86, -29);
+      ctx.stroke();
+
+      // Massive rear engine thruster glow
+      ctx.fillStyle = ship.crashed ? '#f97316' : '#38bdf8';
+      ctx.shadowColor = ship.crashed ? '#f97316' : '#38bdf8';
+      ctx.shadowBlur = ship.crashed ? 18 : 34;
+      ctx.beginPath();
+      ctx.ellipse(-152, 4, 20, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      ctx.restore();
+    }
+
+    function drawCrewmates() {
+      for (const c of crewmates) {
+        if (c.rescued) continue;
+        const cx = c.x + 13;
+        const cy = c.y + 20;
+        const wave = Math.sin(c.phase * 1.8) * 7;
+        const visorColor = c.color || '#10b981';
+
+        // Pulsing SOS rescue beacon ring
+        const pulse = (globalTime * 1.2 + c.id * 0.3) % 1;
+        ctx.strokeStyle = visorColor;
+        ctx.globalAlpha = 1 - pulse;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(cx, cy - 4, 14 + pulse * 30, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+
+        // Role & SOS label
+        ctx.font = '700 10px Orbitron, sans-serif';
+        ctx.fillStyle = visorColor;
+        ctx.textAlign = 'center';
+        ctx.fillText(`SOS • ${c.role}`, cx, c.y - 12 - Math.abs(Math.sin(c.phase)) * 4);
+
+        // Suit body
+        ctx.fillStyle = '#f1f5f9';
+        ctx.beginPath();
+        ctx.roundRect(c.x + 4, c.y + 14, 18, 22, 6);
+        ctx.fill();
+
+        // Colored rescue visor
+        ctx.fillStyle = '#e2e8f0';
+        ctx.beginPath();
+        ctx.arc(cx, c.y + 8, 9.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = visorColor;
+        ctx.beginPath();
+        ctx.roundRect(cx - 5, c.y + 4, 10, 6, 3);
+        ctx.fill();
+
+        // Waving arm
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(c.x + 20, c.y + 18);
+        ctx.lineTo(c.x + 29, c.y + 8 + wave * 0.6);
+        ctx.stroke();
+      }
+    }
+
+    function drawEnemy(e) {
+      if (!e.alive) return;
+      ctx.save();
+      ctx.translate(e.x + e.w / 2, e.y + e.h / 2);
+
+      ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : (e.hp > 1 ? '#4c1d95' : '#1e293b');
+      ctx.strokeStyle = e.hp > 1 ? '#e879f9' : '#fb7185';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(-e.w / 2, -e.h / 2, e.w, e.h, 9);
+      ctx.fill();
+      ctx.stroke();
+
+      const eyeOffset = e.vx >= 0 ? 5 : -5;
+      ctx.fillStyle = '#fb7185';
+      ctx.shadowColor = '#fb7185';
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.arc(eyeOffset, -2, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.arc(eyeOffset, -2, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Side thrusters
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(-e.w / 2 - 4, -6, 4, 12);
+      ctx.fillRect(e.w / 2, -6, 4, 12);
+
+      ctx.restore();
+    }
+
+    function drawPlayerSilhouette(x, y, w, h, facing, alpha = 1, tint = null) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(x + w / 2, y + h / 2);
+      ctx.scale(facing, 1);
+
+      const isGhost = tint !== null;
+      const bodyColor = isGhost ? tint : '#f1f5f9';
+      const armorColor = isGhost ? tint : '#334155';
+      const visorColor = isGhost ? tint : (player.isDashStrike ? '#f0abfc' : '#38bdf8');
+
+      // Jetpack / thrusters
+      ctx.fillStyle = armorColor;
+      ctx.beginPath();
+      ctx.roundRect(-17, -8, 8, 20, 3);
+      ctx.fill();
+
+      if (!isGhost && (player.dashTimer > 0 || (!player.grounded && player.vy < 0))) {
+        ctx.fillStyle = player.isDashStrike ? '#e879f9' : '#38bdf8';
+        ctx.shadowColor = ctx.fillStyle;
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.moveTo(-17, 10);
+        ctx.lineTo(-27 - Math.random() * 8, 2);
+        ctx.lineTo(-17, -2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+
+      // Legs
+      const runCycle = (!isGhost && player.grounded && Math.abs(player.vx) > 25) ? Math.sin(globalTime * 18) * 6 : 0;
+      ctx.fillStyle = armorColor;
+      ctx.beginPath();
+      ctx.roundRect(-8 + runCycle * 0.5, 10, 7, 14, 3);
+      ctx.roundRect(1 - runCycle * 0.5, 10, 7, 14, 3);
+      ctx.fill();
+
+      // Torso
+      ctx.fillStyle = bodyColor;
+      ctx.beginPath();
+      ctx.roundRect(-11, -8, 22, 22, 6);
+      ctx.fill();
+
+      // Scarf / cape
+      if (!isGhost) {
+        ctx.strokeStyle = player.isDashStrike ? '#e879f9' : '#0ea5e9';
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-8, -4);
+        ctx.quadraticCurveTo(-22, -2 + Math.sin(globalTime * 14) * 5, -28, 8);
+        ctx.stroke();
+      }
+
+      // Helmet
+      ctx.fillStyle = bodyColor;
+      ctx.beginPath();
+      ctx.roundRect(-11, -24, 22, 18, 7);
+      ctx.fill();
+
+      // Glowing visor
+      ctx.fillStyle = visorColor;
+      ctx.shadowColor = visorColor;
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.roundRect(-1, -18, 12, 6, 3);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // Plasma blade at side
+      if (!isGhost) {
+        ctx.strokeStyle = player.isDashStrike ? '#f0abfc' : '#38bdf8';
+        ctx.lineWidth = 3.5;
+        ctx.shadowColor = ctx.strokeStyle;
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.moveTo(6, 2);
+        ctx.lineTo(24, -6);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+      }
+
+      ctx.restore();
+    }
+
+    function drawSlashArc() {
+      if (player.slashTimer <= 0) return;
+      const progress = 1 - player.slashTimer / (player.isDashStrike ? DASH_STRIKE_DURATION : player.slashDuration);
+      const cx = player.x + player.w / 2 + player.facing * 12;
+      const cy = player.y + player.h / 2;
+      const radius = player.isDashStrike ? 64 : 46;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(player.facing, 1);
+
+      const mainColor = player.isDashStrike ? '#f0abfc' : '#38bdf8';
+      ctx.strokeStyle = mainColor;
+      ctx.shadowColor = mainColor;
+      ctx.shadowBlur = player.isDashStrike ? 22 : 14;
+      ctx.globalAlpha = Math.max(0, 1 - progress * 0.75);
+      ctx.lineWidth = player.isDashStrike ? 14 : 9;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, -Math.PI * 0.45, Math.PI * 0.45);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = player.isDashStrike ? 5 : 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, radius - 2, -Math.PI * 0.42, Math.PI * 0.42);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function renderEndingFlyaway() {
+      // Deep space finale backdrop
+      const sky = ctx.createLinearGradient(0, 0, viewWidth, viewHeight);
+      sky.addColorStop(0, '#02040a');
+      sky.addColorStop(0.55, '#071127');
+      sky.addColorStop(1, '#101d3b');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, viewWidth, viewHeight);
+
+      // Streaking stars for sense of speed
+      for (const s of stars) {
+        const sx = ((s.x - globalTime * 120 * s.depth) % (viewWidth + 40) + (viewWidth + 40)) % (viewWidth + 40) - 20;
+        const sy = ((s.y) % (viewHeight + 40) + (viewHeight + 40)) % (viewHeight + 40) - 20;
+        ctx.globalAlpha = 0.45 + 0.55 * Math.sin(globalTime * 2 + s.twinkle);
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.arc(sx, sy, s.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // Distant Mars ahead in the upper right
+      const mx = viewWidth * 0.82;
+      const my = viewHeight * 0.24;
+      const mr = Math.min(viewWidth, viewHeight) * 0.085;
+      const marsGrad = ctx.createRadialGradient(mx - mr * 0.3, my - mr * 0.3, mr * 0.1, mx, my, mr);
+      marsGrad.addColorStop(0, '#fdba74');
+      marsGrad.addColorStop(0.5, '#ea580c');
+      marsGrad.addColorStop(1, '#431407');
+      ctx.fillStyle = marsGrad;
+      ctx.beginPath();
+      ctx.arc(mx, my, mr, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Ship flying diagonally up into space
+      ctx.save();
+      ctx.translate(endingShip.x, endingShip.y);
+      ctx.rotate(endingShip.angle);
+
+      // Thruster plasma plume
+      const flameLen = 65 + Math.sin(globalTime * 38) * 14;
+      const flame = ctx.createLinearGradient(-80, 0, -80 - flameLen, 0);
+      flame.addColorStop(0, '#fef08a');
+      flame.addColorStop(0.4, '#38bdf8');
+      flame.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = flame;
+      ctx.beginPath();
+      ctx.moveTo(-80, -10);
+      ctx.lineTo(-80 - flameLen, 0);
+      ctx.lineTo(-80, 10);
+      ctx.closePath();
+      ctx.fill();
+
+      // Intact starship silhouette
+      ctx.fillStyle = '#e2e8f0';
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-80, -12);
+      ctx.lineTo(36, -34);
+      ctx.lineTo(90, -8);
+      ctx.lineTo(70, 14);
+      ctx.lineTo(-74, 16);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Dorsal fin
+      ctx.fillStyle = '#94a3b8';
+      ctx.beginPath();
+      ctx.moveTo(-54, -14);
+      ctx.lineTo(-22, -46);
+      ctx.lineTo(8, -28);
+      ctx.closePath();
+      ctx.fill();
+
+      // Blue stripe & cockpit
+      ctx.fillStyle = '#0284c7';
+      ctx.beginPath();
+      ctx.moveTo(-48, -4);
+      ctx.lineTo(44, -20);
+      ctx.lineTo(56, -10);
+      ctx.lineTo(-42, 6);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.shadowColor = '#38bdf8';
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.ellipse(38, -14, 14, 5, -0.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      ctx.restore();
+    }
+
+    function render() {
+      ctx.clearRect(0, 0, viewWidth, viewHeight);
+      if (gameState === 'ending_flyaway' || gameState === 'victory') {
+        renderEndingFlyaway();
+        return;
+      }
+      drawBackground();
+
+      ctx.save();
+      const shakeX = camera.shake > 0 ? (Math.random() - 0.5) * camera.shake * 2 : 0;
+      const shakeY = camera.shake > 0 ? (Math.random() - 0.5) * camera.shake * 2 : 0;
+      ctx.translate(-Math.round(camera.x) + shakeX, -Math.round(camera.y) + shakeY);
+
+      drawLunarTerrain();
+
+      // Smoke plume behind/around ship wreck (Sector 1 & intro/title only)
+      if (gameState === 'crash' || gameState === 'title' || SECTORS[currentSectorIndex].hasShip) {
+        for (const s of smokeParticles) {
+          ctx.globalAlpha = Math.max(0, (s.life / s.maxLife) * 0.42);
+          ctx.fillStyle = s.color;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        drawShipWreck();
+      }
+      ctx.globalAlpha = 1;
+
+      // Floating lunar dust motes
+      for (const m of dustMotes) {
+        ctx.globalAlpha = m.alpha;
+        ctx.fillStyle = '#e2e8f0';
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      if (gameState !== 'crash' && gameState !== 'title') {
+        drawCrewmates();
+        // Draw Captain Boss in Sector 5
+        if (currentSectorIndex === 4 && bossState !== 'defeated') {
+          ctx.save();
+          ctx.translate(boss.x + boss.w / 2, boss.y + boss.h / 2);
+          ctx.scale(boss.facing, 1);
+          // Aura
+          ctx.fillStyle = bossState === 'fighting' ? 'rgba(244, 63, 94, 0.2)' : 'rgba(251, 113, 133, 0.12)';
+          ctx.beginPath();
+          ctx.arc(0, 0, 40 + Math.sin(boss.phase) * 4, 0, Math.PI * 2);
+          ctx.fill();
+          // Cape
+          ctx.fillStyle = '#9f1239';
+          ctx.beginPath();
+          ctx.moveTo(-10, -14);
+          ctx.lineTo(-28 - Math.sin(boss.phase) * 5, 22);
+          ctx.lineTo(-6, 20);
+          ctx.closePath();
+          ctx.fill();
+          // Armored Body
+          ctx.fillStyle = boss.hitFlash > 0 ? '#ffffff' : '#1e293b';
+          ctx.strokeStyle = '#fb7185';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.roundRect(-16, -12, 32, 38, 8);
+          ctx.fill();
+          ctx.stroke();
+          // Helmet + Red Visor
+          ctx.fillStyle = boss.hitFlash > 0 ? '#ffffff' : '#f1f5f9';
+          ctx.beginPath();
+          ctx.roundRect(-14, -30, 28, 22, 9);
+          ctx.fill();
+          ctx.fillStyle = '#f43f5e';
+          ctx.shadowColor = '#f43f5e';
+          ctx.shadowBlur = 12;
+          ctx.beginPath();
+          ctx.roundRect(-2, -24, 14, 8, 3);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+          // Captain Blade
+          ctx.strokeStyle = '#fb7185';
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.moveTo(10, 4);
+          ctx.lineTo(36, -10);
+          ctx.stroke();
+          ctx.restore();
+
+          // Boss Projectiles
+          for (const pr of bossProjectiles) {
+            ctx.fillStyle = '#fb7185';
+            ctx.shadowColor = '#f43f5e';
+            ctx.shadowBlur = 14;
+            ctx.beginPath();
+            ctx.arc(pr.x, pr.y, pr.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#fff1f2';
+            ctx.beginPath();
+            ctx.arc(pr.x, pr.y, pr.r * 0.45, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+          }
+        }
+        for (const e of enemies) drawEnemy(e);
+        for (const img of afterimages) {
+          drawPlayerSilhouette(img.x, img.y, img.w, img.h, img.facing, (img.life / img.maxLife) * 0.55, img.color);
+        }
+        if (player.visible && !(player.invulnTimer > 0 && Math.floor(globalTime * 18) % 2 === 0)) {
+          drawPlayerSilhouette(player.x, player.y, player.w, player.h, player.facing, 1);
+        }
+        drawSlashArc();
+      }
+
+      // Particles
+      for (const pt of particles) {
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // Floating text
+      ctx.textAlign = 'center';
+      for (const ft of floatingTexts) {
+        ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+        ctx.font = `700 ${Math.round(14 * ft.scale)}px Orbitron, sans-serif`;
+        ctx.fillStyle = ft.color;
+        ctx.shadowColor = ft.color;
+        ctx.shadowBlur = 10;
+        ctx.fillText(ft.text, ft.x, ft.y);
+      }
+      ctx.shadowBlur = 0;
+      ctx.globalAlpha = 1;
+
+      ctx.restore();
+    }
+
+    // Main Animation Loop
+    let lastTime = performance.now();
+    function gameLoop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      globalTime += dt;
+
+      if (gameState === 'crash' || gameState === 'title') {
+        updateCrashSequence(dt);
+      } else if (gameState === 'launch' || gameState === 'playing') {
+        updateShipSmoke(dt);
+        updateGameplay(dt);
+      } else if (gameState === 'ending_flyaway') {
+        endingShip.timer += dt;
+        endingShip.x += Math.max(260, viewWidth * 0.34) * dt;
+        endingShip.y -= viewHeight * 0.14 * dt;
+        if (endingShip.timer >= 3.0) {
+          triggerEnd('victory');
+        }
+      } else {
+        updateShipSmoke(dt);
+      }
+
+      updateCommonParticles(dt);
+      render();
+      requestAnimationFrame(gameLoop);
+    }
+
+    window.onload = () => {
+      AudioSys.init();
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>

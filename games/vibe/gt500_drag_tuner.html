@@ -1,0 +1,2893 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GT500 Drag Tuner</title>
+<style>
+  :root {
+    --bg: #0b0f17;
+    --bg-elev: #111722;
+    --card: #141b26;
+    --card-2: #192231;
+    --border: #253145;
+    --border-light: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --blue: #2563eb;
+    --blue-light: #38bdf8;
+    --red: #ef4444;
+    --amber: #f59e0b;
+    --green: #10b981;
+    --purple: #a855f7;
+    --radius: 12px;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background:
+      radial-gradient(circle at 12% 0%, rgba(37,99,235,0.14), transparent 38%),
+      radial-gradient(circle at 88% 100%, rgba(239,68,68,0.12), transparent 40%),
+      var(--bg);
+    color: var(--text);
+    overflow: hidden;
+  }
+
+  .num { font-variant-numeric: tabular-nums; }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  /* HEADER */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 16px;
+    background: linear-gradient(180deg, #161e2c, #0e131d);
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+    z-index: 30;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .brand-badge {
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    color: #fff;
+    font-weight: 900;
+    font-size: 0.78rem;
+    letter-spacing: 1px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.18);
+    box-shadow: 0 0 14px rgba(37,99,235,0.35);
+  }
+
+  .brand h1 {
+    font-size: 0.98rem;
+    font-weight: 900;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    line-height: 1.1;
+  }
+
+  .brand small {
+    display: block;
+    color: var(--muted);
+    font-size: 0.68rem;
+    letter-spacing: 0.3px;
+  }
+
+  .header-stats {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .stat-pill {
+    background: #0c111a;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .stat-pill span { color: var(--muted); font-size: 0.66rem; text-transform: uppercase; }
+  .stat-pill b { color: #fff; }
+  .stat-pill.cash {
+    background: rgba(16,185,129,0.12);
+    border-color: rgba(16,185,129,0.45);
+    color: #34d399;
+    font-size: 0.88rem;
+    padding: 5px 12px;
+  }
+  .stat-pill.streak {
+    background: rgba(245,158,11,0.12);
+    border-color: rgba(245,158,11,0.4);
+    color: #fbbf24;
+  }
+
+  .nav-tabs {
+    display: flex;
+    gap: 4px;
+    background: #0b0f16;
+    padding: 3px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+  }
+
+  .nav-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-weight: 800;
+    font-size: 0.76rem;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: 0.16s;
+  }
+  .nav-btn:hover { color: #fff; }
+  .nav-btn.active {
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    color: #fff;
+    box-shadow: 0 2px 10px rgba(37,99,235,0.4);
+  }
+  .nav-btn.race-accent.active {
+    background: linear-gradient(135deg, #ef4444, #dc2626);
+    box-shadow: 0 2px 10px rgba(239,68,68,0.4);
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .icon-btn {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 5px 10px;
+    border-radius: 7px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.14s;
+  }
+  .icon-btn:hover { border-color: var(--blue-light); color: #fff; }
+  .icon-btn.danger:hover { border-color: var(--red); color: #fca5a5; }
+
+  /* MAIN */
+  main {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .view {
+    display: none;
+    width: 100%;
+    height: 100%;
+    overflow-y: auto;
+  }
+  .view.active { display: block; }
+
+  /* SHARED LAYOUTS */
+  .container {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 16px;
+  }
+
+  .card {
+    background: linear-gradient(180deg, var(--card), var(--bg-elev));
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+  }
+
+  .card-title {
+    font-size: 0.8rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--muted);
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .garage-grid {
+    display: grid;
+    grid-template-columns: 390px 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+  @media (max-width: 1020px) {
+    .garage-grid { grid-template-columns: 1fr; }
+  }
+
+  .preview-box {
+    background:
+      repeating-linear-gradient(90deg, rgba(255,255,255,0.025) 0 1px, transparent 1px 28px),
+      repeating-linear-gradient(0deg, rgba(255,255,255,0.025) 0 1px, transparent 1px 28px),
+      radial-gradient(circle at center, #1c283d, #0c111a);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    height: 190px;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+  .preview-box canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .preview-label {
+    position: absolute;
+    bottom: 8px;
+    left: 10px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: var(--muted);
+    background: rgba(11,15,23,0.75);
+    padding: 3px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+  }
+
+  .spec-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  @media (max-width: 480px) {
+    .spec-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  .spec-box {
+    background: #0c111a;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 8px 10px;
+  }
+  .spec-label {
+    font-size: 0.64rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 700;
+  }
+  .spec-val {
+    font-size: 1.05rem;
+    font-weight: 900;
+    margin-top: 2px;
+  }
+
+  .stat-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .bar-row {
+    display: grid;
+    grid-template-columns: 82px 1fr 48px;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+  .bar-row span { color: var(--muted); }
+  .bar-track {
+    height: 8px;
+    background: #0a0e15;
+    border-radius: 999px;
+    border: 1px solid #222c3d;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.3s ease;
+  }
+
+  .cta-btn {
+    width: 100%;
+    padding: 11px 14px;
+    border: none;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #ef4444, #b91c1c);
+    color: #fff;
+    font-weight: 900;
+    font-size: 0.86rem;
+    letter-spacing: 0.7px;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(239,68,68,0.32);
+    transition: 0.16s;
+  }
+  .cta-btn:hover { transform: translateY(-1px); filter: brightness(1.08); }
+  .cta-btn.blue {
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    box-shadow: 0 6px 18px rgba(37,99,235,0.32);
+  }
+
+  /* INSTALLED TAGS */
+  .equipped-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .eq-tag {
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 7px;
+    background: rgba(16,185,129,0.12);
+    border: 1px solid rgba(16,185,129,0.35);
+    color: #6ee7b7;
+  }
+
+  /* UPGRADES VIEW */
+  .cat-tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .cat-btn {
+    background: #0c111a;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: 0.14s;
+  }
+  .cat-btn:hover { color: #fff; border-color: #475569; }
+  .cat-btn.active {
+    background: rgba(37,99,235,0.2);
+    border-color: var(--blue-light);
+    color: #93c5fd;
+  }
+
+  .parts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
+    gap: 12px;
+  }
+
+  .part-card {
+    background: #0f1520;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 13px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+    transition: 0.15s;
+  }
+  .part-card:hover { border-color: #475569; transform: translateY(-1px); }
+  .part-card.equipped {
+    border-color: rgba(16,185,129,0.65);
+    background: linear-gradient(180deg, rgba(16,185,129,0.09), #0f1520);
+  }
+  .part-card.owned:not(.equipped) {
+    border-color: rgba(56,189,248,0.45);
+  }
+
+  .part-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .part-name {
+    font-size: 0.9rem;
+    font-weight: 800;
+    color: #fff;
+    line-height: 1.25;
+  }
+  .part-badge {
+    font-size: 0.62rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    padding: 2px 6px;
+    border-radius: 5px;
+    white-space: nowrap;
+    letter-spacing: 0.4px;
+  }
+  .badge-stack { background: rgba(56,189,248,0.14); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.35); }
+  .badge-tier { background: rgba(245,158,11,0.14); color: #fcd34d; border: 1px solid rgba(245,158,11,0.35); }
+
+  .part-desc {
+    font-size: 0.76rem;
+    color: var(--muted);
+    line-height: 1.35;
+  }
+  .part-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .chip {
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 5px;
+    background: rgba(37,99,235,0.16);
+    color: #93c5fd;
+  }
+  .chip.green { background: rgba(16,185,129,0.15); color: #6ee7b7; }
+  .chip.amber { background: rgba(245,158,11,0.15); color: #fcd34d; }
+  .chip.red { background: rgba(239,68,68,0.15); color: #fca5a5; }
+  .chip.purple { background: rgba(168,85,247,0.16); color: #d8b4fe; }
+
+  .part-btn {
+    width: 100%;
+    padding: 8px 10px;
+    border: none;
+    border-radius: 8px;
+    font-weight: 800;
+    font-size: 0.78rem;
+    cursor: pointer;
+    transition: 0.14s;
+  }
+  .part-btn.buy {
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    color: #fff;
+  }
+  .part-btn.buy:hover:not(:disabled) { filter: brightness(1.1); }
+  .part-btn.buy:disabled {
+    background: #1c2433;
+    color: #64748b;
+    cursor: not-allowed;
+  }
+  .part-btn.equip {
+    background: #38bdf8;
+    color: #031525;
+  }
+  .part-btn.equipped {
+    background: rgba(16,185,129,0.2);
+    color: #34d399;
+    border: 1px solid rgba(16,185,129,0.45);
+  }
+  .part-btn.equipped:hover {
+    background: rgba(239,68,68,0.18);
+    color: #fca5a5;
+    border-color: rgba(239,68,68,0.4);
+  }
+
+  /* OPPONENTS VIEW */
+  .opp-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .opponents-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+    gap: 12px;
+  }
+  .opp-card {
+    background: linear-gradient(180deg, var(--card), #0f1520);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    transition: 0.16s;
+  }
+  .opp-card:hover { border-color: var(--red); transform: translateY(-2px); }
+  .opp-card.beaten { border-color: rgba(16,185,129,0.55); }
+
+  .opp-preview {
+    height: 54px;
+    background: #0a0e15;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .opp-preview canvas { width: 100%; height: 100%; display: block; }
+
+  .opp-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+  }
+  .tier-tag {
+    font-size: 0.64rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 999px;
+    letter-spacing: 0.4px;
+  }
+  .diff-tag {
+    font-size: 0.64rem;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 6px;
+  }
+  .opp-name { font-size: 0.94rem; font-weight: 800; color: #fff; }
+  .opp-specs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    background: #0b0f17;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px;
+    text-align: center;
+    font-size: 0.68rem;
+    color: var(--muted);
+  }
+  .opp-specs b { display: block; font-size: 0.85rem; color: #fff; }
+  .opp-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.74rem;
+    color: var(--muted);
+  }
+  .opp-payout { color: #34d399; font-weight: 900; font-size: 0.9rem; }
+
+  /* STYLE VIEW */
+  .style-grid {
+    display: grid;
+    grid-template-columns: 420px 1fr;
+    gap: 16px;
+  }
+  @media (max-width: 960px) {
+    .style-grid { grid-template-columns: 1fr; }
+  }
+  .swatch-group { margin-bottom: 14px; }
+  .swatch-label {
+    font-size: 0.74rem;
+    font-weight: 800;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 7px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .swatch {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 2px solid #334155;
+    cursor: pointer;
+    transition: transform 0.12s, border-color 0.12s;
+  }
+  .swatch:hover { transform: scale(1.12); }
+  .swatch.active {
+    border-color: #fff;
+    box-shadow: 0 0 0 2px var(--blue-light);
+    transform: scale(1.1);
+  }
+  .finish-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .finish-btn {
+    background: #0c111a;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .finish-btn.active {
+    border-color: var(--blue-light);
+    color: #fff;
+    background: rgba(37,99,235,0.2);
+  }
+
+  /* RACE VIEW */
+  #race-view {
+    overflow: hidden;
+    position: relative;
+  }
+  .race-stage {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    background: #090d14;
+  }
+  #raceCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .race-top-hud {
+    position: absolute;
+    top: 10px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    z-index: 12;
+    pointer-events: none;
+  }
+  .prog-card {
+    flex: 1;
+    max-width: 600px;
+    background: rgba(11,15,23,0.85);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 10px;
+    padding: 8px 12px;
+  }
+  .prog-track {
+    position: relative;
+    height: 14px;
+    background: #171f2e;
+    border-radius: 999px;
+    border: 1px solid #2b384f;
+    margin-top: 5px;
+    overflow: hidden;
+  }
+  .prog-dot {
+    position: absolute;
+    top: 1px;
+    bottom: 1px;
+    width: 16px;
+    border-radius: 999px;
+    transform: translateX(-50%);
+  }
+  .prog-dot.player { background: #ef4444; box-shadow: 0 0 8px #ef4444; z-index: 2; }
+  .prog-dot.opp { background: #38bdf8; box-shadow: 0 0 8px #38bdf8; z-index: 1; }
+
+  .race-top-right {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    pointer-events: auto;
+  }
+  .timer-pill {
+    background: rgba(11,15,23,0.86);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 10px;
+    padding: 7px 13px;
+    text-align: center;
+    min-width: 105px;
+  }
+  .timer-pill small { display: block; font-size: 0.62rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
+  .timer-pill b { font-size: 1.15rem; color: #fff; }
+
+  .race-callout {
+    position: absolute;
+    top: 21%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: clamp(1.8rem, 5vw, 3.8rem);
+    font-weight: 900;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    text-shadow: 0 4px 24px rgba(0,0,0,0.9);
+    pointer-events: none;
+    z-index: 16;
+    opacity: 0;
+    transition: opacity 0.14s;
+    text-align: center;
+  }
+  .race-callout.show { opacity: 1; }
+
+  .launch-guide {
+    position: absolute;
+    top: 33%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(11,15,23,0.86);
+    border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 10px;
+    padding: 7px 14px;
+    width: 280px;
+    z-index: 14;
+    display: none;
+    pointer-events: none;
+  }
+  .launch-guide.show { display: block; }
+  .lg-title {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.68rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+    color: var(--muted);
+  }
+  .lg-bar {
+    position: relative;
+    height: 12px;
+    background: #171e2b;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .lg-sweet {
+    position: absolute;
+    top: 0; bottom: 0;
+    background: rgba(16,185,129,0.5);
+    border-left: 2px solid #10b981;
+    border-right: 2px solid #10b981;
+  }
+  .lg-needle {
+    position: absolute;
+    top: -1px; bottom: -1px;
+    width: 4px;
+    background: #fff;
+    box-shadow: 0 0 8px #fff;
+    transform: translateX(-50%);
+  }
+
+  .race-bottom-hud {
+    position: absolute;
+    bottom: 10px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    z-index: 12;
+    pointer-events: none;
+  }
+  .cluster {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(11,15,23,0.88);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 14px;
+    padding: 9px 14px;
+  }
+  .gear-box {
+    width: 66px;
+    height: 78px;
+    background: #0c1018;
+    border: 2px solid #334155;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .gear-box small { font-size: 0.6rem; color: var(--muted); font-weight: 800; letter-spacing: 0.8px; }
+  .gear-num {
+    font-size: 2.2rem;
+    font-weight: 900;
+    line-height: 1;
+    transition: transform 0.08s, color 0.08s;
+  }
+  .gear-num.pop { transform: scale(1.25); color: var(--amber); }
+
+  .speed-col {
+    min-width: 86px;
+    text-align: right;
+  }
+  .mph-val {
+    font-size: 2.05rem;
+    font-weight: 900;
+    line-height: 1;
+    color: var(--blue-light);
+  }
+  .shift-pill {
+    margin-top: 5px;
+    font-size: 0.64rem;
+    font-weight: 900;
+    letter-spacing: 0.8px;
+    padding: 3px 7px;
+    border-radius: 5px;
+    background: #1e293b;
+    color: #64748b;
+    text-align: center;
+  }
+  .shift-pill.on {
+    background: #ef4444;
+    color: #fff;
+    box-shadow: 0 0 12px #ef4444;
+    animation: flash 0.13s infinite alternate;
+  }
+  @keyframes flash { from { opacity: 1; } to { opacity: 0.45; } }
+
+  .gauge-col {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 96px;
+  }
+  .mini-gauge small {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.62rem;
+    font-weight: 800;
+    color: var(--muted);
+    margin-bottom: 2px;
+  }
+  .mini-track {
+    height: 7px;
+    background: #161e2c;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .mini-fill { height: 100%; width: 0%; transition: width 0.06s; }
+
+  .controls-bar {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+    background: rgba(11,15,23,0.86);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 0.72rem;
+    color: #cbd5e1;
+  }
+  .kbd {
+    display: inline-block;
+    background: #1e293b;
+    border: 1px solid #475569;
+    border-bottom-width: 2px;
+    color: #fff;
+    font-weight: 800;
+    font-size: 0.66rem;
+    padding: 1px 6px;
+    border-radius: 5px;
+    min-width: 20px;
+    text-align: center;
+  }
+
+  /* MODALS */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 60;
+    padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+
+  .modal {
+    width: 100%;
+    max-width: 500px;
+    background: linear-gradient(180deg, #192231, #0f1520);
+    border: 1px solid var(--border-light);
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.7);
+  }
+
+  /* TIME SLIP */
+  .slip-paper {
+    background: #f8fafc;
+    color: #0f172a;
+    border-radius: 10px;
+    padding: 14px;
+    font-family: 'Courier New', Courier, monospace;
+    margin: 12px 0;
+    border: 2px dashed #94a3b8;
+  }
+  .slip-head {
+    text-align: center;
+    border-bottom: 1px dashed #64748b;
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+  }
+  .slip-head h3 { font-size: 1rem; font-weight: 900; letter-spacing: 1px; }
+  .slip-head small { font-size: 0.72rem; color: #475569; }
+  .slip-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+    font-weight: 700;
+  }
+  .slip-table th {
+    text-align: right;
+    padding-bottom: 5px;
+    font-size: 0.72rem;
+    color: #475569;
+    border-bottom: 1px solid #cbd5e1;
+  }
+  .slip-table th:first-child { text-align: left; }
+  .slip-table td {
+    text-align: right;
+    padding: 5px 0;
+    border-bottom: 1px dotted #e2e8f0;
+  }
+  .slip-table td:first-child { text-align: left; color: #334155; }
+
+  .payout-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 12px;
+    font-size: 0.78rem;
+  }
+  .payout-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 9px;
+    border-radius: 6px;
+    background: rgba(16,185,129,0.1);
+    color: #6ee7b7;
+  }
+  .modal-actions {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  @media (max-width: 480px) {
+    .modal-actions { grid-template-columns: 1fr; }
+  }
+  .btn {
+    border: none;
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-weight: 800;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: 0.14s;
+  }
+  .btn.primary { background: linear-gradient(135deg, #ef4444, #dc2626); color: #fff; }
+  .btn.blue { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff; }
+  .btn.secondary { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; }
+  .btn:hover { filter: brightness(1.08); }
+
+  .toast {
+    position: fixed;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: #1e293b;
+    border: 1px solid var(--blue-light);
+    color: #fff;
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    opacity: 0;
+    pointer-events: none;
+    transition: 0.22s;
+    z-index: 80;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="brand-badge">GT500</div>
+      <div>
+        <h1>GT500 Drag Tuner</h1>
+        <small>2015 Ford Mustang Shelby GT500 &bull; RWD 6-Speed</small>
+      </div>
+    </div>
+
+    <div class="header-stats">
+      <div class="stat-pill cash num" id="hdrCash">$1,000</div>
+      <div class="stat-pill num"><span>HP</span><b id="hdrHp" style="color:#f87171;">662</b></div>
+      <div class="stat-pill num"><span>WT</span><b id="hdrWt">3,850</b></div>
+      <div class="stat-pill num"><span>EST</span><b id="hdrEt" style="color:#34d399;">11.45s</b></div>
+      <div class="stat-pill streak num" id="hdrStreak">🔥 0 Streak</div>
+    </div>
+
+    <div class="nav-tabs">
+      <button class="nav-btn active" data-tab="garage">Garage</button>
+      <button class="nav-btn" data-tab="upgrades">Upgrades</button>
+      <button class="nav-btn race-accent" data-tab="opponents">Race (18)</button>
+      <button class="nav-btn" data-tab="style">Style</button>
+    </div>
+
+    <div class="header-actions">
+      <button class="icon-btn" id="soundBtn">🔊 Audio ON</button>
+      <button class="icon-btn danger" id="resetBtn">Reset</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- GARAGE VIEW -->
+    <section id="garage-view" class="view active">
+      <div class="container">
+        <div class="garage-grid">
+          <div class="card">
+            <div class="card-title">
+              <span>2015 Shelby GT500 &bull; RWD</span>
+              <span id="garPb" style="color:var(--amber);">PB: --</span>
+            </div>
+
+            <div class="preview-box">
+              <canvas id="garagePreview" width="360" height="190"></canvas>
+              <div class="preview-label" id="garInductionTag">5.8L Supercharged V8</div>
+            </div>
+
+            <div class="spec-grid">
+              <div class="spec-box">
+                <div class="spec-label">Horsepower</div>
+                <div class="spec-val num" id="sHp" style="color:#f87171;">662 HP</div>
+              </div>
+              <div class="spec-box">
+                <div class="spec-label">Torque</div>
+                <div class="spec-val num" id="sTq" style="color:#fbbf24;">631 lb-ft</div>
+              </div>
+              <div class="spec-box">
+                <div class="spec-label">Weight</div>
+                <div class="spec-val num" id="sWt">3,850 lbs</div>
+              </div>
+              <div class="spec-box">
+                <div class="spec-label">HP / Ton</div>
+                <div class="spec-val num" id="sPwt" style="color:#93c5fd;">344</div>
+              </div>
+              <div class="spec-box">
+                <div class="spec-label">Traction Grip</div>
+                <div class="spec-val num" id="sGrip" style="color:#38bdf8;">1.00</div>
+              </div>
+              <div class="spec-box">
+                <div class="spec-label">Shift Speed</div>
+                <div class="spec-val num" id="sShift">100%</div>
+              </div>
+              <div class="spec-box">
+                <div class="spec-label">Redline</div>
+                <div class="spec-val num" id="sRedline">7,000</div>
+              </div>
+              <div class="spec-box">
+                <div class="spec-label">Est. 1/4 ET</div>
+                <div class="spec-val num" id="sEt" style="color:#34d399;">11.45 s</div>
+              </div>
+              <div class="spec-box">
+                <div class="spec-label">Est. Trap</div>
+                <div class="spec-val num" id="sTrap" style="color:#60a5fa;">125 MPH</div>
+              </div>
+            </div>
+
+            <div class="stat-bars">
+              <div class="bar-row"><span>POWER</span><div class="bar-track"><div class="bar-fill" id="bPower" style="background:linear-gradient(90deg,#ef4444,#f59e0b);"></div></div><b class="num" id="vPower">30%</b></div>
+              <div class="bar-row"><span>TRACTION</span><div class="bar-track"><div class="bar-fill" id="bGrip" style="background:linear-gradient(90deg,#2563eb,#38bdf8);"></div></div><b class="num" id="vGrip">20%</b></div>
+              <div class="bar-row"><span>WEIGHT</span><div class="bar-track"><div class="bar-fill" id="bWt" style="background:linear-gradient(90deg,#10b981,#6ee7b7);"></div></div><b class="num" id="vWt">18%</b></div>
+              <div class="bar-row"><span>SHIFTING</span><div class="bar-track"><div class="bar-fill" id="bShift" style="background:linear-gradient(90deg,#a855f7,#d8b4fe);"></div></div><b class="num" id="vShift">25%</b></div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <button class="cta-btn blue" id="btnGoUpgrades">Buy Upgrades</button>
+              <button class="cta-btn" id="btnGoRace">Race (18) &rarr;</button>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:14px;">
+            <div class="card">
+              <div class="card-title"><span>Career Telemetry</span><span id="garWins">Wins: 0 / 18</span></div>
+              <div class="spec-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:0;">
+                <div class="spec-box"><div class="spec-label">Personal Best</div><div class="spec-val num" id="statPb" style="color:#34d399;">--</div></div>
+                <div class="spec-box"><div class="spec-label">Best Trap MPH</div><div class="spec-val num" id="statTrap" style="color:#38bdf8;">--</div></div>
+                <div class="spec-box"><div class="spec-label">Total Races</div><div class="spec-val num" id="statRaces">0</div></div>
+                <div class="spec-box"><div class="spec-label">Win Streak</div><div class="spec-val num" id="statStreak" style="color:#fbbf24;">0</div></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-title"><span>Installed Performance Parts</span><span id="installedCount">0 Equipped</span></div>
+              <div class="equipped-list" id="equippedList"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-title"><span>Quick Controls (No Clutch Mechanic!)</span></div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:8px;font-size:0.78rem;color:#cbd5e1;">
+                <div class="spec-box"><span class="kbd">W</span> Gas / Countdown Rev</div>
+                <div class="spec-box"><span class="kbd">S</span> Brake</div>
+                <div class="spec-box"><span class="kbd">A</span> <span class="kbd">D</span> Lane Steer</div>
+                <div class="spec-box"><span class="kbd">P</span> Shift Up (Direct)</div>
+                <div class="spec-box"><span class="kbd">I</span> Shift Down (Direct)</div>
+                <div class="spec-box"><span class="kbd">SPACE</span> Nitrous (if equipped)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- UPGRADES VIEW -->
+    <section id="upgrades-view" class="view">
+      <div class="container">
+        <div class="card">
+          <div class="card-title">
+            <span>Enthusiast Performance Catalog (40 Upgrades)</span>
+            <span style="color:var(--blue-light);font-size:0.74rem;">Stackable Bolt-Ons &amp; Tiered Swaps</span>
+          </div>
+          <div class="cat-tabs" id="catTabs"></div>
+          <div class="parts-grid" id="partsGrid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- OPPONENTS VIEW -->
+    <section id="opponents-view" class="view">
+      <div class="container">
+        <div class="opp-toolbar">
+          <div class="cat-tabs" style="margin-bottom:0;" id="tierFilters"></div>
+          <div style="font-size:0.8rem;color:var(--muted);font-weight:700;" id="oppProgress">Defeated: 0 / 18</div>
+        </div>
+        <div class="opponents-grid" id="opponentsGrid"></div>
+      </div>
+    </section>
+
+    <!-- STYLE VIEW -->
+    <section id="style-view" class="view">
+      <div class="container">
+        <div class="style-grid">
+          <div class="card">
+            <div class="card-title"><span>Live Visual Preview</span><span style="color:var(--muted);">Dynamic Upgrades Shown</span></div>
+            <div class="preview-box" style="height:240px;">
+              <canvas id="stylePreview" width="390" height="240"></canvas>
+              <div class="preview-label">Top-Down GT500 Silhouette</div>
+            </div>
+            <div style="font-size:0.74rem;color:var(--muted);line-height:1.45;">
+              Equipped upgrades visually transform your car: <b>Carbon Hood</b>, <b>Fat Beadlock Slicks &amp; Skinny Fronts</b>, <b>Drag Wing</b>, <b>Wheelie Bars &amp; Dual Parachutes</b>, and <b>Fender/Hood Exhaust Flames</b>.
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title"><span>Paint &amp; Customization Studio</span></div>
+
+            <div class="swatch-group">
+              <div class="swatch-label"><span>Body Paint Preset</span><b id="lblPaintName" style="color:#fff;"></b></div>
+              <div class="swatches" id="paintSwatches"></div>
+            </div>
+
+            <div class="swatch-group">
+              <div class="swatch-label"><span>Dual Racing Stripes</span><b id="lblStripeName" style="color:#fff;"></b></div>
+              <div class="swatches" id="stripeSwatches"></div>
+            </div>
+
+            <div class="swatch-group">
+              <div class="swatch-label"><span>Brake Caliper Color</span><b id="lblCaliperName" style="color:#fff;"></b></div>
+              <div class="swatches" id="caliperSwatches"></div>
+            </div>
+
+            <div class="swatch-group">
+              <div class="swatch-label"><span>Wheel Finish</span></div>
+              <div class="finish-pills" id="wheelFinishes"></div>
+            </div>
+
+            <div class="swatch-group">
+              <div class="swatch-label"><span>Window Tint Level</span></div>
+              <div class="finish-pills" id="tintLevels"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RACE VIEW -->
+    <section id="race-view" class="view">
+      <div class="race-stage">
+        <canvas id="raceCanvas"></canvas>
+
+        <div class="race-top-hud">
+          <div class="prog-card">
+            <div style="display:flex;justify-content:space-between;font-size:0.7rem;font-weight:800;">
+              <span style="color:#f87171;">YOU (GT500)</span>
+              <span style="color:var(--muted);">1/4 MILE &bull; 1,320 FT</span>
+              <span style="color:#7dd3fc;" id="hudOppName">OPPONENT</span>
+            </div>
+            <div class="prog-track">
+              <div class="prog-dot opp" id="progOpp" style="left:0%;"></div>
+              <div class="prog-dot player" id="progPlayer" style="left:0%;"></div>
+            </div>
+          </div>
+
+          <div class="race-top-right">
+            <div class="timer-pill">
+              <small>Elapsed</small>
+              <b class="num" id="hudTimer">0.000s</b>
+            </div>
+            <button class="icon-btn" id="abortRaceBtn" style="padding:10px 12px;background:rgba(11,15,23,0.88);">Abort</button>
+          </div>
+        </div>
+
+        <div class="race-callout" id="raceCallout">3</div>
+
+        <div class="launch-guide" id="launchGuide">
+          <div class="lg-title">
+            <span>Ideal Launch Window</span>
+            <span id="lgRpm" style="color:#fff;">950 RPM</span>
+          </div>
+          <div class="lg-bar">
+            <div class="lg-sweet" id="lgSweet" style="left:42%;width:24%;"></div>
+            <div class="lg-needle" id="lgNeedle" style="left:12%;"></div>
+          </div>
+        </div>
+
+        <div class="race-bottom-hud">
+          <div class="cluster">
+            <canvas id="tachCanvas" width="122" height="102"></canvas>
+            <div class="gear-box">
+              <small>GEAR</small>
+              <div class="gear-num" id="hudGear">N</div>
+            </div>
+            <div class="speed-col">
+              <div class="mph-val num" id="hudMph">0</div>
+              <small style="font-size:0.65rem;color:var(--muted);font-weight:800;letter-spacing:1px;">MPH</small>
+              <div class="shift-pill" id="shiftPill">SHIFT [P]</div>
+            </div>
+            <div class="gauge-col">
+              <div class="mini-gauge">
+                <small><span id="boostLabel">BOOST</span><b id="boostVal" class="num">0 PSI</b></small>
+                <div class="mini-track"><div class="mini-fill" id="boostBar" style="background:linear-gradient(90deg,#2563eb,#38bdf8);"></div></div>
+              </div>
+              <div class="mini-gauge" id="nosGaugeWrap" style="display:none;">
+                <small><span style="color:#c084fc;">NITROUS</span><b id="nosVal" class="num">100%</b></small>
+                <div class="mini-track"><div class="mini-fill" id="nosBar" style="background:linear-gradient(90deg,#9333ea,#38bdf8);width:100%;"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="controls-bar">
+            <span><span class="kbd">W</span> Gas</span>
+            <span><span class="kbd">S</span> Brake</span>
+            <span><span class="kbd">A</span> <span class="kbd">D</span> Steer</span>
+            <span><span class="kbd">P</span> Shift Up</span>
+            <span><span class="kbd">I</span> Shift Down</span>
+            <span id="nosLegend" style="display:none;"><span class="kbd">SPACE</span> Nitrous</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- POST-RACE TIME SLIP MODAL -->
+<div class="modal-backdrop" id="resultModal">
+  <div class="modal">
+    <h2 id="resTitle" style="text-align:center;font-size:1.6rem;font-weight:900;letter-spacing:1px;">VICTORY!</h2>
+    <div id="resSub" style="text-align:center;font-size:0.82rem;color:var(--muted);margin-bottom:4px;">You beat Honda Civic Type R</div>
+
+    <div class="slip-paper">
+      <div class="slip-head">
+        <h3>GT500 DRAG STRIP TIME SLIP</h3>
+        <small id="slipDate">1/4 MILE &bull; OFFICIAL TIMING</small>
+      </div>
+      <table class="slip-table">
+        <thead>
+          <tr><th>METRIC</th><th>YOU (GT500)</th><th id="slipOppHdr">OPPONENT</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Reaction Time</td><td id="slipRtPlayer">0.000s</td><td id="slipRtOpp">0.120s</td></tr>
+          <tr><td>60-Foot Time</td><td id="slip60Player">1.65s</td><td id="slip60Opp">2.05s</td></tr>
+          <tr><td>1/4 Mile ET</td><td id="slipEtPlayer">11.20s</td><td id="slipEtOpp">13.80s</td></tr>
+          <tr><td>Trap Speed</td><td id="slipMphPlayer">127 MPH</td><td id="slipMphOpp">104 MPH</td></tr>
+          <tr><td>Launch Quality</td><td id="slipLaunch" colspan="2">PERFECT</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="payout-list" id="resPayouts"></div>
+    <div style="text-align:center;font-size:1.08rem;font-weight:900;color:#34d399;margin-bottom:12px;" id="resTotal">Total Earned: +$900</div>
+
+    <div class="modal-actions">
+      <button class="btn secondary" id="btnSlipGarage">Garage / Upgrades</button>
+      <button class="btn blue" id="btnSlipRematch">Rematch</button>
+      <button class="btn primary" id="btnSlipNext">Next Opponent</button>
+    </div>
+  </div>
+</div>
+
+<!-- RESET CONFIRM MODAL -->
+<div class="modal-backdrop" id="resetModal">
+  <div class="modal" style="text-align:center;max-width:420px;">
+    <h2 style="font-size:1.35rem;font-weight:900;margin-bottom:6px;">Reset All Progress?</h2>
+    <p style="color:var(--muted);font-size:0.84rem;margin-bottom:16px;">This clears your cash, all 40 upgrades, defeated opponents, paint/style choices, and records.</p>
+    <div class="modal-actions" style="grid-template-columns:1fr 1fr;">
+      <button class="btn secondary" id="btnCancelReset">Cancel</button>
+      <button class="btn primary" id="btnConfirmReset">Yes, Reset</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const SAVE_KEY = 'gt500_drag_tuner_v2';
+
+  // === COSMETICS ===
+  const PAINT_PRESETS = [
+    { name: 'Race Red', hex: '#dc2626' },
+    { name: 'Grabber Blue', hex: '#0284c7' },
+    { name: 'Deep Impact Blue', hex: '#1d4ed8' },
+    { name: 'Shadow Black', hex: '#14171f' },
+    { name: 'Oxford White', hex: '#f1f5f9' },
+    { name: 'Ingot Silver', hex: '#94a3b8' },
+    { name: 'Competition Orange', hex: '#ea580c' },
+    { name: 'Gotta Have It Green', hex: '#16a34a' },
+    { name: 'Triple Yellow', hex: '#eab308' },
+    { name: 'Mystichrome Purple', hex: '#7e22ce' }
+  ];
+
+  const STRIPE_PRESETS = [
+    { name: 'Racing White', hex: '#f8fafc' },
+    { name: 'Matte Black', hex: '#0f172a' },
+    { name: 'Silver Metallic', hex: '#cbd5e1' },
+    { name: 'Crimson Red', hex: '#ef4444' },
+    { name: 'Shelby Blue', hex: '#38bdf8' },
+    { name: 'Champagne Gold', hex: '#f59e0b' },
+    { name: 'Stripe Delete', hex: 'none' }
+  ];
+
+  const CALIPER_PRESETS = [
+    { name: 'Brembo Red', hex: '#ef4444' },
+    { name: 'Shelby Blue', hex: '#2563eb' },
+    { name: 'Track Yellow', hex: '#eab308' },
+    { name: 'Acid Green', hex: '#22c55e' },
+    { name: 'Stealth Black', hex: '#0f172a' },
+    { name: 'Raw Silver', hex: '#cbd5e1' }
+  ];
+
+  const WHEEL_FINISHES = [
+    { id: 'machined', name: 'Machined', color: '#cbd5e1', rim: '#f8fafc' },
+    { id: 'black', name: 'Gloss Black', color: '#111827', rim: '#334155' },
+    { id: 'bronze', name: 'Bronze', color: '#92400e', rim: '#d97706' },
+    { id: 'gold', name: 'Gold Beadlock', color: '#ca8a04', rim: '#fde047' },
+    { id: 'gunmetal', name: 'Gunmetal', color: '#475569', rim: '#94a3b8' }
+  ];
+
+  const TINT_LEVELS = [
+    { id: 'light', name: 'Light (35%)', alpha: 0.65 },
+    { id: 'med', name: 'Medium (20%)', alpha: 0.80 },
+    { id: 'dark', name: 'Limo (5%)', alpha: 0.94 }
+  ];
+
+  // === 40 ENTHUSIAST UPGRADES ===
+  const CATEGORIES = [
+    { id: 'engine', label: 'Engine & Induction (11)' },
+    { id: 'exhaust', label: 'Exhaust (8)' },
+    { id: 'drivetrain', label: 'Drivetrain & Tires (10)' },
+    { id: 'chassis', label: 'Weight & Chassis (11)' }
+  ];
+
+  const PARTS = [
+    // Section 1: Engine & Induction (11)
+    { id: 'eng_cai', cat: 'engine', slot: 'eng_cai', type: 'STACK', name: 'High-Flow Cold Air Intake', cost: 650, hp: 28, tq: 18, wt: -5, desc: 'Oversized conical filter & sealed airbox for crisp throttle response.' },
+    { id: 'eng_tb', cat: 'engine', slot: 'eng_tb', type: 'STACK', name: '67mm Twin-Blade Throttle Body', cost: 950, hp: 35, tq: 25, wt: 0, desc: 'Billet CNC twin-blade unit flows more CFM into the supercharger.' },
+    { id: 'eng_pulley', cat: 'engine', slot: 'eng_pulley', type: 'STACK', name: '2.4" Overdrive Blower Pulley', cost: 1400, hp: 65, tq: 55, wt: 0, whine: 0.25, desc: 'Smaller snout pulley ramps boost earlier with extra supercharger whine.' },
+    { id: 'eng_bal', cat: 'engine', slot: 'eng_bal', type: 'STACK', name: '10% Lower Harmonic Balancer', cost: 1650, hp: 50, tq: 60, wt: 0, desc: 'Overdriven crank pulley stacks extra midrange boost and torque.' },
+    { id: 'eng_e85', cat: 'engine', slot: 'eng_e85', type: 'STACK', name: 'E85 Flex Fuel & 1050cc Injectors', cost: 2600, hp: 95, tq: 85, wt: 0, desc: 'Corn-fed fuel system enables aggressive timing and cooler intake temps.' },
+    { id: 'eng_port', cat: 'engine', slot: 'eng_port', type: 'STACK', name: 'Ported Blower & High-Flow Elbow', cost: 3200, hp: 75, tq: 65, wt: 0, desc: 'CNC-ported case and inlet elbow eliminate airflow restrictions.' },
+    { id: 'eng_cams', cat: 'engine', slot: 'eng_cams', type: 'STACK', name: 'Comp Stage 3 Blower Cams & Springs', cost: 5800, hp: 115, tq: 70, wt: 0, redline: 400, desc: 'Choppy race cams carry power hard up top and raise redline +400 RPM.' },
+    { id: 'eng_whipple', cat: 'engine', slot: 'induction', type: 'TIER 1', name: '3.8L Whipple Twin-Screw Supercharger', cost: 12500, hp: 290, tq: 240, wt: 0, whine: 0.55, desc: 'Massive twin-screw blower delivering brutal instant torque and loud whine.' },
+    { id: 'eng_block', cat: 'engine', slot: 'eng_block', type: 'STACK', name: 'Forged Billet 5.8L Shortblock', cost: 19500, hp: 160, tq: 130, wt: 0, redline: 700, desc: 'Billet rods, forged pistons & steel sleeves built for 2,000+ HP.' },
+    { id: 'eng_tt', cat: 'engine', slot: 'induction', type: 'TIER 2', name: 'Twin 76mm Ball-Bearing Turbo Kit', cost: 34000, hp: 560, tq: 480, wt: 0, isTurbo: true, desc: 'Replaces supercharger with twin billet turbos, spool & BOV flutter.' },
+    { id: 'eng_nos', cat: 'engine', slot: 'eng_nos', type: 'STACK', name: '2-Stage Direct-Port Nitrous Kit', cost: 8500, hp: 0, tq: 0, wt: 0, nitrous: 240, desc: 'Unlocks SPACEBAR +240 HP direct-port nitrous shot during races.' },
+
+    // Section 2: Exhaust (8)
+    { id: 'exh_axle', cat: 'exhaust', slot: 'exh_axle', type: 'STACK', name: 'Resonator Delete & Axle-Back Mufflers', cost: 550, hp: 18, tq: 10, wt: -18, desc: 'Removes restrictive resonators for a deeper modular V8 bark.' },
+    { id: 'exh_catback', cat: 'exhaust', slot: 'exh_catback', type: 'STACK', name: '3" Cat-Back Stainless Race Exhaust', cost: 1200, hp: 32, tq: 22, wt: -25, desc: 'Mandrel-bent 3" tubing cuts backpressure and sheds weight.' },
+    { id: 'exh_hpipe', cat: 'exhaust', slot: 'exh_hpipe', type: 'STACK', name: '3" Off-Road Catless H-Pipe', cost: 1600, hp: 42, tq: 35, wt: -15, pop: 0.25, desc: 'Straight-through midpipe with louder shift pops and bangs.' },
+    { id: 'exh_lt', cat: 'exhaust', slot: 'headers', type: 'TIER 1', name: '1-7/8" Stainless Long-Tube Headers', cost: 2900, hp: 62, tq: 50, wt: -12, desc: 'Long primaries optimize exhaust scavenging across the powerband.' },
+    { id: 'exh_step', cat: 'exhaust', slot: 'headers', type: 'TIER 2', name: '2" Equal-Length Step Headers', cost: 5200, hp: 88, tq: 72, wt: -16, desc: 'Stepped race primaries designed for high-boost big-RPM builds.' },
+    { id: 'exh_ti', cat: 'exhaust', slot: 'exh_dump', type: 'TIER 1', name: 'Titanium Center-Dump Race Exhaust', cost: 9800, hp: 95, tq: 60, wt: -48, flameTier: 1, desc: 'Ultra-light titanium dump system that spits clean shift flames.' },
+    { id: 'exh_fender', cat: 'exhaust', slot: 'exh_dump', type: 'TIER 2', name: 'Twin 4" Fender-Exit Dump Pipes', cost: 18500, hp: 135, tq: 95, wt: -55, flameTier: 2, desc: 'Short front-fender exits shooting massive orange/blue flames.' },
+    { id: 'exh_bullhorn', cat: 'exhaust', slot: 'exh_dump', type: 'TIER 3', name: 'Inconel Bullhorn Hood-Exit Headers', cost: 31000, hp: 185, tq: 140, wt: -65, flameTier: 3, desc: 'Top-tier hood-exit bullhorns spitting ferocious blue/gold fire.' },
+
+    // Section 3: Drivetrain & Tires (10)
+    { id: 'dt_shifter', cat: 'drivetrain', slot: 'dt_shifter', type: 'STACK', name: 'Short-Throw Billet Shifter', cost: 450, hp: 0, tq: 0, wt: 0, shiftBonus: 0.20, desc: 'Tightens throw gates for +20% faster manual P/I shifts.' },
+    { id: 'dt_tires1', cat: 'drivetrain', slot: 'tires', type: 'TIER 1', name: '305mm Street-Comp Drag Radials', cost: 1100, hp: 0, tq: 0, wt: 0, grip: 0.18, tireTier: 1, desc: 'Sticky street-legal compound improves launch traction off the line.' },
+    { id: 'dt_axles', cat: 'drivetrain', slot: 'dt_axles', type: 'STACK', name: 'HD Forged Axle Half-Shafts', cost: 1850, hp: 0, tq: 0, wt: 0, grip: 0.08, desc: 'Hardened shafts handle brutal launches with less bogging.' },
+    { id: 'dt_ds', cat: 'drivetrain', slot: 'dt_ds', type: 'STACK', name: '1-Piece Carbon Fiber Driveshaft', cost: 2400, hp: 0, tq: 0, wt: -22, grip: 0.08, desc: 'Slashes rotational inertia for snappier acceleration response.' },
+    { id: 'dt_gears', cat: 'drivetrain', slot: 'dt_gears', type: 'STACK', name: '3.73 Performance Final Drive Gears', cost: 2200, hp: 0, tq: 0, wt: 0, gearMult: 1.10, desc: 'Shorter 3.73 ring & pinion adds +10% low-end torque punch.' },
+    { id: 'dt_tires2', cat: 'drivetrain', slot: 'tires', type: 'TIER 2', name: '15" Beadlocks & 28" Bias-Ply Slicks', cost: 4600, hp: 0, tq: 0, wt: -12, grip: 0.36, tireTier: 2, desc: 'Visible fat rear beadlock slicks built to wrinkle and dead-hook.' },
+    { id: 'dt_trans1', cat: 'drivetrain', slot: 'trans', type: 'TIER 1', name: 'Built Tremec Magnum XL Drag Trans', cost: 7200, hp: 0, tq: 0, wt: 0, shiftBonus: 0.35, desc: '+35% shift speed with reinforced ratios for high-HP passes.' },
+    { id: 'dt_spool', cat: 'drivetrain', slot: 'dt_spool', type: 'STACK', name: 'Carbon-Carbon Spool Differential', cost: 9500, hp: 0, tq: 0, wt: 0, grip: 0.20, stab: 0.35, desc: 'Locks both rear wheels evenly, cutting RWD torque pull/drift.' },
+    { id: 'dt_trans2', cat: 'drivetrain', slot: 'trans', type: 'TIER 2', name: '6-Speed Sequential Dogbox Trans', cost: 18000, hp: 0, tq: 0, wt: -15, shiftBonus: 0.55, pop: 0.35, desc: '+55% lightning shifts with brutal sequential bang-shift pops.' },
+    { id: 'dt_tires3', cat: 'drivetrain', slot: 'tires', type: 'TIER 3', name: '10.5" Wrinkle-Wall Slicks & Skinny Fronts', cost: 26500, hp: 0, tq: 0, wt: -28, grip: 0.58, tireTier: 3, desc: 'Full drag pack visual swap for maximum Outlaw/Pro-Mod traction.' },
+
+    // Section 4: Weight & Chassis (11)
+    { id: 'ch_batt', cat: 'chassis', slot: 'ch_batt', type: 'STACK', name: 'Lightweight Lithium Race Battery', cost: 550, hp: 0, tq: 0, wt: -34, desc: 'Drops 34 lbs off the nose compared to the factory AGM battery.' },
+    { id: 'ch_seat', cat: 'chassis', slot: 'ch_seat', type: 'STACK', name: 'Rear Seat & Sound Deadening Delete', cost: 400, hp: 0, tq: 0, wt: -85, desc: 'Free up nearly 100 lbs of dead weight from the cabin.' },
+    { id: 'ch_springs', cat: 'chassis', slot: 'ch_springs', type: 'STACK', name: 'Lowering Springs & Control Arm Kit', cost: 1350, hp: 0, tq: 0, wt: -10, grip: 0.08, desc: 'Reduces wheel hop and plants the rear tires on hard launches.' },
+    { id: 'ch_hood', cat: 'chassis', slot: 'ch_hood', type: 'STACK', name: 'Carbon Fiber Ram-Air Hood', cost: 2100, hp: 0, tq: 0, wt: -52, visual: 'carbonHood', desc: 'Dry-carbon vented hood sheds 52 lbs. Visible on your GT500!' },
+    { id: 'ch_coil', cat: 'chassis', slot: 'ch_coil', type: 'STACK', name: 'Drag Spec Adjustable Coilovers', cost: 3800, hp: 0, tq: 0, wt: -28, grip: 0.14, desc: 'Tuned weight transfer squats the rear hard for clean launches.' },
+    { id: 'ch_kmember', cat: 'chassis', slot: 'ch_kmember', type: 'STACK', name: 'Tubular Chromoly K-Member & A-Arms', cost: 4900, hp: 0, tq: 0, wt: -95, desc: 'Cuts massive front-end mass and clears big-tube headers.' },
+    { id: 'ch_lexan', cat: 'chassis', slot: 'ch_lexan', type: 'STACK', name: 'Lexan Polycarbonate Windows', cost: 7400, hp: 0, tq: 0, wt: -110, desc: 'Replaces heavy factory glass with ultra-light drag polycarbonate.' },
+    { id: 'ch_wing', cat: 'chassis', slot: 'ch_wing', type: 'STACK', name: 'Carbon Trunk, Doors & Drag Wing', cost: 8800, hp: 0, tq: 0, wt: -135, visual: 'dragWing', desc: 'Adds visible rear drag wing and drops 135 lbs of steel.' },
+    { id: 'ch_cage', cat: 'chassis', slot: 'ch_cage', type: 'STACK', name: '10-Point Chromoly Roll Cage & Race Seat', cost: 13500, hp: 0, tq: 0, wt: -140, stab: 0.35, desc: 'Lightens interior while adding rock-solid 200+ MPH stability.' },
+    { id: 'ch_wheelie', cat: 'chassis', slot: 'ch_wheelie', type: 'STACK', name: 'Billet Wheelie Bars & Dual Parachutes', cost: 22000, hp: 0, tq: 0, wt: 0, grip: 0.25, visual: 'wheelie', desc: 'Adds visible rear wheelie bars & dual chutes. Big launch hook!' },
+    { id: 'ch_tube', cat: 'chassis', slot: 'ch_tube', type: 'STACK', name: 'Full Carbon Tube-Chassis Conversion', cost: 38000, hp: 0, tq: 0, wt: -360, stab: 0.45, desc: 'Full Pro-Mod weight reduction for 5-second quarter-mile passes.' }
+  ];
+
+  // === 18 TIERED OPPONENTS ===
+  const OPPONENT_TIERS = [
+    { id: 'All', label: 'All (18)' },
+    { id: 'Street', label: 'Street (4)' },
+    { id: 'Muscle', label: 'Muscle/Tuner (4)' },
+    { id: 'Supercar', label: 'Supercar (4)' },
+    { id: 'Outlaw', label: 'Outlaw (3)' },
+    { id: 'Pro-Mod', label: 'Pro-Mod (3)' }
+  ];
+
+  const OPPONENTS = [
+    // Tier 1 — Street Meets
+    { id: 'o1', tier: 'Street', color: '#10b981', name: 'Honda Civic Type R (FK8)', hp: 315, wt: 3120, et: 13.8, payout: 900, body: '#f8fafc', stripe: '#ef4444', style: 'hatch' },
+    { id: 'o2', tier: 'Street', color: '#10b981', name: 'Volkswagen Golf R (Mk8)', hp: 350, wt: 3350, et: 13.1, payout: 1200, body: '#2563eb', stripe: '#0f172a', style: 'hatch' },
+    { id: 'o3', tier: 'Street', color: '#10b981', name: 'Subaru WRX STI', hp: 380, wt: 3450, et: 12.6, payout: 1600, body: '#1d4ed8', stripe: '#eab308', style: 'sedan' },
+    { id: 'o4', tier: 'Street', color: '#10b981', name: 'Nissan Z Nismo', hp: 420, wt: 3520, et: 12.1, payout: 2100, body: '#94a3b8', stripe: '#ef4444', style: 'coupe' },
+    // Tier 2 — Weekend Muscle & Tuners
+    { id: 'o5', tier: 'Muscle', color: '#f59e0b', name: 'Dodge Challenger Scat Pack', hp: 485, wt: 4150, et: 11.6, payout: 2900, body: '#475569', stripe: '#0f172a', style: 'muscle' },
+    { id: 'o6', tier: 'Muscle', color: '#f59e0b', name: 'Chevrolet Camaro ZL1', hp: 650, wt: 3880, et: 11.1, payout: 3900, body: '#eab308', stripe: '#0f172a', style: 'muscle' },
+    { id: 'o7', tier: 'Muscle', color: '#f59e0b', name: 'Toyota GR Supra (Big Turbo)', hp: 710, wt: 3320, et: 10.6, payout: 5200, body: '#ea580c', stripe: '#0f172a', style: 'coupe' },
+    { id: 'o8', tier: 'Muscle', color: '#f59e0b', name: 'Nissan GT-R (FBO E85)', hp: 790, wt: 3780, et: 10.2, payout: 6800, body: '#cbd5e1', stripe: '#ef4444', style: 'coupe' },
+    // Tier 3 — Supercars & Built Street Kings
+    { id: 'o9', tier: 'Supercar', color: '#38bdf8', name: 'Dodge Hellcat Redeye', hp: 880, wt: 4250, et: 9.8, payout: 9000, body: '#7f1d1d', stripe: '#0f172a', style: 'muscle' },
+    { id: 'o10', tier: 'Supercar', color: '#38bdf8', name: 'Audi R8 V10 Twin-Turbo', hp: 980, wt: 3420, et: 9.3, payout: 12000, body: '#e2e8f0', stripe: '#2563eb', style: 'coupe' },
+    { id: 'o11', tier: 'Supercar', color: '#38bdf8', name: 'Porsche 911 Turbo S (Tuned)', hp: 1050, wt: 3520, et: 8.9, payout: 15500, body: '#334155', stripe: '#38bdf8', style: 'coupe' },
+    { id: 'o12', tier: 'Supercar', color: '#38bdf8', name: 'McLaren 765LT (Race Gas)', hp: 1140, wt: 2980, et: 8.4, payout: 20000, body: '#f97316', stripe: '#0f172a', style: 'coupe' },
+    // Tier 4 — Drag Strip Outlaws
+    { id: 'o13', tier: 'Outlaw', color: '#a855f7', name: 'Fox Body Mustang (LS Turbo)', hp: 1320, wt: 2850, et: 7.9, payout: 26000, body: '#0284c7', stripe: '#f8fafc', style: 'muscle' },
+    { id: 'o14', tier: 'Outlaw', color: '#a855f7', name: 'Corvette C8 Z06 (Twin-Turbo)', hp: 1480, wt: 3180, et: 7.4, payout: 34000, body: '#dc2626', stripe: '#0f172a', style: 'coupe' },
+    { id: 'o15', tier: 'Outlaw', color: '#a855f7', name: 'Dodge Viper ACR (Calvo TT)', hp: 1700, wt: 3150, et: 7.0, payout: 45000, body: '#18181b', stripe: '#ef4444', style: 'boss' },
+    // Tier 5 — Pro-Mod Bosses
+    { id: 'o16', tier: 'Pro-Mod', color: '#ef4444', name: '"Midnight" GT-R (Billet Alpha)', hp: 1980, wt: 3050, et: 6.5, payout: 60000, body: '#1e1b4b', stripe: '#38bdf8', style: 'boss' },
+    { id: 'o17', tier: 'Pro-Mod', color: '#ef4444', name: '"Hellfire" Chevy Nova (Pro-Street)', hp: 2250, wt: 2680, et: 6.1, payout: 80000, body: '#450a0a', stripe: '#f59e0b', style: 'boss' },
+    { id: 'o18', tier: 'Pro-Mod', color: '#ef4444', name: '"Apex" Pro-Mod Viper (Final Boss)', hp: 2650, wt: 2420, et: 5.6, payout: 120000, body: '#09090b', stripe: '#ef4444', style: 'boss' }
+  ];
+
+  // === STATE & PERSISTENCE ===
+  function defaultState() {
+    return {
+      cash: 1000,
+      owned: [],
+      equipped: {}, // slot -> partId
+      paint: '#dc2626',
+      stripe: '#f8fafc',
+      caliper: '#ef4444',
+      wheelFinish: 'machined',
+      tint: 'med',
+      wins: [],
+      bestVsOpp: {}, // oppId -> best player ET
+      personalBest: null,
+      bestTrap: 0,
+      streak: 0,
+      totalRaces: 0
+    };
+  }
+
+  let state = loadState();
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return defaultState();
+      return { ...defaultState(), ...JSON.parse(raw) };
+    } catch (e) {
+      return defaultState();
+    }
+  }
+  function saveState() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  function hasVisual(v) {
+    return Object.values(state.equipped).some(pid => {
+      const p = PARTS.find(x => x.id === pid);
+      return p && p.visual === v;
+    });
+  }
+
+  function getCarSpecs() {
+    let hp = 662;
+    let tq = 631;
+    let wt = 3850;
+    let grip = 1.00;
+    let redline = 7000;
+    let gearMult = 1.0;
+    let shiftBonus = 0;
+    let whine = 0.25;
+    let isTurbo = false;
+    let nitrousHp = 0;
+    let flameTier = 0;
+    let tireTier = 0;
+    let popBonus = 0;
+    let stab = 0;
+
+    Object.values(state.equipped).forEach(pid => {
+      const p = PARTS.find(x => x.id === pid);
+      if (!p) return;
+      hp += p.hp || 0;
+      tq += p.tq || 0;
+      wt += p.wt || 0;
+      grip += p.grip || 0;
+      redline += p.redline || 0;
+      if (p.gearMult) gearMult *= p.gearMult;
+      shiftBonus += p.shiftBonus || 0;
+      if (p.whine) whine += p.whine;
+      if (p.isTurbo) isTurbo = true;
+      if (p.nitrous) nitrousHp += p.nitrous;
+      if (p.flameTier && p.flameTier > flameTier) flameTier = p.flameTier;
+      if (p.tireTier && p.tireTier > tireTier) tireTier = p.tireTier;
+      popBonus += p.pop || 0;
+      stab += p.stab || 0;
+    });
+
+    wt = Math.max(2250, wt);
+    const hpPerTon = Math.round(hp / (wt / 2000));
+    const effHp = hp + nitrousHp * 0.45;
+    // Realistic ET curve matching ~11.4s stock down to ~5.4s fully built
+    const estEt = Math.max(5.25, 13.8 - Math.pow(effHp / (wt / 1000), 0.72) * 0.068 - (grip - 1) * 1.15 - (gearMult - 1) * 1.2 - shiftBonus * 0.45);
+    const estTrap = Math.round(92 + Math.pow(effHp / (wt / 1000), 0.58) * 1.95);
+
+    return {
+      hp, tq, wt, grip, redline, gearMult, shiftBonus, whine, isTurbo,
+      nitrousHp, flameTier, tireTier, popBonus, stab, hpPerTon, estEt, estTrap,
+      carbonHood: hasVisual('carbonHood'),
+      dragWing: hasVisual('dragWing'),
+      wheelie: hasVisual('wheelie')
+    };
+  }
+
+  // === WEB AUDIO API SYNTH ===
+  const AudioFX = {
+    ctx: null,
+    enabled: true,
+    started: false,
+    osc1: null, osc2: null, whineOsc: null,
+    engGain: null, whineGain: null, screechGain: null, nosGain: null,
+
+    init() {
+      if (this.started) {
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+        return;
+      }
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        this.ctx = new AC();
+        const lp = this.ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = 540;
+
+        this.engGain = this.ctx.createGain();
+        this.engGain.gain.value = 0;
+
+        this.osc1 = this.ctx.createOscillator();
+        this.osc1.type = 'sawtooth';
+        this.osc1.frequency.value = 55;
+        this.osc2 = this.ctx.createOscillator();
+        this.osc2.type = 'triangle';
+        this.osc2.frequency.value = 110;
+        this.osc1.connect(lp);
+        this.osc2.connect(lp);
+        lp.connect(this.engGain);
+        this.engGain.connect(this.ctx.destination);
+
+        // Whine / Turbo Spool
+        this.whineOsc = this.ctx.createOscillator();
+        this.whineOsc.type = 'sine';
+        this.whineOsc.frequency.value = 500;
+        this.whineGain = this.ctx.createGain();
+        this.whineGain.gain.value = 0;
+        this.whineOsc.connect(this.whineGain);
+        this.whineGain.connect(this.ctx.destination);
+
+        // Noise buffer for tire screech & nitrous hiss
+        const len = this.ctx.sampleRate * 1.5;
+        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+
+        const screechSrc = this.ctx.createBufferSource();
+        screechSrc.buffer = buf; screechSrc.loop = true;
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass'; bp.frequency.value = 1800; bp.Q.value = 3.5;
+        this.screechGain = this.ctx.createGain(); this.screechGain.gain.value = 0;
+        screechSrc.connect(bp); bp.connect(this.screechGain); this.screechGain.connect(this.ctx.destination);
+
+        const nosSrc = this.ctx.createBufferSource();
+        nosSrc.buffer = buf; nosSrc.loop = true;
+        const hpF = this.ctx.createBiquadFilter();
+        hpF.type = 'highpass'; hpF.frequency.value = 3200;
+        this.nosGain = this.ctx.createGain(); this.nosGain.gain.value = 0;
+        nosSrc.connect(hpF); hpF.connect(this.nosGain); this.nosGain.connect(this.ctx.destination);
+
+        this.osc1.start(); this.osc2.start(); this.whineOsc.start();
+        screechSrc.start(); nosSrc.start();
+        this.started = true;
+      } catch (e) {}
+    },
+
+    update(rpm, specs, throttle, wheelspin, nosActive, active) {
+      if (!this.started || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      if (!this.enabled || !active) {
+        this.engGain.gain.setTargetAtTime(0, now, 0.05);
+        this.whineGain.gain.setTargetAtTime(0, now, 0.05);
+        this.screechGain.gain.setTargetAtTime(0, now, 0.05);
+        this.nosGain.gain.setTargetAtTime(0, now, 0.05);
+        return;
+      }
+      const norm = Math.min(1.1, Math.max(0.1, rpm / specs.redline));
+      const baseFreq = 40 + norm * 165;
+      this.osc1.frequency.setTargetAtTime(baseFreq, now, 0.04);
+      this.osc2.frequency.setTargetAtTime(baseFreq * 1.5, now, 0.04);
+      this.engGain.gain.setTargetAtTime(0.045 + throttle * 0.075 + norm * 0.04, now, 0.05);
+
+      if (specs.isTurbo) {
+        this.whineOsc.frequency.setTargetAtTime(650 + norm * 2400, now, 0.08);
+        this.whineGain.gain.setTargetAtTime(throttle ? norm * 0.028 : 0, now, 0.06);
+      } else {
+        this.whineOsc.frequency.setTargetAtTime(380 + norm * 1550, now, 0.05);
+        this.whineGain.gain.setTargetAtTime(throttle ? norm * 0.018 * Math.min(2, specs.whine * 3) : 0.002, now, 0.05);
+      }
+
+      this.screechGain.gain.setTargetAtTime(wheelspin ? 0.06 : 0, now, 0.04);
+      this.nosGain.gain.setTargetAtTime(nosActive ? 0.07 : 0, now, 0.04);
+    },
+
+    beep(freq = 600, dur = 0.14, vol = 0.08) {
+      if (!this.enabled) return;
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = 'sine'; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      o.connect(g); g.connect(this.ctx.destination);
+      o.start(now); o.stop(now + dur + 0.02);
+    },
+
+    shiftPop(isTurbo, popBonus = 0) {
+      if (!this.enabled) return;
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = 'square';
+      o.frequency.setValueAtTime(150 + popBonus * 40, now);
+      o.frequency.exponentialRampToValueAtTime(38, now + 0.10);
+      g.gain.setValueAtTime(0.10 + popBonus * 0.05, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+      o.connect(g); g.connect(this.ctx.destination);
+      o.start(now); o.stop(now + 0.12);
+
+      // Turbo BOV flutter
+      if (isTurbo) {
+        [0, 0.055, 0.11].forEach((d, i) => {
+          setTimeout(() => this.beep(1900 - i * 240, 0.045, 0.035), d * 1000);
+        });
+      }
+    },
+
+    chime(win) {
+      if (!this.enabled) return;
+      const notes = win ? [523, 659, 784, 1046] : [330, 294, 247];
+      notes.forEach((f, i) => setTimeout(() => this.beep(f, 0.22, 0.08), i * 110));
+    }
+  };
+
+  // === HELPERS ===
+  const toastEl = document.getElementById('toast');
+  let toastT = null;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastT);
+    toastT = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+  function money(n) { return '$' + Math.round(n).toLocaleString(); }
+
+  // === DRAW CARS ===
+  function drawGT500(ctx, x, y, w, h, specs, opts = {}) {
+    ctx.save();
+    ctx.translate(x, y);
+    if (opts.angle) ctx.rotate(opts.angle);
+
+    const wFinish = WHEEL_FINISHES.find(f => f.id === state.wheelFinish) || WHEEL_FINISHES[0];
+    const tintObj = TINT_LEVELS.find(t => t.id === state.tint) || TINT_LEVELS[1];
+
+    // Shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.48)';
+    ctx.beginPath();
+    ctx.roundRect(-w/2 + 4, -h/2 + 6, w, h, 8);
+    ctx.fill();
+
+    // Rear wheelie bars & dual parachutes if equipped
+    if (specs.wheelie) {
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-w/2 + 2, -h*0.24); ctx.lineTo(-w/2 - 26, -h*0.18);
+      ctx.moveTo(-w/2 + 2, h*0.24);  ctx.lineTo(-w/2 - 26, h*0.18);
+      ctx.stroke();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(-w/2 - 27, -h*0.18, 3, 0, Math.PI*2);
+      ctx.arc(-w/2 - 27, h*0.18, 3, 0, Math.PI*2);
+      ctx.fill();
+      // Dual chutes
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 1;
+      ctx.fillRect(-w/2 - 8, -h*0.30, 8, h*0.22);
+      ctx.strokeRect(-w/2 - 8, -h*0.30, 8, h*0.22);
+      ctx.fillRect(-w/2 - 8, h*0.08, 8, h*0.22);
+      ctx.strokeRect(-w/2 - 8, h*0.08, 8, h*0.22);
+    }
+
+    // Tires (dynamic drag pack visuals)
+    const rearThick = specs.tireTier >= 2 ? 8 : 5;
+    const rearLen = specs.tireTier >= 2 ? w * 0.24 : w * 0.19;
+    const frontLen = specs.tireTier >= 3 ? w * 0.14 : w * 0.18;
+    const frontThick = specs.tireTier >= 3 ? 3.5 : 5;
+
+    ctx.fillStyle = '#090c10';
+    ctx.fillRect(w*0.22, -h/2 - frontThick + 1, frontLen, frontThick);
+    ctx.fillRect(w*0.22, h/2 - 1, frontLen, frontThick);
+    ctx.fillRect(-w*0.36, -h/2 - rearThick + 2, rearLen, rearThick);
+    ctx.fillRect(-w*0.36, h/2 - 2, rearLen, rearThick);
+
+    // Wheel rim lip + caliper hint
+    ctx.fillStyle = wFinish.rim;
+    ctx.fillRect(-w*0.34, -h/2 - rearThick + 2, rearLen*0.7, 1.5);
+    ctx.fillRect(-w*0.34, h/2 + rearThick - 3.5, rearLen*0.7, 1.5);
+    ctx.fillStyle = state.caliper;
+    ctx.fillRect(w*0.27, -h/2 - 1, 5, 2);
+    ctx.fillRect(w*0.27, h/2 - 1, 5, 2);
+
+    // Main body
+    ctx.fillStyle = state.paint;
+    ctx.beginPath();
+    ctx.roundRect(-w/2, -h/2, w, h, [10, 14, 14, 10]);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Carbon Fiber Hood option
+    if (specs.carbonHood) {
+      ctx.fillStyle = '#181e29';
+      ctx.beginPath();
+      ctx.roundRect(w*0.08, -h*0.42, w*0.36, h*0.84, 5);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      ctx.stroke();
+    }
+
+    // Dual racing stripes
+    if (state.stripe && state.stripe !== 'none') {
+      ctx.fillStyle = state.stripe;
+      ctx.fillRect(-w/2 + 2, -h*0.18, w - 4, h*0.12);
+      ctx.fillRect(-w/2 + 2, h*0.06, w - 4, h*0.12);
+    }
+
+    // Hood scoop / blower / turbo bullhorns
+    if (specs.flameTier === 3) {
+      ctx.fillStyle = '#94a3b8';
+      ctx.beginPath();
+      ctx.arc(w*0.22, -h*0.22, 4.5, 0, Math.PI*2);
+      ctx.arc(w*0.22, h*0.22, 4.5, 0, Math.PI*2);
+      ctx.fill();
+      ctx.fillStyle = '#09090b';
+      ctx.beginPath();
+      ctx.arc(w*0.22, -h*0.22, 2.5, 0, Math.PI*2);
+      ctx.arc(w*0.22, h*0.22, 2.5, 0, Math.PI*2);
+      ctx.fill();
+    } else {
+      ctx.fillStyle = 'rgba(0,0,0,0.58)';
+      ctx.beginPath();
+      ctx.roundRect(w*0.12, -h*0.20, w*0.18, h*0.40, 4);
+      ctx.fill();
+    }
+
+    // Fender exit pipes if tier 2
+    if (specs.flameTier === 2) {
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(w*0.15, -h/2 - 2, 7, 3);
+      ctx.fillRect(w*0.15, h/2 - 1, 7, 3);
+    }
+
+    // Windshield & rear glass
+    ctx.fillStyle = `rgba(10,16,28,${tintObj.alpha})`;
+    ctx.beginPath();
+    ctx.roundRect(-w*0.02, -h*0.38, w*0.16, h*0.76, 4);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.roundRect(-w*0.33, -h*0.35, w*0.13, h*0.70, 3);
+    ctx.fill();
+
+    // Roof
+    ctx.fillStyle = state.paint;
+    ctx.beginPath();
+    ctx.roundRect(-w*0.20, -h*0.36, w*0.20, h*0.72, 3);
+    ctx.fill();
+    if (state.stripe && state.stripe !== 'none') {
+      ctx.fillStyle = state.stripe;
+      ctx.fillRect(-w*0.20, -h*0.18, w*0.20, h*0.12);
+      ctx.fillRect(-w*0.20, h*0.06, w*0.20, h*0.12);
+    }
+
+    // Rear spoiler / Drag wing
+    ctx.fillStyle = specs.dragWing ? '#090c10' : '#111827';
+    if (specs.dragWing) {
+      ctx.fillRect(-w/2 - 4, -h*0.52, 9, h*1.04);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(-w/2 - 5, -h*0.53, 11, 2);
+      ctx.fillRect(-w/2 - 5, h*0.51, 11, 2);
+    } else {
+      ctx.beginPath();
+      ctx.roundRect(-w/2 + 1, -h*0.46, 6, h*0.92, 2);
+      ctx.fill();
+    }
+
+    // Headlights
+    ctx.fillStyle = '#e0f2fe';
+    ctx.fillRect(w/2 - 5, -h*0.40, 5, h*0.17);
+    ctx.fillRect(w/2 - 5, h*0.23, 5, h*0.17);
+
+    // Tri-bar taillights
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(-w/2, -h*0.41, 3, h*0.23);
+    ctx.fillRect(-w/2, h*0.18, 3, h*0.23);
+
+    if (opts.braking) {
+      ctx.fillStyle = 'rgba(239,68,68,0.58)';
+      ctx.beginPath();
+      ctx.arc(-w/2 - 3, -h*0.29, 9, 0, Math.PI*2);
+      ctx.arc(-w/2 - 3, h*0.29, 9, 0, Math.PI*2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  function drawOpponentCar(ctx, x, y, w, h, opp) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.beginPath();
+    ctx.roundRect(-w/2 + 3, -h/2 + 5, w, h, 7);
+    ctx.fill();
+
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(w*0.20, -h/2 - 2, w*0.18, 4);
+    ctx.fillRect(w*0.20, h/2 - 2, w*0.18, 4);
+    ctx.fillRect(-w*0.35, -h/2 - 2, w*0.20, 5);
+    ctx.fillRect(-w*0.35, h/2 - 3, w*0.20, 5);
+
+    ctx.fillStyle = opp.body;
+    ctx.beginPath();
+    ctx.roundRect(-w/2, -h/2, w, h, opp.style === 'hatch' ? 10 : [8, 15, 15, 8]);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.fillStyle = opp.stripe;
+    ctx.fillRect(-w/2 + 3, -h*0.07, w - 6, h*0.14);
+
+    ctx.fillStyle = '#0b1220';
+    ctx.beginPath();
+    ctx.roundRect(-w*0.02, -h*0.36, w*0.16, h*0.72, 3);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.roundRect(-w*0.31, -h*0.34, w*0.12, h*0.68, 3);
+    ctx.fill();
+
+    if (opp.style === 'boss' || opp.style === 'coupe' || opp.style === 'hatch') {
+      ctx.fillStyle = '#09090b';
+      ctx.fillRect(-w/2 - 3, -h*0.49, 6, h*0.98);
+    }
+    if (opp.style === 'boss') {
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-w/2, -h*0.20); ctx.lineTo(-w/2 - 16, -h*0.16);
+      ctx.moveTo(-w/2, h*0.20);  ctx.lineTo(-w/2 - 16, h*0.16);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = '#fef08a';
+    ctx.fillRect(w/2 - 4, -h*0.38, 4, h*0.16);
+    ctx.fillRect(w/2 - 4, h*0.22, 4, h*0.16);
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(-w/2, -h*0.38, 3, h*0.20);
+    ctx.fillRect(-w/2, h*0.18, 3, h*0.20);
+
+    ctx.restore();
+  }
+
+  // === RENDER UI ===
+  let activeCat = 'engine';
+  let activeTier = 'All';
+
+  function updateHeader() {
+    const s = getCarSpecs();
+    document.getElementById('hdrCash').textContent = money(state.cash);
+    document.getElementById('hdrHp').textContent = s.hp.toLocaleString();
+    document.getElementById('hdrWt').textContent = s.wt.toLocaleString();
+    document.getElementById('hdrEt').textContent = s.estEt.toFixed(2) + 's';
+    document.getElementById('hdrStreak').textContent = `🔥 ${state.streak} Streak`;
+  }
+
+  function renderPreview(canvasId, wCar, hCar) {
+    const c = document.getElementById(canvasId);
+    if (!c) return;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, c.width, c.height);
+    const grd = ctx.createRadialGradient(c.width/2, c.height/2, 8, c.width/2, c.height/2, 170);
+    grd.addColorStop(0, 'rgba(56,189,248,0.14)');
+    grd.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = grd;
+    ctx.fillRect(0, 0, c.width, c.height);
+    drawGT500(ctx, c.width/2 + 6, c.height/2, wCar, hCar, getCarSpecs());
+  }
+
+  function renderGarage() {
+    updateHeader();
+    const s = getCarSpecs();
+    document.getElementById('garPb').textContent = state.personalBest ? `PB: ${state.personalBest.toFixed(3)}s` : 'PB: --';
+    document.getElementById('garInductionTag').textContent = s.isTurbo ? 'Twin 76mm Turbocharged 5.8L V8' : (state.equipped.induction === 'eng_whipple' ? '3.8L Whipple Supercharged V8' : '5.8L Supercharged V8');
+    document.getElementById('sHp').textContent = `${s.hp.toLocaleString()} HP`;
+    document.getElementById('sTq').textContent = `${s.tq.toLocaleString()} lb-ft`;
+    document.getElementById('sWt').textContent = `${s.wt.toLocaleString()} lbs`;
+    document.getElementById('sPwt').textContent = `${s.hpPerTon.toLocaleString()}`;
+    document.getElementById('sGrip').textContent = s.grip.toFixed(2);
+    document.getElementById('sShift').textContent = Math.round((1 + s.shiftBonus) * 100) + '%';
+    document.getElementById('sRedline').textContent = s.redline.toLocaleString();
+    document.getElementById('sEt').textContent = s.estEt.toFixed(2) + ' s';
+    document.getElementById('sTrap').textContent = s.estTrap + ' MPH';
+
+    const pPct = Math.min(100, Math.round((s.hp / 2200) * 100));
+    const gPct = Math.min(100, Math.round(((s.grip - 0.8) / 1.8) * 100));
+    const wPct = Math.min(100, Math.round(((4000 - s.wt) / 1600) * 100));
+    const shPct = Math.min(100, Math.round((s.shiftBonus / 0.85) * 100 + 20));
+    document.getElementById('bPower').style.width = pPct + '%'; document.getElementById('vPower').textContent = pPct + '%';
+    document.getElementById('bGrip').style.width = Math.max(8, gPct) + '%'; document.getElementById('vGrip').textContent = Math.max(8, gPct) + '%';
+    document.getElementById('bWt').style.width = Math.max(8, wPct) + '%'; document.getElementById('vWt').textContent = Math.max(8, wPct) + '%';
+    document.getElementById('bShift').style.width = shPct + '%'; document.getElementById('vShift').textContent = shPct + '%';
+
+    document.getElementById('garWins').textContent = `Wins: ${state.wins.length} / ${OPPONENTS.length}`;
+    document.getElementById('statPb').textContent = state.personalBest ? state.personalBest.toFixed(3) + 's' : '--';
+    document.getElementById('statTrap').textContent = state.bestTrap ? state.bestTrap + ' MPH' : '--';
+    document.getElementById('statRaces').textContent = state.totalRaces;
+    document.getElementById('statStreak').textContent = state.streak;
+
+    const eqIds = Object.values(state.equipped);
+    document.getElementById('installedCount').textContent = `${eqIds.length} Equipped`;
+    const listEl = document.getElementById('equippedList');
+    if (eqIds.length === 0) {
+      listEl.innerHTML = '<span style="color:var(--muted);font-size:0.78rem;">Stock 2015 Shelby GT500. Head to Upgrades to build your car!</span>';
+    } else {
+      listEl.innerHTML = eqIds.map(id => {
+        const p = PARTS.find(x => x.id === id);
+        return p ? `<span class="eq-tag">✓ ${p.name}</span>` : '';
+      }).join('');
+    }
+
+    renderPreview('garagePreview', 196, 86);
+  }
+
+  function renderUpgrades() {
+    updateHeader();
+    const ct = document.getElementById('catTabs');
+    ct.innerHTML = '';
+    CATEGORIES.forEach(c => {
+      const b = document.createElement('button');
+      b.className = 'cat-btn' + (activeCat === c.id ? ' active' : '');
+      b.textContent = c.label;
+      b.onclick = () => { activeCat = c.id; renderUpgrades(); };
+      ct.appendChild(b);
+    });
+
+    const grid = document.getElementById('partsGrid');
+    grid.innerHTML = '';
+    PARTS.filter(p => p.cat === activeCat).forEach(p => {
+      const owned = state.owned.includes(p.id);
+      const equipped = state.equipped[p.slot] === p.id;
+      const card = document.createElement('div');
+      card.className = 'part-card' + (equipped ? ' equipped' : owned ? ' owned' : '');
+
+      const chips = [];
+      if (p.hp) chips.push(`<span class="chip">+${p.hp} HP</span>`);
+      if (p.tq) chips.push(`<span class="chip amber">+${p.tq} lb-ft</span>`);
+      if (p.wt < 0) chips.push(`<span class="chip green">${p.wt} lbs</span>`);
+      if (p.grip) chips.push(`<span class="chip">+${p.grip.toFixed(2)} Grip</span>`);
+      if (p.redline) chips.push(`<span class="chip amber">+${p.redline} RPM</span>`);
+      if (p.shiftBonus) chips.push(`<span class="chip purple">+${Math.round(p.shiftBonus*100)}% Shift</span>`);
+      if (p.gearMult) chips.push(`<span class="chip amber">3.73 Gears</span>`);
+      if (p.nitrous) chips.push(`<span class="chip purple">+${p.nitrous} HP Shot</span>`);
+      if (p.flameTier) chips.push(`<span class="chip red">Flames T${p.flameTier}</span>`);
+
+      let btnHtml = '';
+      if (equipped) {
+        btnHtml = `<button class="part-btn equipped" data-act="unequip" data-id="${p.id}">✓ Equipped (Click to Remove)</button>`;
+      } else if (owned) {
+        btnHtml = `<button class="part-btn equip" data-act="equip" data-id="${p.id}">Equip Owned Part</button>`;
+      } else {
+        const dis = state.cash < p.cost ? 'disabled' : '';
+        btnHtml = `<button class="part-btn buy" data-act="buy" data-id="${p.id}" ${dis}>Buy &amp; Equip &bull; ${money(p.cost)}</button>`;
+      }
+
+      card.innerHTML = `
+        <div>
+          <div class="part-head">
+            <div class="part-name">${p.name}</div>
+            <span class="part-badge ${p.type === 'STACK' ? 'badge-stack' : 'badge-tier'}">${p.type}</span>
+          </div>
+          <div class="part-desc" style="margin:6px 0 8px;">${p.desc}</div>
+          <div class="part-chips">${chips.join('')}</div>
+        </div>
+        ${btnHtml}
+      `;
+      grid.appendChild(card);
+    });
+
+    grid.querySelectorAll('button[data-act]').forEach(btn => {
+      btn.onclick = () => {
+        const p = PARTS.find(x => x.id === btn.dataset.id);
+        if (!p) return;
+        const act = btn.dataset.act;
+        if (act === 'buy') {
+          if (state.cash < p.cost) return;
+          state.cash -= p.cost;
+          if (!state.owned.includes(p.id)) state.owned.push(p.id);
+          state.equipped[p.slot] = p.id;
+          showToast(`Bought & installed ${p.name}!`);
+          AudioFX.beep(780, 0.12, 0.06);
+        } else if (act === 'equip') {
+          state.equipped[p.slot] = p.id;
+          showToast(`Equipped ${p.name}`);
+          AudioFX.beep(620, 0.08, 0.05);
+        } else if (act === 'unequip') {
+          delete state.equipped[p.slot];
+          showToast(`Removed ${p.name}`);
+        }
+        saveState();
+        renderUpgrades();
+      };
+    });
+  }
+
+  function renderOpponents() {
+    updateHeader();
+    const s = getCarSpecs();
+    document.getElementById('oppProgress').textContent = `Defeated: ${state.wins.length} / ${OPPONENTS.length}`;
+
+    const tf = document.getElementById('tierFilters');
+    tf.innerHTML = '';
+    OPPONENT_TIERS.forEach(t => {
+      const b = document.createElement('button');
+      b.className = 'cat-btn' + (activeTier === t.id ? ' active' : '');
+      b.textContent = t.label;
+      b.onclick = () => { activeTier = t.id; renderOpponents(); };
+      tf.appendChild(b);
+    });
+
+    const grid = document.getElementById('opponentsGrid');
+    grid.innerHTML = '';
+    const list = activeTier === 'All' ? OPPONENTS : OPPONENTS.filter(o => o.tier === activeTier);
+    list.forEach(o => {
+      const beaten = state.wins.includes(o.id);
+      const diffGap = o.et - s.estEt;
+      let diffLabel = 'Fair', diffCol = '#f59e0b';
+      if (diffGap > 0.6) { diffLabel = 'Easy'; diffCol = '#10b981'; }
+      else if (diffGap < -0.5) { diffLabel = o.tier === 'Pro-Mod' ? 'Boss' : 'Tough'; diffCol = '#ef4444'; }
+
+      const bestVs = state.bestVsOpp[o.id];
+      const card = document.createElement('div');
+      card.className = 'opp-card' + (beaten ? ' beaten' : '');
+      card.innerHTML = `
+        <div class="opp-top">
+          <span class="tier-tag" style="background:${o.color}22;color:${o.color};border:1px solid ${o.color}66;">${o.tier}</span>
+          <span class="diff-tag" style="background:${diffCol}22;color:${diffCol};border:1px solid ${diffCol}55;">${diffLabel}</span>
+        </div>
+        <div class="opp-preview"><canvas id="op_${o.id}" width="240" height="54"></canvas></div>
+        <div class="opp-name">${o.name}</div>
+        <div class="opp-specs num">
+          <div><b>${o.hp.toLocaleString()}</b>HP</div>
+          <div><b>${o.wt.toLocaleString()}</b>LBS</div>
+          <div><b>${o.et.toFixed(1)}s</b>ET</div>
+        </div>
+        <div class="opp-meta">
+          <span>${beaten ? '<b style="color:#34d399;">✓ Defeated</b>' : 'Unbeaten'} ${bestVs ? `(${bestVs.toFixed(2)}s)` : ''}</span>
+          <span class="opp-payout num">${money(o.payout)}</span>
+        </div>
+        <button class="cta-btn" style="padding:8px;font-size:0.78rem;" data-opp="${o.id}">${beaten ? 'Rematch (80%)' : 'Race Now'}</button>
+      `;
+      grid.appendChild(card);
+
+      const oc = card.querySelector(`#op_${o.id}`);
+      if (oc) {
+        const octx = oc.getContext('2d');
+        drawOpponentCar(octx, oc.width/2, oc.height/2, 84, 34, o);
+      }
+    });
+
+    grid.querySelectorAll('button[data-opp]').forEach(btn => {
+      btn.onclick = () => {
+        const opp = OPPONENTS.find(o => o.id === btn.dataset.opp);
+        if (opp) startRace(opp);
+      };
+    });
+  }
+
+  function renderStyle() {
+    updateHeader();
+    renderPreview('stylePreview', 236, 102);
+
+    const buildSwatches = (id, list, current, labelId, key) => {
+      const wrap = document.getElementById(id);
+      wrap.innerHTML = '';
+      const activeObj = list.find(x => x.hex === current);
+      if (labelId) document.getElementById(labelId).textContent = activeObj ? activeObj.name : '';
+      list.forEach(item => {
+        const b = document.createElement('button');
+        b.className = 'swatch' + (current === item.hex ? ' active' : '');
+        b.title = item.name;
+        b.style.background = item.hex === 'none'
+          ? 'linear-gradient(135deg,#334155 44%,#ef4444 44%,#ef4444 56%,#334155 56%)'
+          : item.hex;
+        b.onclick = () => { state[key] = item.hex; saveState(); renderStyle(); };
+        wrap.appendChild(b);
+      });
+    };
+
+    buildSwatches('paintSwatches', PAINT_PRESETS, state.paint, 'lblPaintName', 'paint');
+    buildSwatches('stripeSwatches', STRIPE_PRESETS, state.stripe, 'lblStripeName', 'stripe');
+    buildSwatches('caliperSwatches', CALIPER_PRESETS, state.caliper, 'lblCaliperName', 'caliper');
+
+    const wf = document.getElementById('wheelFinishes');
+    wf.innerHTML = '';
+    WHEEL_FINISHES.forEach(f => {
+      const b = document.createElement('button');
+      b.className = 'finish-btn' + (state.wheelFinish === f.id ? ' active' : '');
+      b.textContent = f.name;
+      b.onclick = () => { state.wheelFinish = f.id; saveState(); renderStyle(); };
+      wf.appendChild(b);
+    });
+
+    const tl = document.getElementById('tintLevels');
+    tl.innerHTML = '';
+    TINT_LEVELS.forEach(t => {
+      const b = document.createElement('button');
+      b.className = 'finish-btn' + (state.tint === t.id ? ' active' : '');
+      b.textContent = t.name;
+      b.onclick = () => { state.tint = t.id; saveState(); renderStyle(); };
+      tl.appendChild(b);
+    });
+  }
+
+  // === TABS ===
+  function switchTab(tab) {
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById(tab + '-view').classList.add('active');
+    if (tab !== 'race') {
+      raceActive = false;
+      AudioFX.update(0, getCarSpecs(), 0, false, false, false);
+    }
+    if (tab === 'garage') renderGarage();
+    if (tab === 'upgrades') renderUpgrades();
+    if (tab === 'opponents') renderOpponents();
+    if (tab === 'style') renderStyle();
+    if (tab === 'race') resizeRaceCanvas();
+  }
+
+  document.querySelectorAll('.nav-btn').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+  document.getElementById('btnGoUpgrades').onclick = () => switchTab('upgrades');
+  document.getElementById('btnGoRace').onclick = () => switchTab('opponents');
+  document.getElementById('abortRaceBtn').onclick = () => switchTab('opponents');
+
+  document.getElementById('soundBtn').onclick = (e) => {
+    AudioFX.enabled = !AudioFX.enabled;
+    e.currentTarget.textContent = AudioFX.enabled ? '🔊 Audio ON' : '🔇 Audio OFF';
+    if (!AudioFX.enabled) AudioFX.update(0, getCarSpecs(), 0, false, false, false);
+  };
+
+  document.getElementById('resetBtn').onclick = () => document.getElementById('resetModal').classList.add('open');
+  document.getElementById('btnCancelReset').onclick = () => document.getElementById('resetModal').classList.remove('open');
+  document.getElementById('btnConfirmReset').onclick = () => {
+    state = defaultState();
+    saveState();
+    document.getElementById('resetModal').classList.remove('open');
+    renderGarage();
+    renderUpgrades();
+    renderOpponents();
+    renderStyle();
+    showToast('Progress reset to stock 2015 GT500');
+  };
+
+  // === DRAG STRIP ENGINE ===
+  const TRACK_M = 402.336;
+  const PX_PER_M = 13.5;
+  const TRACK_PX = TRACK_M * PX_PER_M;
+  const START_X = 220;
+  const GEAR_RATIOS = [0, 3.66, 2.43, 1.69, 1.32, 1.00, 0.74];
+
+  const raceCanvas = document.getElementById('raceCanvas');
+  const rctx = raceCanvas.getContext('2d');
+  const tachCanvas = document.getElementById('tachCanvas');
+  const tctx = tachCanvas.getContext('2d');
+
+  let currentOpp = OPPONENTS[0];
+  let raceActive = false;
+  let phase = 'idle'; // countdown | racing | finished
+  let countdown = 0;
+  let lastBeep = 4;
+  let elapsed = 0;
+  let rafId = null;
+  let lastTs = 0;
+  let keys = {};
+
+  let player = {};
+  let oppCar = {};
+  let particles = [];
+  let skidMarks = [];
+  let calloutTimer = 0;
+  let shiftCut = 0;
+  let cleanShifts = 0;
+  let launchRating = 'GOOD';
+  let launchBonus = 0;
+  let reactionTime = 0.08;
+  let player60 = 0;
+  let trapMph = 0;
+
+  function resizeRaceCanvas() {
+    const p = raceCanvas.parentElement;
+    if (!p) return;
+    raceCanvas.width = Math.max(320, p.clientWidth);
+    raceCanvas.height = Math.max(300, p.clientHeight);
+  }
+  window.addEventListener('resize', resizeRaceCanvas);
+
+  function getRoadCy() { return raceCanvas.height * 0.52; }
+  function getRoadHalfH() { return Math.min(132, raceCanvas.height * 0.25); }
+
+  function showCallout(txt, color = '#fff', dur = 0.85) {
+    const el = document.getElementById('raceCallout');
+    el.textContent = txt;
+    el.style.color = color;
+    el.classList.add('show');
+    calloutTimer = dur;
+  }
+
+  function startRace(opp) {
+    AudioFX.init();
+    currentOpp = opp;
+    switchTab('race');
+    resizeRaceCanvas();
+    const specs = getCarSpecs();
+
+    document.getElementById('hudOppName').textContent = opp.name.toUpperCase();
+    document.getElementById('resultModal').classList.remove('open');
+    document.getElementById('boostLabel').textContent = specs.isTurbo ? 'BOOST (TT)' : 'BLOWER';
+    document.getElementById('nosGaugeWrap').style.display = specs.nitrousHp > 0 ? 'block' : 'none';
+    document.getElementById('nosLegend').style.display = specs.nitrousHp > 0 ? 'inline' : 'none';
+    document.getElementById('launchGuide').classList.add('show');
+
+    const sweetStart = Math.round(((3000) / specs.redline) * 100);
+    const sweetW = Math.round((1600 / specs.redline) * 100);
+    document.getElementById('lgSweet').style.left = sweetStart + '%';
+    document.getElementById('lgSweet').style.width = sweetW + '%';
+
+    const oppVar = (Math.random() - 0.5) * 0.24; // +-0.12s
+    player = {
+      x: 0, y: 0.55, vx: 0, vy: 0, angle: 0,
+      rpm: 950, gear: 0, wheelspin: false, sway: 0,
+      nos: 100, nosActive: false, finished: false, finishTime: 0
+    };
+    oppCar = {
+      x: 0, y: -0.52, targetEt: Math.max(4.8, opp.et + oppVar),
+      rt: 0.04 + Math.random() * 0.14, finished: false, finishTime: 0
+    };
+
+    particles = [];
+    skidMarks = [];
+    elapsed = 0;
+    countdown = 3.2;
+    lastBeep = 4;
+    shiftCut = 0;
+    cleanShifts = 0;
+    launchRating = 'GOOD';
+    launchBonus = 0;
+    player60 = 0;
+    trapMph = 0;
+    reactionTime = +(0.02 + Math.random() * 0.12).toFixed(3);
+    phase = 'countdown';
+    raceActive = true;
+
+    updateGearUi();
+    showCallout('STAGE', '#f59e0b', 1.1);
+    lastTs = performance.now();
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function updateGearUi(pop = false) {
+    const el = document.getElementById('hudGear');
+    el.textContent = player.gear === 0 ? 'N' : player.gear;
+    if (pop) {
+      el.classList.add('pop');
+      setTimeout(() => el.classList.remove('pop'), 110);
+    }
+  }
+
+  function spawnFlames(tier = 1) {
+    const specs = getCarSpecs();
+    const px = START_X + player.x * PX_PER_M;
+    const py = getRoadCy() + player.y * (getRoadHalfH() * 0.72);
+    const count = tier >= 3 ? 14 : tier >= 2 ? 10 : 6;
+    const ox = tier === 3 ? px + 20 : tier === 2 ? px + 14 : px - 46;
+    for (let i = 0; i < count; i++) {
+      particles.push({
+        x: ox + (Math.random() - 0.5) * 6,
+        y: py + (Math.random() > 0.5 ? 16 : -16),
+        vx: -110 - Math.random() * 170,
+        vy: (Math.random() - 0.5) * (tier >= 2 ? 70 : 35),
+        life: 0.16 + Math.random() * 0.14,
+        maxLife: 0.30,
+        size: 3 + Math.random() * (tier >= 2 ? 6 : 4),
+        color: tier >= 3 ? (Math.random() > 0.45 ? '#38bdf8' : '#fde047') : (Math.random() > 0.4 ? '#fb923c' : '#fef08a')
+      });
+    }
+    AudioFX.shiftPop(specs.isTurbo, specs.popBonus);
+  }
+
+  function spawnSmoke(x, y, scale = 1) {
+    particles.push({
+      x: x - 34,
+      y: y + (Math.random() > 0.5 ? 15 : -15),
+      vx: -35 - Math.random() * 35,
+      vy: (Math.random() - 0.5) * 26,
+      life: 0.42 + Math.random() * 0.30,
+      maxLife: 0.72,
+      size: 6 + Math.random() * 8 * scale,
+      color: 'rgba(226,232,240,0.48)'
+    });
+  }
+
+  function spawnSparks(x, y) {
+    for (let i = 0; i < 6; i++) {
+      particles.push({
+        x, y,
+        vx: -90 - Math.random() * 120,
+        vy: (Math.random() - 0.5) * 140,
+        life: 0.22,
+        maxLife: 0.22,
+        size: 2.5,
+        color: '#fde047'
+      });
+    }
+  }
+
+  function shiftUp() {
+    if (!raceActive || phase === 'finished') return;
+    const specs = getCarSpecs();
+    if (player.gear < 6) {
+      const wasOptimal = player.gear > 0 && player.rpm >= specs.redline * 0.80 && player.rpm <= specs.redline * 0.99;
+      if (wasOptimal) cleanShifts++;
+      player.gear++;
+      if (player.gear > 1) {
+        const drop = GEAR_RATIOS[player.gear] / GEAR_RATIOS[player.gear - 1];
+        player.rpm = Math.max(1200, Math.min(specs.redline, player.rpm * drop));
+        shiftCut = Math.max(0.03, 0.11 - specs.shiftBonus * 0.10);
+        spawnFlames(specs.flameTier || 1);
+      } else {
+        AudioFX.beep(260, 0.05, 0.05);
+      }
+      updateGearUi(true);
+    }
+  }
+
+  function shiftDown() {
+    if (!raceActive || phase === 'finished') return;
+    const specs = getCarSpecs();
+    if (player.gear > 0) {
+      player.gear--;
+      if (player.gear > 0) {
+        const rise = GEAR_RATIOS[player.gear] / GEAR_RATIOS[player.gear + 1];
+        player.rpm = Math.min(specs.redline, Math.max(1400, player.rpm * rise));
+        spawnFlames(specs.flameTier || 1);
+      } else {
+        AudioFX.beep(200, 0.05, 0.04);
+      }
+      updateGearUi(true);
+    }
+  }
+
+  window.addEventListener('keydown', (e) => {
+    const k = e.key.toLowerCase();
+    if (k === ' ' && raceActive) e.preventDefault();
+    if (['w', 'a', 's', 'd', 'p', 'i', ' '].includes(k)) keys[k] = true;
+    if (e.repeat) return;
+    if (k === 'p') shiftUp();
+    if (k === 'i') shiftDown();
+  });
+
+  window.addEventListener('keyup', (e) => {
+    keys[e.key.toLowerCase()] = false;
+  });
+
+  function loop(ts) {
+    if (!raceActive) return;
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    updateRace(dt);
+    drawRace();
+    drawTach();
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function updateRace(dt) {
+    const specs = getCarSpecs();
+    const throttle = keys['w'] ? 1 : 0;
+    const brake = keys['s'] ? 1 : 0;
+
+    if (calloutTimer > 0) {
+      calloutTimer -= dt;
+      if (calloutTimer <= 0) document.getElementById('raceCallout').classList.remove('show');
+    }
+
+    if (phase === 'countdown') {
+      countdown -= dt;
+      if (throttle) {
+        player.rpm = Math.min(specs.redline - 100, player.rpm + 5000 * dt);
+        if (Math.random() < 0.25) spawnSmoke(START_X, getRoadCy() + player.y * (getRoadHalfH() * 0.72), 0.5);
+      } else {
+        player.rpm = Math.max(950, player.rpm - 3200 * dt);
+      }
+      document.getElementById('lgRpm').textContent = Math.round(player.rpm) + ' RPM';
+      document.getElementById('lgNeedle').style.left = Math.min(100, (player.rpm / specs.redline) * 100) + '%';
+
+      const step = Math.ceil(countdown);
+      if (step !== lastBeep && step >= 1 && step <= 3) {
+        lastBeep = step;
+        showCallout(String(step), '#f59e0b', 0.9);
+        AudioFX.beep(520, 0.14, 0.08);
+      }
+
+      if (countdown <= 0) {
+        phase = 'racing';
+        document.getElementById('launchGuide').classList.remove('show');
+        AudioFX.beep(960, 0.28, 0.12);
+        if (player.rpm >= 3000 && player.rpm <= 4600) {
+          launchRating = 'PERFECT'; launchBonus = 300; player.vx = 5.5;
+          showCallout('GO! PERFECT LAUNCH', '#10b981', 1.0);
+        } else if (player.rpm >= 2200 && player.rpm < 5600) {
+          launchRating = 'GREAT'; launchBonus = 150; player.vx = 3.8;
+          showCallout('GO! GREAT LAUNCH', '#38bdf8', 0.9);
+        } else if (player.rpm >= 5600) {
+          launchRating = 'WHEELSPIN'; launchBonus = 0; player.vx = 2.0;
+          showCallout('GO! WHEELSPIN', '#f59e0b', 0.9);
+        } else {
+          launchRating = 'BOGGED'; launchBonus = 0; player.vx = 1.2;
+          showCallout('GO!', '#10b981', 0.7);
+        }
+      }
+      AudioFX.update(player.rpm, specs, throttle, false, false, true);
+      return;
+    }
+
+    if (phase === 'racing') {
+      elapsed += dt;
+      if (shiftCut > 0) shiftCut -= dt;
+
+      // Nitrous check
+      player.nosActive = !!(specs.nitrousHp > 0 && keys[' '] && player.nos > 0 && throttle);
+      if (player.nosActive) {
+        player.nos = Math.max(0, player.nos - 28 * dt);
+        if (Math.random() < 0.4) spawnFlames(3);
+      }
+
+      // Dynamic gearing scale so 1->6 shifts stay fun from 662 HP to 2,600+ HP
+      const topSpeedScale = 1 + Math.max(0, (specs.hp - 662) / 2600);
+      const ratio = GEAR_RATIOS[player.gear];
+
+      if (player.gear === 0) {
+        player.rpm = throttle ? Math.min(specs.redline, player.rpm + 5400 * dt) : Math.max(950, player.rpm - 3500 * dt);
+        player.vx = Math.max(0, player.vx - 2.2 * dt);
+        player.wheelspin = false;
+      } else {
+        const wheelRpm = (player.vx / topSpeedScale) * 116 * ratio * specs.gearMult;
+        if (throttle && shiftCut <= 0) {
+          const effHp = specs.hp + (player.nosActive ? specs.nitrousHp : 0);
+          const pw = effHp / (specs.wt / 1000);
+          const rpmCurve = 0.70 + 0.34 * Math.sin(Math.min(1, player.rpm / specs.redline) * Math.PI);
+          let accel = Math.pow(pw, 0.88) * 0.145 * (ratio / 2.2) * specs.gearMult * rpmCurve;
+
+          if (player.rpm >= specs.redline) {
+            accel *= 0.18;
+            player.rpm = specs.redline - 180;
+            if (Math.random() < 0.18) spawnFlames(specs.flameTier || 1);
+          }
+
+          // Wheelspin & RWD torque pull
+          if (player.gear <= 2 && player.vx < 26 && accel > 12 + specs.grip * 14) {
+            player.wheelspin = true;
+            accel *= Math.min(1, 0.65 + specs.grip * 0.18);
+            const pullForce = Math.max(0.1, 1.0 - specs.stab) * 1.1;
+            player.sway += (Math.random() - 0.5) * pullForce * dt;
+            const px = START_X + player.x * PX_PER_M;
+            const py = getRoadCy() + player.y * (getRoadHalfH() * 0.72);
+            spawnSmoke(px, py, 1.1);
+            skidMarks.push({ x: px - 36, y: py + 15 }, { x: px - 36, y: py - 15 });
+          } else {
+            player.wheelspin = false;
+          }
+
+          player.vx += accel * dt;
+          const targetRpm = Math.max(1100, Math.min(specs.redline, wheelRpm + (player.wheelspin ? 1400 : 0)));
+          player.rpm += (targetRpm - player.rpm) * Math.min(1, dt * 11);
+        } else {
+          player.wheelspin = false;
+          player.rpm = Math.max(950, wheelRpm);
+        }
+      }
+
+      if (brake) player.vx = Math.max(-6, player.vx - 26 * dt);
+      const drag = 0.00042 * player.vx * player.vx + 0.35;
+      if (player.vx > 0) player.vx = Math.max(0, player.vx - drag * dt);
+
+      // Steering (A/D)
+      const steer = (keys['d'] ? 1 : 0) - (keys['a'] ? 1 : 0);
+      if (Math.abs(player.vx) > 0.5) {
+        player.vy += (steer * 2.5 + player.sway) * dt;
+        player.vy *= 0.88;
+        player.y += player.vy * dt;
+        player.angle = player.vy * 0.08 + steer * 0.035;
+      } else {
+        player.vy = 0; player.angle *= 0.85;
+      }
+      player.sway *= 0.90;
+
+      // Guard rails / lane divider
+      if (player.y > 1.02) {
+        player.y = 1.02; player.vy = -Math.abs(player.vy) * 0.35; player.vx *= 0.92;
+        spawnSparks(START_X + player.x * PX_PER_M, getRoadCy() + getRoadHalfH() - 8);
+      }
+      if (player.y < 0.08) {
+        player.y = 0.08; player.vy = Math.abs(player.vy) * 0.25;
+      }
+
+      player.x += player.vx * dt;
+      if (!player60 && player.x >= 18.288) player60 = elapsed; // 60 ft
+
+      // Opponent AI
+      const oppProg = Math.min(1, elapsed / oppCar.targetEt);
+      oppCar.x = Math.pow(oppProg, 1.55) * TRACK_M;
+      if (!oppCar.finished && elapsed >= oppCar.targetEt) {
+        oppCar.finished = true; oppCar.finishTime = oppCar.targetEt;
+      }
+
+      if (!player.finished && player.x >= TRACK_M) {
+        player.finished = true;
+        player.finishTime = elapsed;
+        trapMph = Math.round(player.vx * 2.23694);
+        finishRace();
+      }
+
+      AudioFX.update(player.rpm, specs, throttle, player.wheelspin, player.nosActive, true);
+    }
+
+    // Particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const pt = particles[i];
+      pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= dt;
+      if (pt.life <= 0) particles.splice(i, 1);
+    }
+    if (skidMarks.length > 280) skidMarks.splice(0, skidMarks.length - 280);
+
+    // HUD updates
+    document.getElementById('hudMph').textContent = Math.max(0, Math.round(player.vx * 2.23694));
+    document.getElementById('hudTimer').textContent = elapsed.toFixed(3) + 's';
+    document.getElementById('progPlayer').style.left = Math.min(100, (player.x / TRACK_M) * 100) + '%';
+    document.getElementById('progOpp').style.left = Math.min(100, (oppCar.x / TRACK_M) * 100) + '%';
+    document.getElementById('shiftPill').classList.toggle('on', player.gear > 0 && player.gear < 6 && player.rpm >= specs.redline * 0.85);
+
+    const maxPsi = specs.isTurbo ? 32 : 18 + (specs.whine * 12);
+    const curPsi = throttle ? Math.round((player.rpm / specs.redline) * maxPsi) : 0;
+    document.getElementById('boostVal').textContent = curPsi + ' PSI';
+    document.getElementById('boostBar').style.width = Math.min(100, (curPsi / maxPsi) * 100) + '%';
+    if (specs.nitrousHp > 0) {
+      document.getElementById('nosVal').textContent = Math.round(player.nos) + '%';
+      document.getElementById('nosBar').style.width = player.nos + '%';
+    }
+  }
+
+  function finishRace() {
+    phase = 'finished';
+    AudioFX.update(0, getCarSpecs(), 0, false, false, false);
+
+    const won = !oppCar.finished || player.finishTime <= oppCar.finishTime;
+    const alreadyWon = state.wins.includes(currentOpp.id);
+    AudioFX.chime(won);
+
+    state.totalRaces++;
+    const payouts = [];
+    let total = 0;
+
+    if (won) {
+      state.streak++;
+      const base = alreadyWon ? Math.round(currentOpp.payout * 0.8) : currentOpp.payout;
+      total += base;
+      payouts.push([alreadyWon ? 'Rematch Win (80%)' : 'First-Time Win (100%)', '+' + money(base)]);
+      if (!alreadyWon) state.wins.push(currentOpp.id);
+
+      const streakMult = Math.min(0.5, state.streak * 0.1);
+      const streakAmt = Math.round(base * streakMult);
+      if (streakAmt > 0) {
+        total += streakAmt;
+        payouts.push([`Win Streak x${state.streak} (+${Math.round(streakMult*100)}%)`, '+' + money(streakAmt)]);
+      }
+    } else {
+      state.streak = 0;
+      const cons = Math.round(currentOpp.payout * 0.15);
+      total += cons;
+      payouts.push(['Consolation Payout (15%)', '+' + money(cons)]);
+    }
+
+    if (launchBonus > 0) {
+      total += launchBonus;
+      payouts.push([`${launchRating} Launch Bonus`, '+' + money(launchBonus)]);
+    }
+    if (cleanShifts > 0) {
+      const sb = cleanShifts * 75;
+      total += sb;
+      payouts.push([`Clean Shifts (x${cleanShifts})`, '+' + money(sb)]);
+    }
+
+    let isPb = false;
+    if (!state.personalBest || player.finishTime < state.personalBest) {
+      state.personalBest = player.finishTime;
+      isPb = true;
+      total += 350;
+      payouts.push(['★ New Personal Best!', '+$350']);
+    }
+    if (trapMph > state.bestTrap) state.bestTrap = trapMph;
+    if (!state.bestVsOpp[currentOpp.id] || player.finishTime < state.bestVsOpp[currentOpp.id]) {
+      state.bestVsOpp[currentOpp.id] = player.finishTime;
+    }
+
+    state.cash += total;
+    saveState();
+    updateHeader();
+
+    document.getElementById('resTitle').textContent = won ? (isPb ? 'VICTORY & NEW PB!' : 'VICTORY!') : 'DEFEATED';
+    document.getElementById('resTitle').style.color = won ? '#10b981' : '#ef4444';
+    document.getElementById('resSub').textContent = won ? `Defeated ${currentOpp.name}` : `${currentOpp.name} crossed first`;
+    document.getElementById('slipOppHdr').textContent = currentOpp.name.slice(0, 14).toUpperCase();
+    document.getElementById('slipRtPlayer').textContent = reactionTime.toFixed(3) + 's';
+    document.getElementById('slipRtOpp').textContent = oppCar.rt.toFixed(3) + 's';
+    document.getElementById('slip60Player').textContent = (player60 || 1.6).toFixed(2) + 's';
+    document.getElementById('slip60Opp').textContent = Math.max(1.0, oppCar.targetEt * 0.145).toFixed(2) + 's';
+    document.getElementById('slipEtPlayer').textContent = player.finishTime.toFixed(3) + 's';
+    document.getElementById('slipEtOpp').textContent = oppCar.targetEt.toFixed(3) + 's';
+    document.getElementById('slipMphPlayer').textContent = trapMph + ' MPH';
+    document.getElementById('slipMphOpp').textContent = Math.round(92 + Math.pow(currentOpp.hp / (currentOpp.wt/1000), 0.58) * 1.95) + ' MPH';
+    document.getElementById('slipLaunch').textContent = launchRating;
+    document.getElementById('resPayouts').innerHTML = payouts.map(p => `<div class="payout-row"><span>${p[0]}</span><b class="num">${p[1]}</b></div>`).join('');
+    document.getElementById('resTotal').textContent = 'Total Earned: +' + money(total);
+    document.getElementById('resultModal').classList.add('open');
+  }
+
+  document.getElementById('btnSlipGarage').onclick = () => {
+    document.getElementById('resultModal').classList.remove('open');
+    switchTab('upgrades');
+  };
+  document.getElementById('btnSlipRematch').onclick = () => startRace(currentOpp);
+  document.getElementById('btnSlipNext').onclick = () => {
+    const idx = OPPONENTS.findIndex(o => o.id === currentOpp.id);
+    startRace(OPPONENTS[Math.min(OPPONENTS.length - 1, idx + 1)]);
+  };
+
+  function drawRace() {
+    const w = raceCanvas.width, h = raceCanvas.height;
+    const cy = getRoadCy(), rh = getRoadHalfH();
+    const camX = START_X + player.x * PX_PER_M - w * 0.24;
+
+    // Venue background
+    rctx.fillStyle = '#0b1210';
+    rctx.fillRect(0, 0, w, h);
+
+    // Grandstands
+    rctx.fillStyle = '#151c29';
+    rctx.fillRect(0, 0, w, cy - rh - 24);
+    rctx.fillRect(0, cy + rh + 24, w, h - (cy + rh + 24));
+
+    // Concrete guard rails
+    rctx.fillStyle = '#475569';
+    rctx.fillRect(0, cy - rh - 9, w, 9);
+    rctx.fillRect(0, cy + rh, w, 9);
+
+    // Asphalt
+    rctx.fillStyle = '#1d2430';
+    rctx.fillRect(0, cy - rh, w, rh * 2);
+
+    // Prepped rubber groove
+    rctx.fillStyle = 'rgba(0,0,0,0.22)';
+    rctx.fillRect(0, cy - rh*0.62, w, rh*0.36);
+    rctx.fillRect(0, cy + rh*0.26, w, rh*0.36);
+
+    // Dashed centerline
+    rctx.strokeStyle = 'rgba(255,255,255,0.6)';
+    rctx.lineWidth = 4;
+    rctx.setLineDash([28, 28]);
+    rctx.lineDashOffset = camX;
+    rctx.beginPath();
+    rctx.moveTo(0, cy); rctx.lineTo(w, cy);
+    rctx.stroke();
+    rctx.setLineDash([]);
+
+    // Distance boards (60, 330, 660, 1000, 1320 ft)
+    rctx.font = 'bold 12px sans-serif';
+    [0, 60, 330, 660, 1000, 1320].forEach(ft => {
+      const mx = START_X + (ft / 3.28084) * PX_PER_M - camX;
+      if (mx < -80 || mx > w + 80) return;
+      rctx.fillStyle = 'rgba(255,255,255,0.18)';
+      rctx.fillRect(mx, cy - rh, 3, rh * 2);
+      rctx.fillStyle = '#94a3b8';
+      rctx.fillText(ft === 0 ? 'START' : ft === 1320 ? 'FINISH' : ft + ' FT', mx + 6, cy - rh - 14);
+    });
+
+    // Christmas tree
+    const sx = START_X - camX;
+    if (sx > -60 && sx < w + 60) {
+      rctx.fillStyle = '#0f172a';
+      rctx.fillRect(sx + 20, cy - 42, 14, 84);
+      const a1 = phase === 'countdown' && countdown <= 3;
+      const a2 = phase === 'countdown' && countdown <= 2;
+      const a3 = phase === 'countdown' && countdown <= 1;
+      const go = phase === 'racing';
+      [
+        { y: cy - 30, on: a1, c: '#f59e0b' },
+        { y: cy - 12, on: a2, c: '#f59e0b' },
+        { y: cy + 6,  on: a3, c: '#f59e0b' },
+        { y: cy + 26, on: go, c: '#10b981' }
+      ].forEach(l => {
+        rctx.fillStyle = l.on ? l.c : '#1e293b';
+        rctx.beginPath(); rctx.arc(sx + 27, l.y, 5.5, 0, Math.PI*2); rctx.fill();
+        if (l.on) {
+          rctx.fillStyle = l.c + '55';
+          rctx.beginPath(); rctx.arc(sx + 27, l.y, 13, 0, Math.PI*2); rctx.fill();
+        }
+      });
+    }
+
+    // Finish checkered gantry
+    const fx = START_X + TRACK_PX - camX;
+    if (fx > -60 && fx < w + 60) {
+      const sq = 16;
+      for (let r = 0; r < Math.ceil((rh * 2) / sq); r++) {
+        for (let c = 0; c < 2; c++) {
+          rctx.fillStyle = (r + c) % 2 === 0 ? '#f8fafc' : '#0f172a';
+          rctx.fillRect(fx + c * sq, cy - rh + r * sq, sq, sq);
+        }
+      }
+    }
+
+    // Speed lines above 160 MPH
+    const mph = player.vx * 2.23694;
+    if (mph > 160) {
+      rctx.strokeStyle = `rgba(255,255,255,${Math.min(0.28, (mph - 160) / 400)})`;
+      rctx.lineWidth = 2;
+      for (let i = 0; i < 12; i++) {
+        const lx = ((performance.now() * 1.4 + i * 197) % w);
+        const ly = (i * 83) % h;
+        rctx.beginPath(); rctx.moveTo(lx, ly); rctx.lineTo(lx - 65, ly); rctx.stroke();
+      }
+    }
+
+    // Skid marks
+    rctx.fillStyle = 'rgba(0,0,0,0.45)';
+    skidMarks.forEach(m => {
+      const mx = m.x - camX;
+      if (mx > -20 && mx < w + 20) rctx.fillRect(mx, m.y - 2, 10, 4);
+    });
+
+    // Particles
+    particles.forEach(pt => {
+      rctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+      rctx.fillStyle = pt.color;
+      rctx.beginPath(); rctx.arc(pt.x - camX, pt.y, pt.size, 0, Math.PI*2); rctx.fill();
+    });
+    rctx.globalAlpha = 1;
+
+    // Cars
+    drawOpponentCar(rctx, START_X + oppCar.x * PX_PER_M - camX, cy + oppCar.y * (rh * 0.72), 92, 42, currentOpp);
+    drawGT500(rctx, START_X + player.x * PX_PER_M - camX, cy + player.y * (rh * 0.72), 96, 44, getCarSpecs(), { angle: player.angle, braking: !!keys['s'] });
+  }
+
+  function drawTach() {
+    const specs = getCarSpecs();
+    const w = tachCanvas.width, h = tachCanvas.height;
+    const cx = w / 2, cy = h * 0.62, r = 44;
+    const sA = Math.PI * 0.8, eA = Math.PI * 2.2;
+    tctx.clearRect(0, 0, w, h);
+
+    tctx.lineWidth = 8; tctx.strokeStyle = '#1e293b';
+    tctx.beginPath(); tctx.arc(cx, cy, r, sA, eA); tctx.stroke();
+
+    tctx.strokeStyle = '#ef4444';
+    tctx.beginPath(); tctx.arc(cx, cy, r, sA + (eA - sA) * 0.85, eA); tctx.stroke();
+
+    const ratio = Math.max(0, Math.min(1, player.rpm / specs.redline));
+    tctx.strokeStyle = ratio > 0.85 ? '#ef4444' : '#38bdf8';
+    tctx.beginPath(); tctx.arc(cx, cy, r, sA, sA + (eA - sA) * ratio); tctx.stroke();
+
+    tctx.fillStyle = '#f8fafc';
+    tctx.font = 'bold 15px sans-serif';
+    tctx.textAlign = 'center';
+    tctx.fillText(Math.round(player.rpm), cx, cy + 4);
+    tctx.fillStyle = '#94a3b8';
+    tctx.font = 'bold 9px sans-serif';
+    tctx.fillText('RPM', cx, cy + 17);
+  }
+
+  // Boot
+  renderGarage();
+  renderUpgrades();
+  renderOpponents();
+  renderStyle();
+})();
+</script>
+</body>
+</html>
