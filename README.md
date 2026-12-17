@@ -29,6 +29,7 @@ The teacher website for the Game Design Pathway at the IMPACT Center for Leaders
 | `arcade.html` | Student Arcade: every game, with filters and search |
 | `game.html` | One page that shows any game (`game.html?id=...`) |
 | `tutor.html` | AI Tutor Assistant |
+| `vibe-lab.html` | **Vibe Lab** (hidden, not in the menu): plays every .html file in `games/vibe/` |
 | `tools/publisher.html` | **Game Publisher** (teacher only, not in the menu) |
 | `about.html` | About you and the program |
 | `assets/js/games.js` | **The game list.** The only file you edit to add a game. |

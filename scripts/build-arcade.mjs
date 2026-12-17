@@ -155,6 +155,56 @@ const out = '/* AUTOMATIC GAME LIST: built from the folders in games/gamelab, ga
   'window.AUTO_GAMES = ' + JSON.stringify(games, null, 2) + ';\n';
 fs.writeFileSync(OUT, out);
 
+// ---------- Vibe Lab (hidden page): games/vibe ----------
+// Either a single file  games/vibe/SnakeDash.html
+// or a folder           games/vibe/SnakeDash/index.html (+ cover.png, info.json)
+// These are NOT added to the Student Arcade; they only show on vibe-lab.html.
+const VIBE_DIR = path.join(ROOT, 'games', 'vibe');
+const VIBE_OUT = path.join(ROOT, 'assets', 'js', 'games-vibe.js');
+const vibe = [];
+if (fs.existsSync(VIBE_DIR)) {
+  for (const d of fs.readdirSync(VIBE_DIR, { withFileTypes: true })) {
+    if (d.name.startsWith('.') || d.name.startsWith('_')) continue;
+    const rel = `games/vibe/${d.name}`;
+    let entry = null, info = {}, cover = '', base = d.name;
+    if (d.isFile() && /\.html?$/i.test(d.name)) {
+      entry = rel; base = d.name.replace(/\.html?$/i, '');
+    } else if (d.isDirectory()) {
+      const abs = path.join(VIBE_DIR, d.name);
+      const sub = findEntry(abs, 'index.html');
+      if (sub === null) { problems.push(`${rel}: skipped, no index.html found.`); continue; }
+      entry = `${rel}/${sub}index.html`;
+      const ip = path.join(abs, 'info.json');
+      if (fs.existsSync(ip)) {
+        try { info = JSON.parse(fs.readFileSync(ip, 'utf8')); }
+        catch (e) { problems.push(`${rel}/info.json: not valid JSON (${e.message}). Using defaults.`); }
+      }
+      const c = fs.readdirSync(abs).find((f) => COVER.test(f));
+      if (c) cover = urlPath(`${rel}/${c}`);
+    } else continue;
+    if (info.hidden) continue;
+    vibe.push({
+      id: 'vibe-' + slug(base),
+      title: info.title || titleFromFolder(base),
+      studio: info.creator || info.studio || '',
+      genre: info.genre || '',
+      tool: info.tool || '',
+      prompt: info.prompt || '',
+      pitch: info.pitch || '',
+      controls: info.controls || '',
+      cover,
+      aspect: info.aspect || '16/9',
+      play: { type: 'local', src: urlPath(entry) },
+      _t: lastChanged(rel),
+    });
+  }
+}
+vibe.sort((a, b) => (b._t - a._t) || a.title.localeCompare(b.title));
+vibe.forEach((g) => delete g._t);
+fs.writeFileSync(VIBE_OUT, '/* VIBE LAB LIST: built from games/vibe on every upload. Don\'t edit. */\n' +
+  'window.VIBE_GAMES = ' + JSON.stringify(vibe, null, 2) + ';\n');
+console.log(`Vibe Lab: ${vibe.length} game(s) found in games/vibe.`);
+
 console.log(`Arcade: ${games.length} game(s) found in game folders.`);
 games.forEach((g) => console.log(`  + ${g.title}  [${g.engine}]  ${g.play.src}`));
 if (problems.length) {

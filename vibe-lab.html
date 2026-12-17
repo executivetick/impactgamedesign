@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vibe Lab — Game Design Pathway</title>
+  <meta name="description" content="Vibe-coded games.">
+  <meta property="og:title" content="Vibe Lab — Game Design Pathway">
+  <meta property="og:description" content="Vibe-coded games.">
+  <meta name="theme-color" content="#0B1F3A">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" type="image/png" href="assets/img/favicon-64.png">
+  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="bar">
+      <a class="brand" href="index.html"><img src="assets/img/logo-code-to-create.png" alt="Game Design Pathway at the IMPACT Center — Code to Create" width="565" height="160" style="height:52px;width:auto;object-fit:contain"></a>
+      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Menu">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <nav class="nav" id="site-nav" aria-label="Main">
+        <a href="index.html">Home</a>
+        <a href="pathway.html">The Pathway</a>
+        <a href="arcade.html">Student Arcade</a>
+        <a href="tutor.html">AI Tutor Assistant</a>
+        <a href="about.html">About</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="dark">
+      <div class="wrap stack" style="padding-top:64px;padding-bottom:68px">
+        <span class="eyebrow">#CodeToCreate &middot; Vibe Lab</span>
+        <h1>Vibe Lab</h1>
+        <p class="lead">Vibe-coded games. Pick one to play.</p>
+      </div>
+    </section>
+
+    <section class="gray" id="vibe-player-wrap" hidden>
+      <div class="wrap stack" style="gap:18px;padding-top:36px;padding-bottom:36px">
+        <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center">
+          <div class="stack" style="gap:4px"><h2 id="vp-title" style="font-size:30px"></h2><p class="small" id="vp-meta">Click the game, then use your keyboard and mouse.</p></div>
+          <div class="btns">
+            <button class="btn btn-line" type="button" id="vp-full">Full screen</button>
+            <button class="btn btn-navy btn-sm" type="button" id="vp-close">Back to all games</button>
+          </div>
+        </div>
+        <div class="player" id="vp-player"></div>
+        <p class="small" id="vp-mode" hidden style="color:var(--red-dark);font-weight:700">Playing: page scrolling is paused. Click outside the game to scroll.</p>
+        <div class="row" id="vp-info" style="align-items:flex-start;gap:24px">
+          <div class="panel stack" id="vp-about-box"><h3>About the game</h3><p class="sub" id="vp-pitch" style="font-size:16px"></p><dl class="meta" style="margin:0"><dt>How to play</dt><dd id="vp-controls"></dd></dl></div>
+          <div class="panel stack" id="vp-prompt-box"><h3>The prompt</h3><p id="vp-prompt" style="white-space:pre-wrap;font-family:ui-monospace,Consolas,monospace;font-size:14px;color:var(--ink);background:var(--gray);border-radius:10px;padding:14px 16px;margin:0"></p></div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap stack" style="gap:24px">
+        <p class="small" id="vibe-count"></p>
+        <style>
+          .vibe-tile{display:flex;flex-direction:column;gap:6px;justify-content:center;min-height:120px;padding:20px 22px 20px 74px;position:relative;
+            background:var(--navy);color:#fff;text-decoration:none;border-radius:12px;border-bottom:4px solid var(--red);transition:transform .15s,background .15s}
+          .vibe-tile:hover{transform:translateY(-3px);background:var(--navy-3);color:#fff}
+          .vibe-play{position:absolute;left:22px;top:50%;margin-top:-18px;width:36px;height:36px;border-radius:50%;background:var(--red)}
+          .vibe-play::after{content:"";position:absolute;left:14px;top:10px;border-left:12px solid #fff;border-top:8px solid transparent;border-bottom:8px solid transparent}
+          .vibe-name{font:800 19px var(--font-head)}
+          .vibe-by{font-size:14px;color:#C9D4E3}
+        </style>
+        <div class="grid" id="vibe-games" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="stack" style="gap:6px">
+        <img src="assets/img/logo-code-to-create.png" alt="" width="565" height="160" style="height:44px;width:auto;max-width:100%;align-self:flex-start;object-fit:contain">
+        <span>Game Design Pathway &middot; IMPACT Center for Leadership &amp; Innovation</span>
+        <span>Warren County Public Schools</span>
+      </div>
+      <div class="stack" style="gap:4px">
+        <a href="https://impactcenter.warrencountyschools.org/">IMPACT Center website</a>
+        <span>&copy; <span id="year">2026</span> Game Design Pathway &middot; IMPACT Center</span>
+      </div>
+    </div>
+  </footer>
+  <script src="assets/js/games.js"></script>
+  <script src="assets/js/games-auto.js"></script>
+  <script src="assets/js/site.js"></script>
+  <script src="assets/js/games-vibe.js"></script>
+  <script>
+    (function () {
+      var e = C2C.esc, games = (window.VIBE_GAMES || []);
+      var grid = document.getElementById('vibe-games');
+      document.getElementById('vibe-count').textContent = games.length ? games.length + ' game' + (games.length === 1 ? '' : 's') : 'No games yet. Drop .html files into games/vibe on GitHub.';
+      grid.innerHTML = games.map(function (g) {
+        return '<a class="vibe-tile" href="#' + encodeURIComponent(g.id) + '">' +
+          '<span class="vibe-play" aria-hidden="true"></span>' +
+          '<span class="vibe-name">' + e(g.title) + '</span>' +
+          (g.studio ? '<span class="vibe-by">' + e(g.studio) + '</span>' : '') + '</a>';
+      }).join('');
+
+      var wrap = document.getElementById('vibe-player-wrap'), box = document.getElementById('vp-player'), current = null;
+      function show() {
+        var id = decodeURIComponent(location.hash.slice(1));
+        var g = games.filter(function (x) { return x.id === id; })[0];
+        box.innerHTML = '';
+        if (!g) { wrap.hidden = true; return; }
+        var src = C2C.safeSrc(g.play); if (!src) { wrap.hidden = true; return; }
+        document.getElementById('vp-title').textContent = g.title;
+        document.getElementById('vp-meta').textContent = [g.studio ? 'by ' + g.studio : '', g.tool ? 'Made with ' + g.tool : '', 'Click the game, then use your keyboard and mouse.'].filter(Boolean).join(' · ');
+        document.getElementById('vp-pitch').textContent = g.pitch || '';
+        document.getElementById('vp-controls').textContent = g.controls || '';
+        document.getElementById('vp-prompt').textContent = g.prompt || '';
+        function vis(id, on) { document.getElementById(id).style.display = on ? '' : 'none'; }
+        vis('vp-prompt-box', !!g.prompt);
+        vis('vp-about-box', !!(g.pitch || g.controls));
+        vis('vp-info', !!(g.prompt || g.pitch || g.controls));
+        box.style.aspectRatio = g.aspect || '16/9';
+        var f = document.createElement('iframe');
+        f.src = src; f.title = g.title; f.setAttribute('allow', 'fullscreen; autoplay; gamepad'); f.allowFullscreen = true;
+        box.appendChild(f); current = f;
+        C2C.gameMode(f, document.getElementById('vp-mode'));
+        wrap.hidden = false;
+        window.scrollTo({ top: wrap.getBoundingClientRect().top + window.scrollY - 80, behavior: 'smooth' });
+      }
+      document.getElementById('vp-close').addEventListener('click', function () { history.pushState('', document.title, location.pathname); show(); });
+      document.getElementById('vp-full').addEventListener('click', function () { if (current) (current.requestFullscreen || current.webkitRequestFullscreen || function(){}).call(current); });
+      window.addEventListener('hashchange', show);
+      show();
+    })();
+  </script>
+</body>
+</html>
