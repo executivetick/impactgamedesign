@@ -1,0 +1,1824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Math Dash: Space Rescue — 60-Second Arcade Math Facts</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Fredoka (playful arcade headings) & Nunito (clean UI) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Fredoka', 'sans-serif'],
+            body: ['Nunito', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Nunito', sans-serif;
+      background:
+        radial-gradient(circle at 18% 20%, rgba(56, 189, 248, 0.22) 0%, transparent 45%),
+        radial-gradient(circle at 82% 15%, rgba(168, 85, 247, 0.24) 0%, transparent 42%),
+        radial-gradient(circle at 50% 90%, rgba(244, 63, 94, 0.14) 0%, transparent 45%),
+        linear-gradient(170deg, #070b1a 0%, #0f172a 55%, #181036 100%);
+      min-height: 100dvh;
+      color: #f8fafc;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    h1, h2, h3, .font-display { font-family: 'Fredoka', sans-serif; }
+
+    /* Tactile 3D arcade buttons */
+    .btn-3d {
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+    }
+    .btn-3d:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35) !important;
+    }
+    .btn-3d:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    /* Glassmorphism panels */
+    .space-glass {
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(12px);
+      border: 1.5px solid rgba(148, 163, 184, 0.24);
+      box-shadow: 0 20px 45px -15px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .hud-pill {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(8px);
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+
+    /* Animations */
+    @keyframes popIn {
+      0% { transform: scale(0.88); opacity: 0; }
+      70% { transform: scale(1.03); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop { animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    @keyframes shakeScreen {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-8px, 3px); }
+      40% { transform: translate(8px, -3px); }
+      60% { transform: translate(-6px, 2px); }
+      80% { transform: translate(5px, -2px); }
+    }
+    .animate-shake { animation: shakeScreen 0.32s ease; }
+
+    @keyframes pulseUrgent {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+    }
+    .animate-urgent { animation: pulseUrgent 0.55s infinite; }
+
+    /* Hide number input spinners */
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type=number] { -moz-appearance: textfield; }
+
+    /* Ambient background starfield canvas */
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Confetti canvas overlay */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 60;
+    }
+
+    /* Interactive Game Stage Canvas */
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 1.25rem;
+    }
+
+    /* Scrollbar polish */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.55); }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-between px-2.5 py-2.5 sm:px-5 sm:py-4">
+
+  <!-- Ambient Starfield Canvas -->
+  <canvas id="bg-canvas"></canvas>
+
+  <!-- Confetti Canvas -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Toast Notification Container (never uses alert()) -->
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 items-center pointer-events-none"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="relative z-10 w-full max-w-4xl flex items-center justify-between mb-2 sm:mb-3">
+    <button id="btn-home-logo" class="flex items-center gap-2.5 group focus:outline-none">
+      <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-sky-400 via-indigo-500 to-fuchsia-500 flex items-center justify-center shadow-lg shadow-indigo-500/35 border border-white/40 group-hover:scale-105 transition-transform">
+        <!-- Rocket Inline SVG -->
+        <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/>
+          <path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/>
+          <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/>
+          <path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/>
+        </svg>
+      </div>
+      <div class="text-left leading-tight">
+        <div class="font-display text-lg sm:text-2xl font-bold tracking-tight bg-gradient-to-r from-sky-300 via-indigo-200 to-fuchsia-300 bg-clip-text text-transparent">
+          Math Dash: Space Rescue
+        </div>
+        <div class="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-widest text-sky-300/80">
+          60-Second Asteroid Blast
+        </div>
+      </div>
+    </button>
+
+    <div class="flex items-center gap-2">
+      <!-- Mute Toggle -->
+      <button id="btn-mute" title="Toggle Sound" class="btn-3d p-2 sm:p-2.5 rounded-xl bg-slate-800/90 border border-slate-600/70 text-slate-200 hover:text-sky-300 shadow-[0_3px_0_#0f172a] focus:outline-none">
+        <svg id="icon-sound-on" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+        <svg id="icon-sound-off" class="w-5 h-5 hidden text-rose-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <line x1="23" y1="9" x2="17" y2="15"></line>
+          <line x1="17" y1="9" x2="23" y2="15"></line>
+        </svg>
+      </button>
+
+      <!-- Leaderboard Button -->
+      <button id="btn-open-leaderboard" class="btn-3d flex items-center gap-1.5 px-3 py-2 sm:px-3.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-display font-bold text-xs sm:text-sm border border-amber-300 shadow-[0_3px_0_#b45309] focus:outline-none">
+        <svg class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94.63 1.5 1.98 2.63 3.61 2.96V19H7v2h10v-2h-4v-3.1c1.63-.33 2.98-1.46 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/>
+        </svg>
+        <span class="hidden sm:inline">High Scores</span>
+        <span class="sm:hidden">Top 10</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN APP CONTAINER -->
+  <main class="relative z-10 w-full max-w-4xl flex-1 flex flex-col justify-center">
+
+    <!-- ======================================================
+         SCREEN 1: SECTOR SELECT / MISSION CONTROL
+    ====================================================== -->
+    <section id="screen-start" class="space-glass rounded-3xl p-4 sm:p-7 animate-pop">
+      <div class="text-center mb-5">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/40 text-indigo-200 text-xs font-extrabold uppercase tracking-wider mb-2.5">
+          <span>🚀 Mission Goal:</span>
+          <span id="mastery-goal-label">15+ asteroids &amp; 85%+ accuracy</span>
+        </div>
+        <h1 class="font-display text-2xl sm:text-4xl font-bold text-white mb-1.5">
+          Choose Your Sector!
+        </h1>
+        <p class="text-slate-300 font-semibold text-xs sm:text-sm max-w-xl mx-auto">
+          Blast math-fact asteroids with your plasma laser to reach the <span class="text-amber-300 font-extrabold">Rescue Planet</span> before your <span class="text-sky-300 font-extrabold">60-second oxygen</span> runs out!
+        </p>
+      </div>
+
+      <!-- 4 Sector Worlds Grid -->
+      <div id="level-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-5">
+        <!-- Populated dynamically by JavaScript -->
+      </div>
+
+      <!-- Bottom Mission Status Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-3.5 border-t border-slate-700/70 text-xs sm:text-sm font-bold text-slate-300">
+        <div class="flex items-center gap-2">
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
+          <span id="overall-mastery-status">Sectors Rescued: 0 / 4</span>
+        </div>
+        <button id="btn-show-settings" class="text-sky-300 hover:text-white underline underline-offset-2 transition-colors">
+          Settings &amp; Mastery Goal
+        </button>
+      </div>
+    </section>
+
+    <!-- ======================================================
+         SCREEN 2: ACTIVE SPACE RESCUE GAMEPLAY
+    ====================================================== -->
+    <section id="screen-play" class="hidden space-glass rounded-3xl p-2.5 sm:p-4 animate-pop">
+      <!-- Top HUD Row -->
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <button id="btn-quit-round" class="btn-3d px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs border border-slate-600 shadow-[0_2px_0_#0f172a]">
+          ← Sectors
+        </button>
+
+        <div id="play-level-badge" class="hud-pill px-3 py-1 rounded-full font-display font-bold text-xs sm:text-sm flex items-center gap-1.5 text-sky-200">
+          <!-- Populated dynamically -->
+        </div>
+
+        <div class="flex items-center gap-1.5 hud-pill px-2.5 py-1 rounded-xl">
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">O₂</span>
+          <div id="timer-display" class="font-display text-lg sm:text-2xl font-bold text-emerald-300 tabular-nums leading-none">
+            60s
+          </div>
+        </div>
+      </div>
+
+      <!-- Sector Progress Bar (Ship racing to Rescue Planet) -->
+      <div class="mb-2 px-1">
+        <div class="flex items-center justify-between text-[10px] sm:text-xs font-extrabold uppercase tracking-wider text-slate-300 mb-1">
+          <span id="progress-label">Distance to Rescue Planet</span>
+          <span id="progress-count" class="text-amber-300">0 / 15</span>
+        </div>
+        <div class="relative w-full h-3 bg-slate-800/90 rounded-full border border-slate-600/60 overflow-visible">
+          <div id="sector-progress-fill" class="h-full rounded-full bg-gradient-to-r from-sky-400 via-indigo-400 to-amber-300 transition-all duration-300" style="width: 0%;"></div>
+          <!-- Tiny ship marker -->
+          <div id="sector-ship-marker" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 text-sm transition-all duration-300 drop-shadow" style="left: 0%;">🚀</div>
+          <!-- Planet finish marker -->
+          <div class="absolute top-1/2 -right-1 -translate-y-1/2 text-sm drop-shadow" title="Rescue Planet">🪐</div>
+        </div>
+      </div>
+
+      <!-- Live Stats Strip -->
+      <div class="grid grid-cols-3 gap-2 mb-2">
+        <div class="hud-pill rounded-xl px-2.5 py-1.5 flex items-center justify-between">
+          <span class="text-[10px] font-extrabold uppercase text-emerald-300/90">Blasted</span>
+          <span id="stat-score" class="font-display text-lg sm:text-2xl font-bold text-emerald-300 leading-none">0</span>
+        </div>
+        <div class="hud-pill rounded-xl px-2.5 py-1.5 flex items-center justify-between">
+          <span class="text-[10px] font-extrabold uppercase text-amber-300/90">Combo</span>
+          <div class="flex items-center gap-1 leading-none">
+            <span id="stat-streak" class="font-display text-lg sm:text-2xl font-bold text-amber-300">0</span>
+            <span id="streak-badge" class="hidden text-[9px] sm:text-[10px] font-black px-1.5 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-pink-500 text-slate-950">FEVER</span>
+          </div>
+        </div>
+        <div class="hud-pill rounded-xl px-2.5 py-1.5 flex items-center justify-between">
+          <span class="text-[10px] font-extrabold uppercase text-sky-300/90">Acc</span>
+          <span id="stat-accuracy" class="font-display text-lg sm:text-2xl font-bold text-sky-300 leading-none">100%</span>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE CANVAS STAGE -->
+      <div id="stage-wrapper" class="relative w-full h-48 sm:h-64 md:h-72 rounded-2xl overflow-hidden border-2 border-indigo-400/35 shadow-inner mb-2.5 bg-slate-950">
+        <canvas id="game-canvas"></canvas>
+
+        <!-- Fever Mode Banner Overlay -->
+        <div id="fever-indicator" class="hidden pointer-events-none absolute top-2 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-gradient-to-r from-amber-400 via-pink-500 to-sky-400 text-slate-950 font-display font-bold text-xs tracking-wider shadow-lg">
+          ⚡ HYPERDRIVE FEVER x2 ⚡
+        </div>
+
+        <!-- Subtle Oxygen Timer Bar along bottom edge of canvas -->
+        <div class="absolute bottom-0 left-0 right-0 h-1.5 bg-slate-900/80">
+          <div id="timer-bar" class="h-full bg-gradient-to-r from-emerald-400 via-sky-400 to-indigo-400 transition-all duration-100" style="width: 100%;"></div>
+        </div>
+      </div>
+
+      <!-- Compact Control Deck: Input + On-Screen Keypad -->
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+        <!-- Answer Input & Fire Button -->
+        <div class="flex items-center gap-2 flex-1">
+          <input
+            id="answer-input"
+            type="number"
+            inputmode="numeric"
+            autocomplete="off"
+            placeholder="Answer?"
+            class="flex-1 min-w-0 text-center font-display text-3xl sm:text-4xl font-bold py-2 px-3 rounded-2xl bg-slate-900/90 border-2 border-sky-400/70 focus:border-amber-300 focus:outline-none text-white shadow-inner transition-colors"
+          />
+          <button id="btn-submit-answer" class="btn-3d px-5 sm:px-6 py-2.5 sm:py-3 rounded-2xl bg-gradient-to-b from-emerald-400 to-emerald-600 hover:brightness-110 text-slate-950 font-display font-bold text-lg sm:text-xl border border-emerald-300 shadow-[0_4px_0_#065f46] focus:outline-none whitespace-nowrap">
+            FIRE 🚀
+          </button>
+        </div>
+
+        <!-- Compact Mobile/Touch Keypad -->
+        <div class="grid grid-cols-6 sm:grid-cols-6 gap-1.5 sm:w-auto select-none">
+          <button data-key="1" class="keypad-btn btn-3d py-2 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-display text-lg font-bold border border-slate-600 shadow-[0_2px_0_#0f172a]">1</button>
+          <button data-key="2" class="keypad-btn btn-3d py-2 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-display text-lg font-bold border border-slate-600 shadow-[0_2px_0_#0f172a]">2</button>
+          <button data-key="3" class="keypad-btn btn-3d py-2 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-display text-lg font-bold border border-slate-600 shadow-[0_2px_0_#0f172a]">3</button>
+          <button data-key="4" class="keypad-btn btn-3d py-2 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-display text-lg font-bold border border-slate-600 shadow-[0_2px_0_#0f172a]">4</button>
+          <button data-key="5" class="keypad-btn btn-3d py-2 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-display text-lg font-bold border border-slate-600 shadow-[0_2px_0_#0f172a]">5</button>
+          <button data-key="back" class="keypad-btn btn-3d py-2 px-2.5 rounded-xl bg-amber-500/25 hover:bg-amber-500/35 text-amber-300 font-display text-base font-bold border border-amber-400/50 shadow-[0_2px_0_#0f172a]">⌫</button>
+          <button data-key="6" class="keypad-btn btn-3d py-2 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-display text-lg font-bold border border-slate-600 shadow-[0_2px_0_#0f172a]">6</button>
+          <button data-key="7" class="keypad-btn btn-3d py-2 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-display text-lg font-bold border border-slate-600 shadow-[0_2px_0_#0f172a]">7</button>
+          <button data-key="8" class="keypad-btn btn-3d py-2 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-display text-lg font-bold border border-slate-600 shadow-[0_2px_0_#0f172a]">8</button>
+          <button data-key="9" class="keypad-btn btn-3d py-2 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-display text-lg font-bold border border-slate-600 shadow-[0_2px_0_#0f172a]">9</button>
+          <button data-key="0" class="keypad-btn btn-3d py-2 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-display text-lg font-bold border border-slate-600 shadow-[0_2px_0_#0f172a]">0</button>
+          <button data-key="clear" class="keypad-btn btn-3d py-2 px-2 rounded-xl bg-rose-500/25 hover:bg-rose-500/35 text-rose-300 font-display text-xs font-bold border border-rose-400/50 shadow-[0_2px_0_#0f172a]">CLR</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================
+         SCREEN 3: END-OF-ROUND SUMMARY
+    ====================================================== -->
+    <section id="screen-summary" class="hidden space-glass rounded-3xl p-5 sm:p-8 text-center animate-pop">
+      <div id="summary-emoji" class="text-5xl mb-2">🎉</div>
+      <h2 id="summary-title" class="font-display text-3xl sm:text-4xl font-bold text-white mb-1">
+        Mission Complete!
+      </h2>
+      <p id="summary-subtitle" class="text-slate-300 font-bold text-sm sm:text-base mb-5">
+        Here's your flight report.
+      </p>
+
+      <!-- Mastery Celebration Banner -->
+      <div id="unlock-banner" class="hidden mb-5 p-4 rounded-2xl bg-gradient-to-r from-amber-400/25 via-yellow-300/30 to-amber-400/25 border-2 border-amber-300/70">
+        <div class="font-display text-xl sm:text-2xl font-bold text-amber-200" id="unlock-banner-title">
+          🏆 Rescue Planet Reached!
+        </div>
+        <div class="text-amber-100 font-bold text-sm mt-0.5" id="unlock-banner-desc">
+          You unlocked Nebula Canyon (Subtraction)!
+        </div>
+      </div>
+
+      <!-- Summary Stat Cards -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
+        <div class="hud-pill rounded-2xl p-3 border-emerald-400/40">
+          <div class="text-[11px] font-extrabold uppercase text-emerald-300">Blasted</div>
+          <div id="sum-score" class="font-display text-3xl font-bold text-emerald-300">0</div>
+        </div>
+        <div class="hud-pill rounded-2xl p-3 border-indigo-400/40">
+          <div class="text-[11px] font-extrabold uppercase text-indigo-300">Points</div>
+          <div id="sum-points" class="font-display text-3xl font-bold text-indigo-200">0</div>
+        </div>
+        <div class="hud-pill rounded-2xl p-3 border-sky-400/40">
+          <div class="text-[11px] font-extrabold uppercase text-sky-300">Accuracy</div>
+          <div id="sum-accuracy" class="font-display text-3xl font-bold text-sky-300">0%</div>
+        </div>
+        <div class="hud-pill rounded-2xl p-3 border-amber-400/40">
+          <div class="text-[11px] font-extrabold uppercase text-amber-300">Best Combo</div>
+          <div id="sum-streak" class="font-display text-3xl font-bold text-amber-300">0</div>
+        </div>
+      </div>
+
+      <!-- High Score Entry Form (shown when player makes Top 10) -->
+      <div id="highscore-entry" class="hidden mb-5 p-4 rounded-2xl bg-indigo-500/20 border-2 border-indigo-400/50 text-left">
+        <div class="font-display font-bold text-indigo-200 text-lg mb-1 flex items-center gap-2">
+          <span>🌟</span> New Top 10 Pilot Score! Enter Your Callsign
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2 mt-2">
+          <input
+            id="player-name-input"
+            type="text"
+            maxlength="14"
+            placeholder="e.g. NOVA or ALEX"
+            class="flex-1 px-4 py-2.5 rounded-xl bg-slate-900 border-2 border-indigo-400 focus:border-amber-300 focus:outline-none font-bold text-white uppercase"
+          />
+          <button id="btn-save-score" class="btn-3d px-5 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-display font-bold border border-indigo-300 shadow-[0_3px_0_#312e81]">
+            Save Score
+          </button>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex flex-wrap items-center justify-center gap-2.5">
+        <button id="btn-play-next" class="hidden btn-3d px-6 py-3 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-400 hover:brightness-105 text-slate-950 font-display font-bold text-base sm:text-lg border border-emerald-200 shadow-[0_4px_0_#047857]">
+          ▶ Next Sector
+        </button>
+        <button id="btn-play-again" class="btn-3d px-6 py-3 rounded-2xl bg-sky-500 hover:bg-sky-400 text-white font-display font-bold text-base sm:text-lg border border-sky-300 shadow-[0_4px_0_#0369a1]">
+          ↻ Fly Again
+        </button>
+        <button id="btn-summary-levels" class="btn-3d px-5 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-display font-bold text-sm sm:text-base border border-slate-600 shadow-[0_4px_0_#0f172a]">
+          Sectors
+        </button>
+        <button id="btn-summary-leaderboard" class="btn-3d px-5 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-display font-bold text-sm sm:text-base border border-amber-200 shadow-[0_4px_0_#b45309]">
+          🏆 Rankings
+        </button>
+      </div>
+    </section>
+
+    <!-- ======================================================
+         SCREEN 4: LEADERBOARD VIEW
+    ====================================================== -->
+    <section id="screen-leaderboard" class="hidden space-glass rounded-3xl p-4 sm:p-7 animate-pop">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="font-display text-2xl sm:text-3xl font-bold text-white flex items-center gap-2">
+            <span>🏆</span> Galactic Pilot Rankings
+          </h2>
+          <p class="text-slate-300 font-semibold text-xs sm:text-sm">Top 10 fastest math-fact pilots</p>
+        </div>
+        <button id="btn-close-leaderboard" class="btn-3d px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-display font-bold text-sm border border-slate-600 shadow-[0_2px_0_#0f172a]">
+          ← Back
+        </button>
+      </div>
+
+      <!-- Filter Tabs -->
+      <div id="leaderboard-filters" class="flex flex-wrap gap-2 mb-4">
+        <button data-filter="all" class="lb-filter-btn px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm border transition-colors bg-indigo-500 text-white border-indigo-300">All</button>
+        <button data-filter="addition" class="lb-filter-btn px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm border transition-colors bg-slate-800/80 text-slate-300 border-slate-600 hover:bg-slate-700">➕ Addition</button>
+        <button data-filter="subtraction" class="lb-filter-btn px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm border transition-colors bg-slate-800/80 text-slate-300 border-slate-600 hover:bg-slate-700">➖ Subtraction</button>
+        <button data-filter="multiplication" class="lb-filter-btn px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm border transition-colors bg-slate-800/80 text-slate-300 border-slate-600 hover:bg-slate-700">✖ Multiplication</button>
+        <button data-filter="division" class="lb-filter-btn px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm border transition-colors bg-slate-800/80 text-slate-300 border-slate-600 hover:bg-slate-700">➗ Division</button>
+      </div>
+
+      <!-- Leaderboard Table -->
+      <div class="overflow-x-auto rounded-2xl border border-slate-700 bg-slate-900/75 mb-4">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-800/90 border-b border-slate-700 text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-slate-400">
+              <th class="py-2.5 px-3">Rank</th>
+              <th class="py-2.5 px-3">Pilot</th>
+              <th class="py-2.5 px-3">Sector</th>
+              <th class="py-2.5 px-3 text-right">Blasted</th>
+              <th class="py-2.5 px-3 text-right">Acc %</th>
+              <th class="py-2.5 px-3 text-right hidden sm:table-cell">Date</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboard-body" class="divide-y divide-slate-800 text-sm font-bold text-slate-200">
+            <!-- Populated dynamically -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Reset Progress Control -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-700/70">
+        <span class="text-xs font-bold text-slate-400">Flight logs &amp; rankings are saved locally in your browser.</span>
+        <button id="btn-reset-progress" class="text-xs font-extrabold text-rose-400 hover:text-rose-300 underline underline-offset-2">
+          Reset Progress &amp; Scores
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="relative z-10 w-full max-w-4xl text-center text-[11px] font-bold text-slate-400 mt-2">
+    Type with <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-200">0–9</kbd> + <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-200">Enter</kbd> to fire your laser, or tap the keypad!
+  </footer>
+
+  <!-- ======================================================
+       SETTINGS & MASTERY GOAL MODAL
+  ====================================================== -->
+  <div id="modal-settings" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="space-glass rounded-3xl p-6 max-w-sm w-full animate-pop">
+      <h3 class="font-display text-2xl font-bold text-white mb-1">Mission Settings</h3>
+      <p class="text-xs font-semibold text-slate-300 mb-4">Customize the mastery target needed to unlock the next sector.</p>
+
+      <div class="space-y-4 mb-5">
+        <div>
+          <label class="flex justify-between text-sm font-bold text-slate-200 mb-1">
+            <span>Min Asteroids Blasted</span>
+            <span id="cfg-min-score-val" class="text-amber-300 font-extrabold">15</span>
+          </label>
+          <input id="cfg-min-score" type="range" min="5" max="40" step="1" value="15" class="w-full accent-amber-400" />
+        </div>
+        <div>
+          <label class="flex justify-between text-sm font-bold text-slate-200 mb-1">
+            <span>Min Accuracy %</span>
+            <span id="cfg-min-acc-val" class="text-sky-300 font-extrabold">85%</span>
+          </label>
+          <input id="cfg-min-acc" type="range" min="50" max="100" step="5" value="85" class="w-full accent-sky-400" />
+        </div>
+      </div>
+
+      <div class="flex gap-2 justify-end">
+        <button id="btn-settings-close" class="btn-3d px-4 py-2 rounded-xl bg-slate-800 text-slate-200 font-bold text-sm border border-slate-600 shadow-[0_2px_0_#0f172a]">
+          Cancel
+        </button>
+        <button id="btn-settings-save" class="btn-3d px-4 py-2 rounded-xl bg-indigo-500 text-white font-display font-bold text-sm border border-indigo-300 shadow-[0_2px_0_#312e81]">
+          Save Goal
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================
+       CONFIRM RESET MODAL (never uses window.confirm)
+  ====================================================== -->
+  <div id="modal-confirm-reset" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="space-glass rounded-3xl p-6 max-w-sm w-full animate-pop text-center">
+      <div class="text-4xl mb-2">⚠️</div>
+      <h3 class="font-display text-2xl font-bold text-white mb-1">Reset All Progress?</h3>
+      <p class="text-sm font-semibold text-slate-300 mb-5">
+        This will erase all unlocked sectors, rescue badges, and high scores. This cannot be undone.
+      </p>
+      <div class="flex gap-2 justify-center">
+        <button id="btn-cancel-reset" class="btn-3d px-5 py-2.5 rounded-xl bg-slate-800 text-slate-200 font-bold text-sm border border-slate-600 shadow-[0_2px_0_#0f172a]">
+          Keep Flying
+        </button>
+        <button id="btn-confirm-reset" class="btn-3d px-5 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-display font-bold text-sm border border-rose-300 shadow-[0_2px_0_#9f1239]">
+          Yes, Reset
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * MATH DASH: SPACE RESCUE
+     * Single-file HTML5 Canvas arcade math facts game.
+     * Features:
+     *  - Animated starfield & parallax hyperdrive
+     *  - Interactive rocket ship, plasma laser beam, asteroid shatter debris
+     *  - Shield bonk on wrong answer + brief correct-answer reveal
+     *  - Streak Fever Mode (5+ streak) with golden/rainbow thrusters
+     *  - Approaching Rescue Planet objective
+     *  - Synthesized Web Audio SFX + Confetti + Top 10 localStorage leaderboard
+     *************************************************************************/
+
+    const STORAGE_KEY = 'math_dash_space_rescue_v1';
+    const ROUND_DURATION = 60;
+
+    // 4 Sequential Space Sectors
+    const LEVELS = [
+      {
+        id: 'addition',
+        sectorName: 'Sector 1: Meteor Belt',
+        name: 'Addition',
+        symbol: '+',
+        emoji: '➕',
+        desc: 'Sums of 0–12',
+        planetColor: '#34d399',
+        planetRing: '#a7f3d0',
+        asteroidColor: '#64748b',
+        asteroidEdge: '#34d399',
+        laserColor: '#34d399',
+        gradient: 'from-emerald-500/85 to-teal-600/85',
+        border: 'border-emerald-300/70',
+        shadow: 'shadow-[0_5px_0_#065f46]',
+        badgeBg: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40',
+      },
+      {
+        id: 'subtraction',
+        sectorName: 'Sector 2: Nebula Canyon',
+        name: 'Subtraction',
+        symbol: '−',
+        emoji: '➖',
+        desc: 'Differences (0–12, non-neg)',
+        planetColor: '#38bdf8',
+        planetRing: '#bae6fd',
+        asteroidColor: '#475569',
+        asteroidEdge: '#38bdf8',
+        laserColor: '#38bdf8',
+        gradient: 'from-sky-500/85 to-blue-600/85',
+        border: 'border-sky-300/70',
+        shadow: 'shadow-[0_5px_0_#075985]',
+        badgeBg: 'bg-sky-500/20 text-sky-200 border-sky-400/40',
+      },
+      {
+        id: 'multiplication',
+        sectorName: 'Sector 3: Laser Grid',
+        name: 'Multiplication',
+        symbol: '×',
+        emoji: '✖',
+        desc: 'Products of 0–12',
+        planetColor: '#c084fc',
+        planetRing: '#e9d5ff',
+        asteroidColor: '#581c87',
+        asteroidEdge: '#c084fc',
+        laserColor: '#d946ef',
+        gradient: 'from-violet-500/85 to-purple-600/85',
+        border: 'border-violet-300/70',
+        shadow: 'shadow-[0_5px_0_#581c87]',
+        badgeBg: 'bg-violet-500/20 text-violet-200 border-violet-400/40',
+      },
+      {
+        id: 'division',
+        sectorName: 'Sector 4: Black Hole Core',
+        name: 'Division',
+        symbol: '÷',
+        emoji: '➗',
+        desc: 'Whole quotients (1–12)',
+        planetColor: '#fbbf24',
+        planetRing: '#fde68a',
+        asteroidColor: '#78350f',
+        asteroidEdge: '#fbbf24',
+        laserColor: '#fbbf24',
+        gradient: 'from-amber-500/85 to-orange-600/85',
+        border: 'border-amber-300/70',
+        shadow: 'shadow-[0_5px_0_#92400e]',
+        badgeBg: 'bg-amber-500/20 text-amber-200 border-amber-400/40',
+      }
+    ];
+
+    const DEFAULT_STATE = {
+      unlocked: ['addition'],
+      mastered: [],
+      bestScores: { addition: 0, subtraction: 0, multiplication: 0, division: 0 },
+      leaderboard: [],
+      config: { minScore: 15, minAccuracy: 85 },
+      muted: false
+    };
+
+    let state = loadState();
+
+    // Active round state
+    let round = {
+      levelId: 'addition',
+      timeLeft: ROUND_DURATION,
+      endTime: 0,
+      timerId: null,
+      score: 0,
+      points: 0,
+      attempted: 0,
+      streak: 0,
+      bestStreak: 0,
+      currentQuestion: null,
+      lastKey: '',
+      active: false,
+      lastTickSecond: 6,
+      pendingLeaderboardEntry: null,
+      wrongHintText: '',
+      wrongHintTimer: 0
+    };
+
+    // Canvas & game-stage entities
+    const bgCanvas = document.getElementById('bg-canvas');
+    const bgCtx = bgCanvas.getContext('2d');
+    const gameCanvas = document.getElementById('game-canvas');
+    const gCtx = gameCanvas.getContext('2d');
+    const stageWrapper = document.getElementById('stage-wrapper');
+
+    let bgStars = [];
+    let stageStars = [];
+    let particles = [];
+    let lasers = [];
+    let popups = [];
+    let ship = { x: 80, y: 120, recoil: 0, shieldFlash: 0, bobPhase: 0 };
+    let asteroid = null;
+    let stageW = 640, stageH = 240;
+    let lastFrameTime = performance.now();
+
+    let currentLbFilter = 'all';
+
+    // DOM References
+    const screens = {
+      start: document.getElementById('screen-start'),
+      play: document.getElementById('screen-play'),
+      summary: document.getElementById('screen-summary'),
+      leaderboard: document.getElementById('screen-leaderboard')
+    };
+
+    const els = {
+      levelGrid: document.getElementById('level-grid'),
+      masteryGoalLabel: document.getElementById('mastery-goal-label'),
+      overallMasteryStatus: document.getElementById('overall-mastery-status'),
+      playLevelBadge: document.getElementById('play-level-badge'),
+      timerDisplay: document.getElementById('timer-display'),
+      timerBar: document.getElementById('timer-bar'),
+      progressCount: document.getElementById('progress-count'),
+      sectorProgressFill: document.getElementById('sector-progress-fill'),
+      sectorShipMarker: document.getElementById('sector-ship-marker'),
+      statScore: document.getElementById('stat-score'),
+      statStreak: document.getElementById('stat-streak'),
+      streakBadge: document.getElementById('streak-badge'),
+      statAccuracy: document.getElementById('stat-accuracy'),
+      feverIndicator: document.getElementById('fever-indicator'),
+      answerInput: document.getElementById('answer-input'),
+      sumScore: document.getElementById('sum-score'),
+      sumPoints: document.getElementById('sum-points'),
+      sumAccuracy: document.getElementById('sum-accuracy'),
+      sumStreak: document.getElementById('sum-streak'),
+      summaryEmoji: document.getElementById('summary-emoji'),
+      summaryTitle: document.getElementById('summary-title'),
+      summarySubtitle: document.getElementById('summary-subtitle'),
+      unlockBanner: document.getElementById('unlock-banner'),
+      unlockBannerTitle: document.getElementById('unlock-banner-title'),
+      unlockBannerDesc: document.getElementById('unlock-banner-desc'),
+      highscoreEntry: document.getElementById('highscore-entry'),
+      playerNameInput: document.getElementById('player-name-input'),
+      btnPlayNext: document.getElementById('btn-play-next'),
+      leaderboardBody: document.getElementById('leaderboard-body'),
+      iconSoundOn: document.getElementById('icon-sound-on'),
+      iconSoundOff: document.getElementById('icon-sound-off'),
+      modalSettings: document.getElementById('modal-settings'),
+      modalConfirmReset: document.getElementById('modal-confirm-reset'),
+      cfgMinScore: document.getElementById('cfg-min-score'),
+      cfgMinScoreVal: document.getElementById('cfg-min-score-val'),
+      cfgMinAcc: document.getElementById('cfg-min-acc'),
+      cfgMinAccVal: document.getElementById('cfg-min-acc-val'),
+      toastContainer: document.getElementById('toast-container')
+    };
+
+    /*************************************************************************
+     * STORAGE HELPERS
+     *************************************************************************/
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(DEFAULT_STATE),
+          ...parsed,
+          bestScores: { ...DEFAULT_STATE.bestScores, ...(parsed.bestScores || {}) },
+          config: { ...DEFAULT_STATE.config, ...(parsed.config || {}) },
+          unlocked: Array.isArray(parsed.unlocked) && parsed.unlocked.length ? parsed.unlocked : ['addition'],
+          mastered: Array.isArray(parsed.mastered) ? parsed.mastered : [],
+          leaderboard: Array.isArray(parsed.leaderboard) ? parsed.leaderboard : []
+        };
+      } catch (e) {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) { /* ignore quota errors */ }
+    }
+
+    /*************************************************************************
+     * WEB AUDIO SYNTHESIS (no external sound files)
+     *************************************************************************/
+    let audioCtx = null;
+
+    function ensureAudio() {
+      if (state.muted) return null;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        return audioCtx;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function playTone(freq, duration, type = 'sine', volume = 0.14, delay = 0, freqEnd = null) {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const now = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (freqEnd !== null) osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), now + duration);
+      gain.gain.setValueAtTime(volume, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration);
+    }
+
+    function sfxLaserAndBoom(streak) {
+      // Laser pew
+      playTone(1050, 0.12, 'sawtooth', 0.08, 0, 260);
+      // Asteroid crunch
+      playTone(150, 0.16, 'triangle', 0.12, 0.05, 45);
+      // Rising combo chime
+      const boost = Math.min(streak * 28, 280);
+      playTone(540 + boost, 0.12, 'sine', 0.12, 0.06);
+      playTone(810 + boost, 0.15, 'triangle', 0.1, 0.11);
+    }
+
+    function sfxShieldBonk() {
+      playTone(210, 0.14, 'sawtooth', 0.11, 0, 95);
+      playTone(130, 0.18, 'square', 0.06, 0.07, 70);
+    }
+
+    function sfxTick() {
+      playTone(760, 0.06, 'square', 0.055, 0);
+    }
+
+    function sfxMastery() {
+      [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((n, idx) => {
+        playTone(n, 0.28, 'triangle', 0.14, idx * 0.1);
+      });
+    }
+
+    function sfxRoundEnd() {
+      playTone(440, 0.18, 'triangle', 0.11, 0);
+      playTone(349.23, 0.3, 'triangle', 0.11, 0.16);
+    }
+
+    /*************************************************************************
+     * CONFETTI
+     *************************************************************************/
+    const confettiCanvas = document.getElementById('confetti-canvas');
+    const cCtx = confettiCanvas.getContext('2d');
+    let confettiPieces = [];
+    let confettiAnimId = null;
+
+    function resizeCanvases() {
+      // Ambient background
+      bgCanvas.width = window.innerWidth;
+      bgCanvas.height = window.innerHeight;
+      if (bgStars.length === 0) {
+        for (let i = 0; i < 85; i++) {
+          bgStars.push({
+            x: Math.random() * bgCanvas.width,
+            y: Math.random() * bgCanvas.height,
+            r: 0.7 + Math.random() * 1.8,
+            a: 0.25 + Math.random() * 0.7,
+            twinkle: Math.random() * Math.PI * 2
+          });
+        }
+      }
+      // Confetti
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+      // Game stage canvas
+      const rect = stageWrapper.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        stageW = rect.width;
+        stageH = rect.height;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        gameCanvas.width = Math.floor(stageW * dpr);
+        gameCanvas.height = Math.floor(stageH * dpr);
+        gCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ship.x = Math.max(52, stageW * 0.14);
+        if (ship.y < 30 || ship.y > stageH - 30) ship.y = stageH * 0.5;
+      }
+    }
+    window.addEventListener('resize', resizeCanvases);
+
+    function initStageStars() {
+      stageStars = [];
+      for (let i = 0; i < 60; i++) {
+        stageStars.push({
+          x: Math.random() * 900,
+          y: Math.random() * 320,
+          speed: 0.6 + Math.random() * 2.2,
+          size: 1 + Math.random() * 2.2,
+          color: Math.random() > 0.8 ? '#fde68a' : (Math.random() > 0.6 ? '#bae6fd' : '#ffffff')
+        });
+      }
+    }
+
+    function launchConfetti(count = 130) {
+      const colors = ['#f43f5e', '#fbbf24', '#34d399', '#38bdf8', '#c084fc', '#f472b6'];
+      confettiPieces = [];
+      for (let i = 0; i < count; i++) {
+        confettiPieces.push({
+          x: Math.random() * confettiCanvas.width,
+          y: -20 - Math.random() * 140,
+          w: 7 + Math.random() * 7,
+          h: 6 + Math.random() * 10,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          vx: (Math.random() - 0.5) * 6,
+          vy: 3 + Math.random() * 5.5,
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 0.22
+        });
+      }
+      if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+      animateConfetti();
+    }
+
+    function animateConfetti() {
+      cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      let alive = 0;
+      for (const p of confettiPieces) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.08;
+        p.rot += p.vRot;
+        if (p.y < confettiCanvas.height + 30) alive++;
+        cCtx.save();
+        cCtx.translate(p.x, p.y);
+        cCtx.rotate(p.rot);
+        cCtx.fillStyle = p.color;
+        cCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        cCtx.restore();
+      }
+      if (alive > 0) confettiAnimId = requestAnimationFrame(animateConfetti);
+      else cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    }
+
+    /*************************************************************************
+     * UI HELPERS
+     *************************************************************************/
+    function showScreen(name) {
+      Object.entries(screens).forEach(([key, el]) => {
+        el.classList.toggle('hidden', key !== name);
+      });
+      if (name === 'play') {
+        requestAnimationFrame(() => {
+          resizeCanvases();
+          els.answerInput.focus();
+        });
+      }
+    }
+
+    function showToast(message, tone = 'info') {
+      const toast = document.createElement('div');
+      const toneMap = {
+        info: 'bg-slate-800 text-white border-slate-600',
+        success: 'bg-emerald-600 text-white border-emerald-400',
+        warn: 'bg-amber-500 text-amber-950 border-amber-300',
+        error: 'bg-rose-600 text-white border-rose-400'
+      };
+      toast.className = `px-4 py-2 rounded-2xl text-sm font-bold border shadow-lg animate-pop ${toneMap[tone] || toneMap.info}`;
+      toast.textContent = message;
+      els.toastContainer.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 2400);
+    }
+
+    function updateMuteIcon() {
+      els.iconSoundOn.classList.toggle('hidden', state.muted);
+      els.iconSoundOff.classList.toggle('hidden', !state.muted);
+    }
+
+    function getLevelById(id) {
+      return LEVELS.find(l => l.id === id) || LEVELS[0];
+    }
+
+    /*************************************************************************
+     * SCREEN 1: RENDER SECTOR SELECT
+     *************************************************************************/
+    function renderStartScreen() {
+      const { minScore, minAccuracy } = state.config;
+      els.masteryGoalLabel.textContent = `${minScore}+ asteroids & ${minAccuracy}%+ accuracy`;
+      els.overallMasteryStatus.textContent = `Sectors Rescued: ${state.mastered.length} / ${LEVELS.length}`;
+
+      els.levelGrid.innerHTML = '';
+      LEVELS.forEach((lvl, index) => {
+        const isUnlocked = state.unlocked.includes(lvl.id);
+        const isMastered = state.mastered.includes(lvl.id);
+        const best = state.bestScores[lvl.id] || 0;
+        const progressPct = Math.min(100, Math.round((best / minScore) * 100));
+
+        const card = document.createElement('button');
+        card.disabled = !isUnlocked;
+        card.className = isUnlocked
+          ? `btn-3d relative text-left p-4 rounded-2xl bg-gradient-to-br ${lvl.gradient} text-white border-2 ${lvl.border} ${lvl.shadow} focus:outline-none`
+          : `relative text-left p-4 rounded-2xl bg-slate-800/60 text-slate-400 border-2 border-slate-700 cursor-not-allowed`;
+
+        const statusBadge = isMastered
+          ? `<span class="px-2.5 py-0.5 rounded-full bg-amber-300 text-amber-950 font-extrabold text-[11px] flex items-center gap-1 shadow">★ Rescued</span>`
+          : isUnlocked
+            ? `<span class="px-2.5 py-0.5 rounded-full bg-white/25 text-white font-extrabold text-[11px]">Ready</span>`
+            : `<span class="px-2.5 py-0.5 rounded-full bg-slate-700 text-slate-300 font-extrabold text-[11px]">🔒 Locked</span>`;
+
+        const prevName = index > 0 ? LEVELS[index - 1].name : '';
+
+        card.innerHTML = `
+          <div class="flex items-start justify-between mb-2">
+            <div class="w-11 h-11 rounded-2xl ${isUnlocked ? 'bg-white/25' : 'bg-slate-700'} flex items-center justify-center font-display text-3xl font-bold shadow-inner">
+              ${lvl.symbol}
+            </div>
+            ${statusBadge}
+          </div>
+          <div class="text-[11px] font-extrabold uppercase tracking-wider ${isUnlocked ? 'text-white/85' : 'text-slate-500'}">${lvl.sectorName}</div>
+          <div class="font-display text-2xl font-bold leading-tight">${lvl.name}</div>
+          <div class="text-xs font-bold ${isUnlocked ? 'text-white/90' : 'text-slate-500'} mt-0.5 mb-2.5">
+            ${isUnlocked ? lvl.desc : `Master ${prevName} to unlock`}
+          </div>
+          <div class="flex items-center justify-between text-[11px] font-extrabold ${isUnlocked ? 'text-white/95' : 'text-slate-500'} mb-1">
+            <span>Best: ${best}</span>
+            <span>${isMastered ? 'Planet Saved!' : `Goal: ${minScore}`}</span>
+          </div>
+          <div class="w-full h-2 rounded-full ${isUnlocked ? 'bg-black/25' : 'bg-slate-700'} overflow-hidden">
+            <div class="h-full rounded-full ${isMastered ? 'bg-amber-300' : isUnlocked ? 'bg-white' : 'bg-slate-500'} transition-all duration-300" style="width: ${isMastered ? 100 : progressPct}%;"></div>
+          </div>
+        `;
+
+        if (isUnlocked) card.addEventListener('click', () => startRound(lvl.id));
+        els.levelGrid.appendChild(card);
+      });
+    }
+
+    /*************************************************************************
+     * QUESTION GENERATOR & ASTEROID SPAWNING
+     *************************************************************************/
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function generateQuestion(levelId) {
+      let a = 0, b = 0, answer = 0, text = '', key = '';
+      for (let attempt = 0; attempt < 5; attempt++) {
+        if (levelId === 'addition') {
+          a = randInt(0, 12);
+          b = randInt(0, 12);
+          answer = a + b;
+          text = `${a} + ${b}`;
+        } else if (levelId === 'subtraction') {
+          a = randInt(0, 12);
+          b = randInt(0, a);
+          answer = a - b;
+          text = `${a} − ${b}`;
+        } else if (levelId === 'multiplication') {
+          a = randInt(0, 12);
+          b = randInt(0, 12);
+          answer = a * b;
+          text = `${a} × ${b}`;
+        } else if (levelId === 'division') {
+          b = randInt(1, 12);
+          const q = randInt(1, 12);
+          a = b * q;
+          answer = q;
+          text = `${a} ÷ ${b}`;
+        }
+        key = `${levelId}:${a}:${b}`;
+        if (key !== round.lastKey) break;
+      }
+      round.lastKey = key;
+      return { text, answer };
+    }
+
+    function spawnAsteroid() {
+      round.currentQuestion = generateQuestion(round.levelId);
+      const radius = Math.min(46, Math.max(36, stageH * 0.2));
+      const vertices = [];
+      const sides = 9;
+      for (let i = 0; i < sides; i++) {
+        const angle = (i / sides) * Math.PI * 2;
+        const r = radius * (0.86 + Math.random() * 0.24);
+        vertices.push({ x: Math.cos(angle) * r, y: Math.sin(angle) * r });
+      }
+      asteroid = {
+        x: stageW + radius + 16,
+        targetX: Math.max(stageW * 0.56, ship.x + 150),
+        y: stageH * 0.5 + (Math.random() - 0.5) * (stageH * 0.24),
+        radius,
+        rot: 0,
+        vRot: (Math.random() - 0.5) * 0.015,
+        vertices,
+        text: round.currentQuestion.text
+      };
+      els.answerInput.value = '';
+    }
+
+    function spawnBurst(x, y, color, count = 20, speed = 4.5) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const mag = 1.2 + Math.random() * speed;
+        particles.push({
+          x, y,
+          vx: Math.cos(angle) * mag,
+          vy: Math.sin(angle) * mag,
+          life: 1,
+          decay: 0.02 + Math.random() * 0.025,
+          size: 2.5 + Math.random() * 4.5,
+          color
+        });
+      }
+    }
+
+    function addPopup(x, y, text, color) {
+      popups.push({ x, y, text, color, life: 1, vy: -1.1 });
+    }
+
+    /*************************************************************************
+     * GAMEPLAY LOOP
+     *************************************************************************/
+    function startRound(levelId) {
+      ensureAudio();
+      if (round.timerId) clearInterval(round.timerId);
+
+      const lvl = getLevelById(levelId);
+      round = {
+        levelId,
+        timeLeft: ROUND_DURATION,
+        endTime: Date.now() + ROUND_DURATION * 1000,
+        timerId: null,
+        score: 0,
+        points: 0,
+        attempted: 0,
+        streak: 0,
+        bestStreak: 0,
+        currentQuestion: null,
+        lastKey: '',
+        active: true,
+        lastTickSecond: 6,
+        pendingLeaderboardEntry: null,
+        wrongHintText: '',
+        wrongHintTimer: 0
+      };
+
+      particles = [];
+      lasers = [];
+      popups = [];
+      ship.shieldFlash = 0;
+      ship.recoil = 0;
+
+      els.playLevelBadge.className = `hud-pill px-3 py-1 rounded-full font-display font-bold text-xs sm:text-sm flex items-center gap-1.5 border ${lvl.badgeBg}`;
+      els.playLevelBadge.textContent = `${lvl.emoji} ${lvl.sectorName}`;
+      els.timerDisplay.className = 'font-display text-lg sm:text-2xl font-bold text-emerald-300 tabular-nums leading-none';
+      els.timerBar.className = 'h-full bg-gradient-to-r from-emerald-400 via-sky-400 to-indigo-400 transition-all duration-100';
+
+      updateLiveStats();
+      showScreen('play');
+      resizeCanvases();
+      spawnAsteroid();
+
+      round.timerId = setInterval(() => {
+        const remainingMs = Math.max(0, round.endTime - Date.now());
+        round.timeLeft = remainingMs / 1000;
+        const secCeil = Math.ceil(round.timeLeft);
+        els.timerDisplay.textContent = `${secCeil}s`;
+        els.timerBar.style.width = `${(round.timeLeft / ROUND_DURATION) * 100}%`;
+
+        if (secCeil <= 10 && secCeil > 5) {
+          els.timerDisplay.className = 'font-display text-lg sm:text-2xl font-bold text-amber-300 tabular-nums leading-none';
+          els.timerBar.className = 'h-full bg-gradient-to-r from-amber-400 to-orange-500 transition-all duration-100';
+        }
+        if (secCeil <= 5 && secCeil > 0) {
+          els.timerDisplay.className = 'font-display text-lg sm:text-2xl font-bold text-rose-400 animate-urgent tabular-nums leading-none';
+          els.timerBar.className = 'h-full bg-gradient-to-r from-rose-500 to-red-600 transition-all duration-100';
+          if (secCeil < round.lastTickSecond) {
+            round.lastTickSecond = secCeil;
+            sfxTick();
+          }
+        }
+        if (remainingMs <= 0) endRound();
+      }, 80);
+    }
+
+    function updateLiveStats() {
+      const target = state.config.minScore;
+      els.statScore.textContent = round.score;
+      els.statStreak.textContent = round.streak;
+      const acc = round.attempted === 0 ? 100 : Math.round((round.score / round.attempted) * 100);
+      els.statAccuracy.textContent = `${acc}%`;
+
+      const pct = Math.min(100, Math.round((round.score / target) * 100));
+      els.progressCount.textContent = `${round.score} / ${target}`;
+      els.sectorProgressFill.style.width = `${pct}%`;
+      els.sectorShipMarker.style.left = `${Math.min(97, pct)}%`;
+
+      const isFever = round.streak >= 5;
+      els.streakBadge.classList.toggle('hidden', !isFever);
+      els.feverIndicator.classList.toggle('hidden', !isFever);
+    }
+
+    function submitAnswer() {
+      if (!round.active || !asteroid) return;
+      const raw = els.answerInput.value.trim();
+      if (raw === '') return;
+
+      const userVal = Number(raw);
+      round.attempted++;
+      const lvl = getLevelById(round.levelId);
+
+      if (userVal === round.currentQuestion.answer) {
+        round.score++;
+        round.streak++;
+        if (round.streak > round.bestStreak) round.bestStreak = round.streak;
+
+        const mult = round.streak >= 5 ? 2 : 1;
+        const gained = 100 * mult;
+        round.points += gained;
+
+        sfxLaserAndBoom(round.streak);
+        ship.recoil = 10;
+
+        // Fire plasma laser straight at the asteroid
+        lasers.push({
+          x1: ship.x + 28,
+          y1: ship.y,
+          x2: asteroid.x,
+          y2: asteroid.y,
+          color: round.streak >= 5 ? '#fbbf24' : lvl.laserColor,
+          life: 1
+        });
+
+        // Shatter asteroid into sparks
+        spawnBurst(asteroid.x, asteroid.y, lvl.planetColor, 22, 5.2);
+        spawnBurst(asteroid.x, asteroid.y, '#ffffff', 10, 3.8);
+        addPopup(asteroid.x, asteroid.y - 18, round.streak >= 5 ? `+${gained} 🔥` : `+${gained}`, '#fde047');
+
+        updateLiveStats();
+        spawnAsteroid();
+      } else {
+        // Shield bonk + brief correction hint so the player learns
+        const rightAns = round.currentQuestion.answer;
+        round.wrongHintText = `${round.currentQuestion.text} = ${rightAns}`;
+        round.wrongHintTimer = 1.5;
+        round.streak = 0;
+        ship.shieldFlash = 1;
+        sfxShieldBonk();
+
+        stageWrapper.classList.remove('animate-shake');
+        void stageWrapper.offsetWidth;
+        stageWrapper.classList.add('animate-shake');
+
+        spawnBurst(ship.x + 20, ship.y, '#fb7185', 14, 3.5);
+        addPopup(ship.x + 26, ship.y - 26, `= ${rightAns}`, '#fda4af');
+
+        updateLiveStats();
+        spawnAsteroid();
+      }
+
+      els.answerInput.focus();
+    }
+
+    function quitRound() {
+      if (round.timerId) {
+        clearInterval(round.timerId);
+        round.timerId = null;
+      }
+      round.active = false;
+      renderStartScreen();
+      showScreen('start');
+    }
+
+    /*************************************************************************
+     * END-OF-ROUND SUMMARY
+     *************************************************************************/
+    function endRound() {
+      if (round.timerId) {
+        clearInterval(round.timerId);
+        round.timerId = null;
+      }
+      round.active = false;
+
+      const acc = round.attempted === 0 ? 0 : Math.round((round.score / round.attempted) * 100);
+      const { minScore, minAccuracy } = state.config;
+      const metMastery = round.score >= minScore && acc >= minAccuracy;
+
+      if (round.score > (state.bestScores[round.levelId] || 0)) {
+        state.bestScores[round.levelId] = round.score;
+      }
+
+      const lvlIdx = LEVELS.findIndex(l => l.id === round.levelId);
+      const currentLvl = LEVELS[lvlIdx];
+      let unlockedNextLvl = null;
+
+      if (metMastery) {
+        if (!state.mastered.includes(round.levelId)) state.mastered.push(round.levelId);
+        if (lvlIdx < LEVELS.length - 1) {
+          const nextLvl = LEVELS[lvlIdx + 1];
+          if (!state.unlocked.includes(nextLvl.id)) {
+            state.unlocked.push(nextLvl.id);
+            unlockedNextLvl = nextLvl;
+          }
+        }
+        sfxMastery();
+        launchConfetti(150);
+      } else {
+        sfxRoundEnd();
+      }
+
+      saveState();
+
+      els.sumScore.textContent = round.score;
+      els.sumPoints.textContent = round.points;
+      els.sumAccuracy.textContent = `${acc}%`;
+      els.sumStreak.textContent = round.bestStreak;
+
+      if (metMastery) {
+        els.summaryEmoji.textContent = '🪐';
+        els.summaryTitle.textContent = `${currentLvl.name} Rescued!`;
+        els.summarySubtitle.textContent = `You reached the Rescue Planet in ${currentLvl.sectorName}!`;
+        els.unlockBanner.classList.remove('hidden');
+        if (unlockedNextLvl) {
+          els.unlockBannerTitle.textContent = `🔓 ${unlockedNextLvl.sectorName} Unlocked!`;
+          els.unlockBannerDesc.textContent = `Ready to blast ${unlockedNextLvl.name} asteroids next?`;
+        } else if (lvlIdx === LEVELS.length - 1) {
+          els.unlockBannerTitle.textContent = `👑 Galaxy Saved!`;
+          els.unlockBannerDesc.textContent = `You mastered all 4 sectors! Try beating the Top 10 record!`;
+        } else {
+          els.unlockBannerTitle.textContent = `⭐ Sector Mastered Again!`;
+          els.unlockBannerDesc.textContent = `Stellar flying, pilot!`;
+        }
+      } else {
+        els.summaryEmoji.textContent = '💪';
+        els.summaryTitle.textContent = `Oxygen Depleted!`;
+        els.summarySubtitle.textContent = `Goal: ${minScore}+ blasted & ${minAccuracy}%+ accuracy to rescue ${currentLvl.sectorName}.`;
+        els.unlockBanner.classList.add('hidden');
+      }
+
+      if (lvlIdx < LEVELS.length - 1 && state.unlocked.includes(LEVELS[lvlIdx + 1].id)) {
+        els.btnPlayNext.classList.remove('hidden');
+        els.btnPlayNext.dataset.nextId = LEVELS[lvlIdx + 1].id;
+        els.btnPlayNext.textContent = `▶ Launch ${LEVELS[lvlIdx + 1].name}`;
+      } else {
+        els.btnPlayNext.classList.add('hidden');
+      }
+
+      const qualifies = round.score > 0 && (
+        state.leaderboard.length < 10 ||
+        round.score > state.leaderboard[state.leaderboard.length - 1].score ||
+        (round.score === state.leaderboard[state.leaderboard.length - 1].score &&
+          acc >= state.leaderboard[state.leaderboard.length - 1].accuracy)
+      );
+
+      if (qualifies) {
+        round.pendingLeaderboardEntry = {
+          name: '',
+          op: round.levelId,
+          score: round.score,
+          accuracy: acc,
+          date: new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+        };
+        els.highscoreEntry.classList.remove('hidden');
+        els.playerNameInput.value = '';
+        setTimeout(() => els.playerNameInput.focus(), 120);
+      } else {
+        round.pendingLeaderboardEntry = null;
+        els.highscoreEntry.classList.add('hidden');
+      }
+
+      showScreen('summary');
+    }
+
+    function saveHighScoreEntry() {
+      if (!round.pendingLeaderboardEntry) return;
+      const name = (els.playerNameInput.value.trim() || 'PILOT').toUpperCase().slice(0, 14);
+      round.pendingLeaderboardEntry.name = name;
+      state.leaderboard.push(round.pendingLeaderboardEntry);
+      state.leaderboard.sort((a, b) => (b.score - a.score) || (b.accuracy - a.accuracy));
+      state.leaderboard = state.leaderboard.slice(0, 10);
+      saveState();
+      round.pendingLeaderboardEntry = null;
+      els.highscoreEntry.classList.add('hidden');
+      showToast(`Saved ${name} to the Top 10!`, 'success');
+    }
+
+    /*************************************************************************
+     * LEADERBOARD RENDER
+     *************************************************************************/
+    function renderLeaderboard(filter = currentLbFilter) {
+      currentLbFilter = filter;
+      document.querySelectorAll('.lb-filter-btn').forEach(btn => {
+        const active = btn.dataset.filter === filter;
+        btn.className = active
+          ? 'lb-filter-btn px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm border transition-colors bg-indigo-500 text-white border-indigo-300'
+          : 'lb-filter-btn px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm border transition-colors bg-slate-800/80 text-slate-300 border-slate-600 hover:bg-slate-700';
+      });
+
+      const list = filter === 'all' ? state.leaderboard : state.leaderboard.filter(e => e.op === filter);
+      els.leaderboardBody.innerHTML = '';
+
+      if (list.length === 0) {
+        els.leaderboardBody.innerHTML = `
+          <tr><td colspan="6" class="py-8 text-center text-slate-400 font-bold">
+            No flight logs yet. Launch a mission to claim #1!
+          </td></tr>`;
+        return;
+      }
+
+      list.forEach((entry, idx) => {
+        const lvl = getLevelById(entry.op);
+        const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+        const tr = document.createElement('tr');
+        tr.className = idx === 0 ? 'bg-amber-400/10' : 'hover:bg-slate-800/60';
+        tr.innerHTML = `
+          <td class="py-2.5 px-3 font-display text-base">${medal}</td>
+          <td class="py-2.5 px-3 font-extrabold text-white">${escapeHtml(entry.name)}</td>
+          <td class="py-2.5 px-3">
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-extrabold border ${lvl.badgeBg}">
+              ${lvl.symbol} ${lvl.name}
+            </span>
+          </td>
+          <td class="py-2.5 px-3 text-right font-display text-lg text-emerald-300">${entry.score}</td>
+          <td class="py-2.5 px-3 text-right text-sky-300">${entry.accuracy}%</td>
+          <td class="py-2.5 px-3 text-right text-slate-400 text-xs hidden sm:table-cell">${escapeHtml(entry.date || '')}</td>
+        `;
+        els.leaderboardBody.appendChild(tr);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[s]);
+    }
+
+    /*************************************************************************
+     * CANVAS ANIMATION LOOP (Background + Interactive Game Stage)
+     *************************************************************************/
+    function drawRocket(ctx, x, y, fever, recoil, shieldFlash) {
+      ctx.save();
+      ctx.translate(x - recoil, y);
+
+      // Shield flash ring on wrong answer
+      if (shieldFlash > 0) {
+        ctx.beginPath();
+        ctx.arc(4, 0, 38, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(244, 63, 94, ${shieldFlash * 0.25})`;
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = `rgba(251, 113, 133, ${shieldFlash * 0.9})`;
+        ctx.stroke();
+      }
+
+      // Thruster flame
+      const flameLen = (fever ? 38 : 22) + Math.random() * 14;
+      const flameGrad = ctx.createLinearGradient(-22, 0, -22 - flameLen, 0);
+      if (fever) {
+        flameGrad.addColorStop(0, '#fef08a');
+        flameGrad.addColorStop(0.5, '#f472b6');
+        flameGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      } else {
+        flameGrad.addColorStop(0, '#fef08a');
+        flameGrad.addColorStop(0.5, '#fb923c');
+        flameGrad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+      }
+      ctx.beginPath();
+      ctx.moveTo(-20, -9);
+      ctx.lineTo(-22 - flameLen, 0);
+      ctx.lineTo(-20, 9);
+      ctx.closePath();
+      ctx.fillStyle = flameGrad;
+      ctx.fill();
+
+      // Fins
+      ctx.fillStyle = '#f43f5e';
+      ctx.beginPath();
+      ctx.moveTo(-18, -10);
+      ctx.lineTo(-28, -22);
+      ctx.lineTo(-6, -12);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-18, 10);
+      ctx.lineTo(-28, 22);
+      ctx.lineTo(-6, 12);
+      ctx.closePath();
+      ctx.fill();
+
+      // Body
+      const bodyGrad = ctx.createLinearGradient(0, -14, 0, 14);
+      bodyGrad.addColorStop(0, '#f8fafc');
+      bodyGrad.addColorStop(1, '#cbd5e1');
+      ctx.fillStyle = bodyGrad;
+      ctx.beginPath();
+      ctx.moveTo(30, 0);
+      ctx.quadraticCurveTo(14, -15, -20, -12);
+      ctx.lineTo(-22, 12);
+      ctx.quadraticCurveTo(14, 15, 30, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Nose cone
+      ctx.fillStyle = fever ? '#fbbf24' : '#38bdf8';
+      ctx.beginPath();
+      ctx.moveTo(30, 0);
+      ctx.quadraticCurveTo(22, -9, 12, -10);
+      ctx.lineTo(12, 10);
+      ctx.quadraticCurveTo(22, 9, 30, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Cockpit window
+      ctx.fillStyle = '#0ea5e9';
+      ctx.beginPath();
+      ctx.arc(0, 0, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      // Window shine
+      ctx.fillStyle = '#e0f2fe';
+      ctx.beginPath();
+      ctx.arc(-2, -2, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawRescuePlanet(ctx, progress, lvl) {
+      if (progress < 0.35) return;
+      const t = Math.min(1, (progress - 0.35) / 0.65);
+      const px = stageW + 60 - t * 115;
+      const py = stageH * 0.5;
+      const pr = 26 + t * 24;
+
+      ctx.save();
+      // Atmosphere glow
+      const glow = ctx.createRadialGradient(px, py, pr * 0.5, px, py, pr * 1.9);
+      glow.addColorStop(0, lvl.planetColor + '66');
+      glow.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(px, py, pr * 1.9, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Ring back
+      ctx.strokeStyle = lvl.planetRing + 'aa';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.ellipse(px, py, pr * 1.55, pr * 0.42, -0.25, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Planet sphere
+      ctx.fillStyle = lvl.planetColor;
+      ctx.beginPath();
+      ctx.arc(px, py, pr, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Shading crescent
+      ctx.fillStyle = 'rgba(0,0,0,0.22)';
+      ctx.beginPath();
+      ctx.arc(px + pr * 0.25, py + pr * 0.12, pr * 0.9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+
+      // 1. Ambient background starfield
+      bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+      for (const s of bgStars) {
+        s.twinkle += dt * 1.8;
+        const alpha = s.a * (0.65 + 0.35 * Math.sin(s.twinkle));
+        bgCtx.fillStyle = `rgba(255,255,255,${alpha})`;
+        bgCtx.beginPath();
+        bgCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        bgCtx.fill();
+      }
+
+      // 2. Game Stage Canvas (when active)
+      if (round.active && stageW > 0 && stageH > 0) {
+        const lvl = getLevelById(round.levelId);
+        const fever = round.streak >= 5;
+        const speedMult = fever ? 2.6 : 1;
+
+        gCtx.clearRect(0, 0, stageW, stageH);
+
+        // Deep nebula background tint
+        const bgGrad = gCtx.createLinearGradient(0, 0, stageW, stageH);
+        bgGrad.addColorStop(0, '#090d1f');
+        bgGrad.addColorStop(1, fever ? '#2d124c' : '#121a3a');
+        gCtx.fillStyle = bgGrad;
+        gCtx.fillRect(0, 0, stageW, stageH);
+
+        // Parallax starfield (turns into speed lines in Fever mode!)
+        for (const s of stageStars) {
+          s.x -= s.speed * speedMult * (dt * 60);
+          if (s.x < -20) {
+            s.x = stageW + 15;
+            s.y = Math.random() * stageH;
+          }
+          gCtx.fillStyle = s.color;
+          if (fever) {
+            gCtx.fillRect(s.x, s.y, s.size * 7, 1.8);
+          } else {
+            gCtx.beginPath();
+            gCtx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+            gCtx.fill();
+          }
+        }
+
+        // Approaching Rescue Planet
+        const progress = Math.min(1, round.score / Math.max(1, state.config.minScore));
+        drawRescuePlanet(gCtx, progress, lvl);
+
+        // Ship motion
+        ship.bobPhase += dt * (fever ? 6 : 3.2);
+        const targetY = asteroid ? asteroid.y : stageH * 0.5;
+        ship.y += (targetY - ship.y) * Math.min(1, dt * 6) + Math.sin(ship.bobPhase) * 0.35;
+        ship.recoil = Math.max(0, ship.recoil - dt * 45);
+        ship.shieldFlash = Math.max(0, ship.shieldFlash - dt * 2.8);
+
+        drawRocket(gCtx, ship.x, ship.y, fever, ship.recoil, ship.shieldFlash);
+
+        // Lasers
+        for (let i = lasers.length - 1; i >= 0; i--) {
+          const l = lasers[i];
+          l.life -= dt * 5.2;
+          if (l.life <= 0) { lasers.splice(i, 1); continue; }
+          gCtx.save();
+          gCtx.strokeStyle = l.color;
+          gCtx.lineWidth = 6 * l.life + 2;
+          gCtx.lineCap = 'round';
+          gCtx.shadowColor = l.color;
+          gCtx.shadowBlur = 14;
+          gCtx.beginPath();
+          gCtx.moveTo(l.x1, l.y1);
+          gCtx.lineTo(l.x2, l.y2);
+          gCtx.stroke();
+          gCtx.strokeStyle = '#ffffff';
+          gCtx.lineWidth = 2.5 * l.life;
+          gCtx.stroke();
+          gCtx.restore();
+        }
+
+        // Asteroid carrying the math problem
+        if (asteroid) {
+          asteroid.x += (asteroid.targetX - asteroid.x) * Math.min(1, dt * 5.5);
+          asteroid.rot += asteroid.vRot;
+
+          gCtx.save();
+          gCtx.translate(asteroid.x, asteroid.y);
+
+          // Rotating rock body
+          gCtx.save();
+          gCtx.rotate(asteroid.rot);
+          gCtx.beginPath();
+          asteroid.vertices.forEach((v, idx) => idx === 0 ? gCtx.moveTo(v.x, v.y) : gCtx.lineTo(v.x, v.y));
+          gCtx.closePath();
+          gCtx.fillStyle = lvl.asteroidColor;
+          gCtx.fill();
+          gCtx.lineWidth = 3;
+          gCtx.strokeStyle = lvl.asteroidEdge;
+          gCtx.shadowColor = lvl.asteroidEdge;
+          gCtx.shadowBlur = 10;
+          gCtx.stroke();
+          gCtx.restore();
+
+          // Crisp floating math problem badge right on the asteroid
+          gCtx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+          const badgeW = Math.max(108, asteroid.text.length * 17 + 26);
+          const badgeH = 44;
+          gCtx.beginPath();
+          gCtx.roundRect(-badgeW / 2, -badgeH / 2, badgeW, badgeH, 14);
+          gCtx.fill();
+          gCtx.lineWidth = 2.5;
+          gCtx.strokeStyle = '#fde047';
+          gCtx.stroke();
+
+          gCtx.fillStyle = '#ffffff';
+          gCtx.font = `700 ${Math.min(28, Math.max(20, stageH * 0.13))}px Fredoka, sans-serif`;
+          gCtx.textAlign = 'center';
+          gCtx.textBaseline = 'middle';
+          gCtx.fillText(asteroid.text, 0, 1);
+          gCtx.restore();
+        }
+
+        // Explosion particles
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.life -= p.decay;
+          if (p.life <= 0) { particles.splice(i, 1); continue; }
+          gCtx.globalAlpha = Math.max(0, p.life);
+          gCtx.fillStyle = p.color;
+          gCtx.beginPath();
+          gCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          gCtx.fill();
+          gCtx.globalAlpha = 1;
+        }
+
+        // Floating score popups
+        for (let i = popups.length - 1; i >= 0; i--) {
+          const p = popups[i];
+          p.y += p.vy;
+          p.life -= dt * 1.4;
+          if (p.life <= 0) { popups.splice(i, 1); continue; }
+          gCtx.save();
+          gCtx.globalAlpha = Math.max(0, p.life);
+          gCtx.font = '700 20px Fredoka, sans-serif';
+          gCtx.textAlign = 'center';
+          gCtx.fillStyle = p.color;
+          gCtx.fillText(p.text, p.x, p.y);
+          gCtx.restore();
+        }
+
+        // Wrong answer learning hint banner
+        if (round.wrongHintTimer > 0) {
+          round.wrongHintTimer -= dt;
+          gCtx.save();
+          gCtx.fillStyle = 'rgba(225, 29, 72, 0.85)';
+          gCtx.beginPath();
+          gCtx.roundRect(12, 12, 185, 30, 10);
+          gCtx.fill();
+          gCtx.fillStyle = '#fff';
+          gCtx.font = '700 14px Nunito, sans-serif';
+          gCtx.textAlign = 'left';
+          gCtx.textBaseline = 'middle';
+          gCtx.fillText(`Last: ${round.wrongHintText}`, 22, 27);
+          gCtx.restore();
+        }
+      }
+
+      requestAnimationFrame(loop);
+    }
+
+    /*************************************************************************
+     * EVENT LISTENERS
+     *************************************************************************/
+    document.getElementById('btn-home-logo').addEventListener('click', () => {
+      if (round.active) quitRound();
+      else { renderStartScreen(); showScreen('start'); }
+    });
+
+    document.getElementById('btn-mute').addEventListener('click', () => {
+      state.muted = !state.muted;
+      saveState();
+      updateMuteIcon();
+      if (!state.muted) playTone(660, 0.1, 'sine', 0.12);
+    });
+
+    document.getElementById('btn-open-leaderboard').addEventListener('click', () => {
+      if (round.active) quitRound();
+      renderLeaderboard('all');
+      showScreen('leaderboard');
+    });
+
+    document.getElementById('btn-close-leaderboard').addEventListener('click', () => {
+      renderStartScreen();
+      showScreen('start');
+    });
+
+    document.querySelectorAll('.lb-filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => renderLeaderboard(btn.dataset.filter));
+    });
+
+    document.getElementById('btn-quit-round').addEventListener('click', quitRound);
+    document.getElementById('btn-submit-answer').addEventListener('click', submitAnswer);
+
+    els.answerInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        submitAnswer();
+      } else if (e.key === 'Escape') {
+        els.answerInput.value = '';
+      }
+    });
+
+    document.querySelectorAll('.keypad-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (!round.active) return;
+        const key = btn.dataset.key;
+        if (key === 'clear') els.answerInput.value = '';
+        else if (key === 'back') els.answerInput.value = els.answerInput.value.slice(0, -1);
+        else if (els.answerInput.value.length < 4) els.answerInput.value += key;
+        els.answerInput.focus();
+      });
+    });
+
+    document.getElementById('btn-save-score').addEventListener('click', saveHighScoreEntry);
+    els.playerNameInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') saveHighScoreEntry();
+    });
+
+    document.getElementById('btn-play-again').addEventListener('click', () => startRound(round.levelId));
+    document.getElementById('btn-play-next').addEventListener('click', (e) => {
+      const nextId = e.currentTarget.dataset.nextId;
+      if (nextId) startRound(nextId);
+    });
+    document.getElementById('btn-summary-levels').addEventListener('click', () => {
+      renderStartScreen();
+      showScreen('start');
+    });
+    document.getElementById('btn-summary-leaderboard').addEventListener('click', () => {
+      renderLeaderboard('all');
+      showScreen('leaderboard');
+    });
+
+    // Settings Modal
+    document.getElementById('btn-show-settings').addEventListener('click', () => {
+      els.cfgMinScore.value = state.config.minScore;
+      els.cfgMinScoreVal.textContent = state.config.minScore;
+      els.cfgMinAcc.value = state.config.minAccuracy;
+      els.cfgMinAccVal.textContent = `${state.config.minAccuracy}%`;
+      els.modalSettings.classList.remove('hidden');
+    });
+    els.cfgMinScore.addEventListener('input', () => { els.cfgMinScoreVal.textContent = els.cfgMinScore.value; });
+    els.cfgMinAcc.addEventListener('input', () => { els.cfgMinAccVal.textContent = `${els.cfgMinAcc.value}%`; });
+    document.getElementById('btn-settings-close').addEventListener('click', () => els.modalSettings.classList.add('hidden'));
+    document.getElementById('btn-settings-save').addEventListener('click', () => {
+      state.config.minScore = Number(els.cfgMinScore.value);
+      state.config.minAccuracy = Number(els.cfgMinAcc.value);
+      saveState();
+      els.modalSettings.classList.add('hidden');
+      renderStartScreen();
+      showToast('Mastery target updated!', 'success');
+    });
+
+    // Reset Progress Modal
+    document.getElementById('btn-reset-progress').addEventListener('click', () => els.modalConfirmReset.classList.remove('hidden'));
+    document.getElementById('btn-cancel-reset').addEventListener('click', () => els.modalConfirmReset.classList.add('hidden'));
+    document.getElementById('btn-confirm-reset').addEventListener('click', () => {
+      state = structuredClone(DEFAULT_STATE);
+      saveState();
+      els.modalConfirmReset.classList.add('hidden');
+      updateMuteIcon();
+      renderLeaderboard('all');
+      renderStartScreen();
+      showToast('All progress and high scores have been reset.', 'warn');
+    });
+
+    // Boot
+    window.addEventListener('load', () => {
+      resizeCanvases();
+      initStageStars();
+      updateMuteIcon();
+      renderStartScreen();
+      showScreen('start');
+      requestAnimationFrame(loop);
+    });
+  </script>
+</body>
+</html>
