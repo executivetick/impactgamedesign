@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CIPHER BREACH — Roguelike Escape Room</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+    <style>
+        :root {
+            --bg-dark: #030712;
+            --cyan-glow: #06b6d4;
+        }
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background-color: var(--bg-dark);
+            color: #e2e8f0;
+            overflow-x: hidden;
+        }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+        .font-tech { font-family: 'Share Tech Mono', monospace; }
+        /* Subtle CRT scanline overlay */
+        .crt-overlay {
+            pointer-events: none;
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.22) 50%),
+                        linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
+            background-size: 100% 3px, 4px 100%;
+            opacity: 0.45;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-8px); }
+            40% { transform: translateX(8px); }
+            60% { transform: translateX(-6px); }
+            80% { transform: translateX(6px); }
+        }
+        .animate-shake { animation: shake 0.35s ease-in-out; }
+        @keyframes crtJitter {
+            0% { transform: translate(0, 0); filter: contrast(1); }
+            25% { transform: translate(-2px, 1px); filter: contrast(1.4) hue-rotate(8deg); }
+            50% { transform: translate(2px, -1px); filter: contrast(0.9); }
+            75% { transform: translate(-1px, 0); filter: contrast(1.3); }
+            100% { transform: translate(0, 0); filter: contrast(1); }
+        }
+        .crt-jitter { animation: crtJitter 0.28s linear infinite; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col relative selection:bg-cyan-500/30 selection:text-cyan-200">
+    <div class="crt-overlay"></div>
+
+    <!-- Top HUD -->
+    <header id="game-hud" class="hidden sticky top-0 z-30 bg-slate-950/90 backdrop-blur border-b border-cyan-500/20 px-4 py-2.5">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-2.5 h-2.5 rounded-full bg-cyan-400 shadow-[0_0_10px_#22d3ee]"></div>
+                <span class="font-tech text-lg tracking-wider text-cyan-300">CIPHER BREACH</span>
+                <span id="hud-mode-badge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 uppercase">CAMPAIGN</span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3 text-xs font-mono">
+                <div class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-slate-300">
+                    LVL <b id="hud-room" class="text-white">1</b>
+                </div>
+                <div class="px-2.5 py-1 rounded-lg bg-slate-900 border border-cyan-500/30 text-cyan-300">
+                    SCORE <b id="hud-score">0</b> <span id="hud-mult" class="text-[10px] text-cyan-400/80">(1.00x)</span>
+                </div>
+                <div class="px-2.5 py-1 rounded-lg bg-slate-900 border border-emerald-500/30 text-emerald-300">
+                    INTEGRITY <b id="hud-integrity">3/3</b>
+                </div>
+                <div id="hud-timer-box" class="px-3 py-1 rounded-lg bg-slate-900 border border-cyan-400/40 text-cyan-200 font-bold tracking-wider min-w-[82px] text-center">
+                    <span id="hud-timer">58.0s</span>
+                </div>
+                <button id="btn-mute" type="button" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 hover:border-cyan-400/50 text-slate-300 cursor-pointer transition">
+                    SFX: ON
+                </button>
+            </div>
+        </div>
+        <!-- Active Perks / Curses / Distractions Bar -->
+        <div class="max-w-7xl mx-auto mt-2 flex flex-wrap items-center gap-1.5 min-h-[20px]">
+            <div id="hud-perks" class="flex flex-wrap gap-1.5"></div>
+            <div id="hud-curses" class="flex flex-wrap gap-1.5"></div>
+            <div id="hud-distractions" class="flex flex-wrap gap-1.5"></div>
+        </div>
+    </header>
+
+    <!-- Main Play Area -->
+    <main id="game-main" class="hidden flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <!-- Left: Intercepted Puzzle Panel -->
+        <section class="lg:col-span-7 bg-slate-900/90 border border-cyan-500/30 rounded-2xl p-4 sm:p-6 shadow-xl space-y-4">
+            <div class="flex flex-wrap items-start justify-between gap-2 border-b border-slate-800 pb-3">
+                <div>
+                    <div class="flex items-center gap-2 text-[10px] font-mono uppercase tracking-[0.2em] text-cyan-400">
+                        <span>INTERCEPT STATUS: ENCRYPTED</span>
+                        <span>•</span>
+                        <span id="puzzle-layers-badge">1 LAYER</span>
+                    </div>
+                    <h2 id="puzzle-title" class="font-tech text-xl sm:text-2xl text-white mt-0.5">Security Node #1</h2>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                    <button id="btn-hint" type="button" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-mono transition cursor-pointer">
+                        HINT (<span id="charge-hint">0</span>)
+                    </button>
+                    <button id="btn-scanner" type="button" class="px-2.5 py-1.5 rounded-lg bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/40 text-purple-300 text-xs font-mono transition cursor-pointer">
+                        SCANNER (<span id="charge-scanner">0</span>)
+                    </button>
+                    <button id="btn-freeze" type="button" class="px-2.5 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 text-xs font-mono transition cursor-pointer">
+                        FREEZE (<span id="charge-freeze">0</span>)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Redacted Protocol & Params -->
+            <div id="puzzle-meta" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-mono"></div>
+
+            <!-- Ciphertext Display -->
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 sm:p-5 space-y-2">
+                <div class="text-[10px] font-mono uppercase tracking-widest text-slate-500">Intercepted Payload</div>
+                <div id="puzzle-ciphertext" class="font-mono text-base sm:text-xl text-cyan-200 break-words leading-relaxed select-all"></div>
+            </div>
+
+            <!-- Hint Box -->
+            <div id="hint-box" class="hidden rounded-xl bg-amber-500/10 border border-amber-500/30 p-3 text-xs font-mono text-amber-200"></div>
+
+            <!-- Answer Input -->
+            <form id="answer-form" class="flex flex-col sm:flex-row gap-2.5">
+                <input id="answer-input" type="text" autocomplete="off" spellcheck="false"
+                    placeholder="Enter decrypted plaintext..."
+                    class="flex-1 bg-slate-950 border border-cyan-500/40 focus:border-cyan-300 rounded-xl px-4 py-3 font-mono text-sm text-white outline-none transition" />
+                <button type="submit" class="px-6 py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-tech font-bold tracking-wider transition cursor-pointer shadow-lg shadow-cyan-500/20">
+                    DECRYPT
+                </button>
+            </form>
+
+            <!-- Active Distraction Task Box -->
+            <div id="distraction-task-box" class="hidden rounded-xl bg-amber-950/30 border border-amber-500/50 p-3.5 space-y-2"></div>
+
+            <!-- Manual Scratchpad -->
+            <div class="space-y-1.5 pt-1">
+                <label for="scratchpad" class="text-[10px] font-mono uppercase tracking-widest text-slate-400">Manual Scratchpad (No Auto-Solvers)</label>
+                <textarea id="scratchpad" rows="3" placeholder="Work out shifts, letter mappings, or intermediate layers here..."
+                    class="w-full bg-slate-950/80 border border-slate-800 focus:border-slate-600 rounded-xl p-3 font-mono text-xs text-slate-300 outline-none resize-y"></textarea>
+            </div>
+        </section>
+
+        <!-- Right: Cipher Key Search Bar Panel -->
+        <aside class="lg:col-span-5 bg-slate-900/90 border border-cyan-500/30 rounded-2xl p-4 sm:p-5 shadow-xl space-y-3">
+            <div class="flex items-center justify-between gap-2">
+                <div>
+                    <span class="text-[10px] font-mono uppercase tracking-[0.2em] text-cyan-400">Static Reference // Key-Only</span>
+                    <h3 class="font-tech text-lg text-white">Cipher Key Search</h3>
+                </div>
+                <button id="btn-clear-search" type="button" class="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-700 hover:border-cyan-400/50 text-slate-300 cursor-pointer">
+                    Clear
+                </button>
+            </div>
+
+            <!-- Search Input -->
+            <div class="space-y-2">
+                <input id="cipher-search-input" type="text" autocomplete="off"
+                    placeholder="Search any of the 25 ciphers (e.g. Caesar, Pigpen, Bifid)..."
+                    class="w-full bg-slate-950 border border-cyan-500/30 focus:border-cyan-300 rounded-xl px-3.5 py-2.5 font-mono text-xs text-white outline-none transition" />
+
+                <!-- 4-second Key Switch Cooldown Indicator -->
+                <div id="key-cooldown-wrap" class="hidden space-y-1">
+                    <div class="flex items-center justify-between text-[10px] font-mono text-amber-300">
+                        <span>KEY SWITCH COOLDOWN</span>
+                        <span id="key-cooldown-text">4.0s</span>
+                    </div>
+                    <div class="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden border border-amber-500/30">
+                        <div id="key-cooldown-bar" class="h-full bg-amber-400 transition-all duration-75" style="width: 100%;"></div>
+                    </div>
+                </div>
+
+                <!-- Suggestion Chips -->
+                <div id="cipher-suggestion-chips" class="flex flex-wrap gap-1.5 max-h-[110px] overflow-y-auto pr-1"></div>
+            </div>
+
+            <!-- Active Key Reference Sheet -->
+            <div id="cipher-key-display" class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 min-h-[260px] max-h-[430px] overflow-y-auto text-xs font-mono text-slate-300 space-y-2">
+                <div class="text-slate-500 text-center py-12">
+                    Search or tap any cipher chip above to reveal its reference key.
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <!-- Drifting Warning Sign Nuisance -->
+    <div id="nuisance-banner" class="hidden fixed z-50 bg-amber-500 text-slate-950 font-tech font-bold px-4 py-2 rounded-lg shadow-2xl border-2 border-slate-950 cursor-pointer select-none">
+        ⚠ SYSTEM OVERLOAD — CLICK TO SHOVE ⚠
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl font-mono text-xs border shadow-2xl"></div>
+
+    <!-- Title Screen Modal -->
+    <div id="modal-title" class="fixed inset-0 z-50 bg-slate-950 flex items-center justify-center p-4">
+        <div class="w-full max-w-xl text-center space-y-6 bg-slate-900/90 border border-cyan-500/40 rounded-2xl p-8 shadow-2xl shadow-cyan-500/10">
+            <div class="space-y-2">
+                <div class="text-xs font-mono uppercase tracking-[0.35em] text-cyan-400">Roguelike Cryptography Escape Room</div>
+                <h1 class="font-tech text-4xl sm:text-6xl text-white tracking-wider drop-shadow-[0_0_20px_rgba(6,182,212,0.45)]">CIPHER BREACH</h1>
+                <p class="text-xs sm:text-sm text-slate-400 max-w-md mx-auto">25 classic & modern ciphers. Redacted intercepts. Key-only reference search with switch cooldown. Survive escalating curses and distractions.</p>
+            </div>
+            <button id="btn-start" type="button" class="px-8 py-3.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-tech text-lg font-bold tracking-widest transition cursor-pointer shadow-lg shadow-cyan-500/25">
+                START INFILTRATION
+            </button>
+        </div>
+    </div>
+
+    <!-- Instructions / Field Manual Modal -->
+    <div id="modal-instructions" class="hidden fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+        <div class="w-full max-w-3xl bg-slate-900 border border-cyan-500/40 rounded-2xl p-5 sm:p-6 shadow-2xl space-y-4 my-auto max-h-[90vh] overflow-y-auto">
+            <div class="border-b border-slate-800 pb-3">
+                <span class="text-[10px] font-mono uppercase tracking-[0.25em] text-cyan-400">Field Manual // Pre-Breach Briefing</span>
+                <h2 class="font-tech text-2xl sm:text-3xl text-white">How To Play</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-slate-300">
+                <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-1.5">
+                    <h3 class="font-tech text-cyan-300 text-sm">CORE MECHANICS</h3>
+                    <p>• Every room gives you a <b class="text-white">tight countdown timer</b>. Wrong guesses cost <b class="text-rose-300">1 Integrity & 10s</b>.</p>
+                    <p>• Intercepted packets are <b class="text-white">redacted</b> (<code class="text-cyan-300">PROTOCOL: [REDACTED]</code>). Deduce the cipher from patterns and <code class="text-cyan-300">AUX_PARAM</code>.</p>
+                    <p>• Use the <b class="text-white">Cipher Key Search Bar</b> for static keys (no auto-solvers). Switching keys triggers a <b class="text-amber-300">4-second cooldown</b>.</p>
+                </div>
+                <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-1.5">
+                    <h3 class="font-tech text-amber-300 text-sm">HINTS, PERKS & HAZARDS</h3>
+                    <p>• <b class="text-white">Hint Protocol:</b> Reveals a <i>vague</i> clue until you spend a <b class="text-purple-300">Layer Scanner</b> charge to upgrade it to a full hint and unmask a redacted layer.</p>
+                    <p>• <b class="text-white">Emergency Freeze:</b> Pauses the countdown timer briefly.</p>
+                    <p>• <b class="text-white">Curses (Every 3 Rooms)</b> & <b class="text-white">Distractions (Every 5 Rooms)</b> force you to pick 1 of 3 stacking hazards.</p>
+                </div>
+            </div>
+
+            <!-- Collapsible Overview of all 25 Ciphers -->
+            <details class="bg-slate-950 border border-slate-800 rounded-xl p-3.5">
+                <summary class="cursor-pointer font-tech text-sm text-cyan-300 select-none">Optional Overview: All 25 Ciphers (Click to Expand)</summary>
+                <div id="instructions-cipher-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3 text-[11px] font-mono text-slate-400"></div>
+            </details>
+
+            <div class="flex justify-end pt-2">
+                <button id="btn-initiate-breach" type="button" class="px-7 py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-tech font-bold tracking-wider transition cursor-pointer">
+                    INITIATE BREACH →
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mode Select Modal (Shown after Instructions Manual) -->
+    <div id="modal-mode-select" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="w-full max-w-2xl bg-slate-900 border border-cyan-500/40 rounded-2xl p-6 shadow-2xl shadow-cyan-500/10 space-y-5">
+            <div class="text-center space-y-1">
+                <span class="text-[10px] font-mono uppercase tracking-[0.25em] text-cyan-400">System Routing // Mode Selection</span>
+                <h2 class="font-tech text-2xl sm:text-3xl text-white">Choose Your Protocol</h2>
+                <p class="text-xs text-slate-400">Select how you want to infiltrate the cipher network.</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <button id="btn-mode-campaign" type="button" class="group text-left p-5 rounded-xl bg-slate-950 border border-cyan-500/30 hover:border-cyan-300 hover:bg-cyan-950/20 transition space-y-2 cursor-pointer">
+                    <div class="flex items-center justify-between">
+                        <span class="font-tech text-lg text-cyan-300 group-hover:text-cyan-200">CAMPAIGN MODE</span>
+                        <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">LINEAR</span>
+                    </div>
+                    <p class="text-xs text-slate-400 leading-relaxed">The classic escalating escape room. Clear sequential security levels with perk drafts every room, curses every 3, and distractions every 5.</p>
+                </button>
+                <button id="btn-mode-roguelike" type="button" class="group text-left p-5 rounded-xl bg-slate-950 border border-amber-500/30 hover:border-amber-300 hover:bg-amber-950/20 transition space-y-2 cursor-pointer">
+                    <div class="flex items-center justify-between">
+                        <span class="font-tech text-lg text-amber-300 group-hover:text-amber-200">ROGUELIKE MODE</span>
+                        <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">NODE MAP</span>
+                    </div>
+                    <p class="text-xs text-slate-400 leading-relaxed">Navigate a branching Slay the Spire-style network map. Pick your route through Cipher, Elite, Rest, and Anomaly nodes to breach the Mainframe Boss.</p>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Roguelike Branching Map Overlay -->
+    <div id="modal-roguelike-map" class="hidden fixed inset-0 z-40 bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+        <div class="w-full max-w-3xl bg-slate-900 border border-amber-500/40 rounded-2xl p-5 sm:p-6 shadow-2xl space-y-4 my-auto">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+                <div>
+                    <span class="text-[10px] font-mono uppercase tracking-[0.2em] text-amber-400">Roguelike Network // Branching Route</span>
+                    <h2 class="font-tech text-xl sm:text-2xl text-white">Select Next Node</h2>
+                </div>
+                <div class="flex items-center gap-3 text-xs font-mono">
+                    <span class="px-2.5 py-1 rounded-lg bg-slate-950 border border-cyan-500/30 text-cyan-300">Floor: <b id="map-floor-label">1</b>/6</span>
+                    <span class="px-2.5 py-1 rounded-lg bg-slate-950 border border-emerald-500/30 text-emerald-300">Integrity: <b id="map-hp-label">3/3</b></span>
+                </div>
+            </div>
+            <div class="flex flex-wrap gap-3 text-[10px] font-mono text-slate-400">
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-cyan-400 inline-block"></span> Breach</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-400 inline-block"></span> Elite (Hard + Bonus)</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span> Rest (+HP / Charge)</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span> Anomaly (? Event)</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-purple-400 inline-block"></span> Boss</span>
+            </div>
+            <div id="roguelike-map-container" class="relative w-full h-[360px] bg-slate-950 rounded-xl border border-slate-800 overflow-hidden p-4"></div>
+            <div id="map-rest-feedback" class="hidden text-center text-xs font-mono text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 rounded-lg py-2 px-3"></div>
+        </div>
+    </div>
+
+    <!-- Draft Modal (Perks / Curses / Distractions) -->
+    <div id="modal-draft" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="w-full max-w-3xl bg-slate-900 border border-cyan-500/40 rounded-2xl p-6 shadow-2xl space-y-4">
+            <div class="text-center space-y-1">
+                <span id="draft-eyebrow" class="text-[10px] font-mono uppercase tracking-[0.25em] text-cyan-400">BREACH SUCCESSFUL</span>
+                <h2 id="draft-title" class="font-tech text-2xl sm:text-3xl text-white">Draft 1 Upgrade</h2>
+                <p id="draft-subtitle" class="text-xs text-slate-400">Select an upgrade to carry into deeper security layers.</p>
+            </div>
+            <div id="draft-options" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+        </div>
+    </div>
+
+    <!-- Game Over / Victory Modal -->
+    <div id="modal-gameover" class="hidden fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="w-full max-w-md bg-slate-900 border border-rose-500/40 rounded-2xl p-6 text-center space-y-4 shadow-2xl">
+            <span id="gameover-eyebrow" class="text-[10px] font-mono uppercase tracking-[0.25em] text-rose-400">CONNECTION TERMINATED</span>
+            <h2 id="gameover-title" class="font-tech text-3xl text-white">UPLINK LOST</h2>
+            <div class="grid grid-cols-2 gap-2 text-xs font-mono bg-slate-950 p-3 rounded-xl border border-slate-800">
+                <div>Rooms Cleared: <b id="go-room" class="text-cyan-300">0</b></div>
+                <div>Final Score: <b id="go-score" class="text-emerald-300">0</b></div>
+            </div>
+            <button id="btn-restart" type="button" class="w-full py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-tech font-bold tracking-wider transition cursor-pointer">
+                RETURN TO MODE SELECT
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // ---------- DOM Helper ----------
+        const $ = (id) => document.getElementById(id);
+
+        // ---------- Web Audio SFX ----------
+        const SFX = {
+            muted: false,
+            ctx: null,
+            ensure() {
+                if (!this.ctx) {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    if (AC) this.ctx = new AC();
+                }
+            },
+            tone(freq, dur = 0.08, type = 'sine', vol = 0.06) {
+                if (this.muted) return;
+                try {
+                    this.ensure();
+                    if (!this.ctx) return;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.value = freq;
+                    gain.gain.value = vol;
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start();
+                    gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + dur);
+                    osc.stop(this.ctx.currentTime + dur);
+                } catch (_) {}
+            },
+            click() { this.tone(620, 0.04, 'square', 0.03); },
+            success() { this.tone(523, 0.09, 'triangle', 0.07); setTimeout(() => this.tone(784, 0.14, 'triangle', 0.07), 85); },
+            error() { this.tone(180, 0.22, 'sawtooth', 0.08); },
+            tick() { this.tone(950, 0.025, 'square', 0.02); }
+        };
+
+        // ---------- State ----------
+        const state = {
+            mode: 'campaign',
+            room: 0,
+            score: 0,
+            integrity: 3,
+            maxIntegrity: 3,
+            scoreMultiplier: 1.0,
+            timeLeft: 58,
+            timerInterval: null,
+            freezeLeft: 0,
+            lastTickSec: -1,
+            hintCharges: 1,
+            scannerCharges: 1,
+            freezeCharges: 1,
+            hintShown: false,
+            revealedLayers: new Set(),
+            perks: [],
+            curses: [],
+            distractions: [],
+            currentPuzzle: null,
+            // Cipher Key Switch Cooldown (4 seconds)
+            keyCooldownEnd: 0,
+            keyCooldownTimer: null,
+            currentKeyId: null,
+            // Roguelike Map state
+            mapFloors: [],
+            currentMapNode: null,
+            clearedNodeIds: new Set(),
+            reachableNodeIds: new Set(),
+            pendingBossWin: false,
+            // Draft queue
+            draftQueue: [],
+            // Distraction timers
+            distractionIntervals: []
+        };
+
+        // ---------- Word Bank ----------
+        const WORDS = [
+            'PROTOCOL', 'CIPHER', 'MAINFRAME', 'FIREWALL', 'PAYLOAD', 'NETWORK',
+            'KEYCARD', 'OVERRIDE', 'TERMINAL', 'GATEWAY', 'DECRYPT', 'ENTROPY',
+            'SUBNET', 'VECTOR', 'SIGNAL', 'BREACH', 'UPLINK', 'KERNEL', 'DAEMON',
+            'PHANTOM', 'MATRIX', 'QUANTUM', 'SHADOW', 'CHROME', 'SOCKET', 'PACKET'
+        ];
+
+        // ---------- 25 Cipher Definitions & Static Keys ----------
+        const ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        const MORSE = {
+            A:'.-',B:'-...',C:'-.-.',D:'-..',E:'.',F:'..-.',G:'--.',H:'....',I:'..',J:'.---',
+            K:'-.-',L:'.-..',M:'--',N:'-.',O:'---',P:'.--.',Q:'--.-',R:'.-.',S:'...',T:'-',
+            U:'..-',V:'...-',W:'.--',X:'-..-',Y:'-.--',Z:'--..'
+        };
+        const NATO = {
+            A:'ALPHA',B:'BRAVO',C:'CHARLIE',D:'DELTA',E:'ECHO',F:'FOXTROT',G:'GOLF',H:'HOTEL',
+            I:'INDIA',J:'JULIETT',K:'KILO',L:'LIMA',M:'MIKE',N:'NOVEMBER',O:'OSCAR',P:'PAPA',
+            Q:'QUEBEC',R:'ROMEO',S:'SIERRA',T:'TANGO',U:'UNIFORM',V:'VICTOR',W:'WHISKEY',
+            X:'XRAY',Y:'YANKEE',Z:'ZULU'
+        };
+        const QWERTY_FROM = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        const QWERTY_TO   = 'QWERTYUIOPASDFGHJKLZXCVBNM';
+
+        const CIPHERS = [
+            { id:'caesar', name:'Caesar', stackable:true, desc:'Shifts each letter by a fixed number (0–25).', keyHtml:'<div class="text-cyan-300 font-bold">CAESAR SHIFT (mod 26)</div><p>Subtract shift N from each letter index (A=0..Z=25) to decode.</p><div class="grid grid-cols-6 gap-1 text-[10px] mt-2">' + ALPHA.split('').map((c,i)=>`<div class="bg-slate-900 p-1 rounded text-center">${c}=${i}</div>`).join('') + '</div>' },
+            { id:'atbash', name:'Atbash', stackable:true, desc:'Mirrors the alphabet (A↔Z, B↔Y, C↔X).', keyHtml:'<div class="text-cyan-300 font-bold">ATBASH MIRROR</div><div class="mt-2 font-mono text-[11px] bg-slate-900 p-2 rounded leading-relaxed">A B C D E F G H I J K L M<br>↕ ↕ ↕ ↕ ↕ ↕ ↕ ↕ ↕ ↕ ↕ ↕ ↕<br>Z Y X W V U T S R Q P O N</div>' },
+            { id:'rot13', name:'ROT13', stackable:true, desc:'Self-inverse Caesar shift of 13 letters.', keyHtml:'<div class="text-cyan-300 font-bold">ROT13 (A↔N .. M↔Z)</div><div class="mt-2 bg-slate-900 p-2 rounded text-[11px]">A-M ↔ N-Z<br>A↔N B↔O C↔P D↔Q E↔R F↔S G↔T<br>H↔U I↔V J↔W K↔X L↔Y M↔Z</div>' },
+            { id:'rot47', name:'ROT47', stackable:true, desc:'Shifts printable ASCII characters (33–126) by 47.', keyHtml:'<div class="text-cyan-300 font-bold">ROT47 (ASCII 33–126)</div><p>Rotate each visible ASCII code by +47 / -47 within range [33, 126].</p><div class="bg-slate-900 p-2 rounded mt-2 text-[10px]">!→P  "→Q  A→p  B→q  0→_  1→`</div>' },
+            { id:'a1z26', name:'A1Z26', stackable:false, desc:'Replaces letters with numeric positions (A=1..Z=26).', keyHtml:'<div class="text-cyan-300 font-bold">A1Z26 NUMERIC</div><div class="grid grid-cols-6 gap-1 text-[10px] mt-2">' + ALPHA.split('').map((c,i)=>`<div class="bg-slate-900 p-1 rounded text-center">${c}=${i+1}</div>`).join('') + '</div>' },
+            { id:'vigenere', name:'Vigenère', stackable:true, desc:'Polyalphabetic shift using a repeating keyword.', keyHtml:'<div class="text-cyan-300 font-bold">VIGENÈRE DECODE</div><p>For each letter: <code class="text-cyan-200">P = (C - K + 26) mod 26</code> where K is the repeating keyword letter (A=0..Z=25).</p>' },
+            { id:'autokey', name:'Autokey', stackable:true, desc:'Like Vigenère, but extends the key using the plaintext.', keyHtml:'<div class="text-cyan-300 font-bold">AUTOKEY DECODE</div><p>Decode first letter(s) with keyword K. Each recovered plaintext letter becomes the next key letter.</p>' },
+            { id:'beaufort', name:'Beaufort', stackable:true, desc:'Reciprocal polyalphabetic cipher: K - P mod 26.', keyHtml:'<div class="text-cyan-300 font-bold">BEAUFORT (RECIPROCAL)</div><p><code class="text-cyan-200">P = (K - C + 26) mod 26</code> using A=0..Z=25.</p>' },
+            { id:'affine', name:'Affine', stackable:true, desc:'Linear math cipher: E(x) = (ax + b) mod 26.', keyHtml:'<div class="text-cyan-300 font-bold">AFFINE CIPHER</div><p>Decode: <code class="text-cyan-200">x = a⁻¹(y - b) mod 26</code></p><div class="bg-slate-900 p-2 rounded mt-2 text-[10px]">Common inverses (mod 26):<br>a=3→9, a=5→21, a=7→15, a=9→3, a=11→19, a=15→7, a=17→23, a=19→11, a=21→5, a=25→25</div>' },
+            { id:'railfence', name:'Rail Fence', stackable:false, desc:'Zigzag transposition across R horizontal rails.', keyHtml:'<div class="text-cyan-300 font-bold">RAIL FENCE (ZIGZAG)</div><p>Lay out ciphertext into R rows along the zigzag pattern, then read diagonally up and down.</p>' },
+            { id:'scytale', name:'Scytale', stackable:false, desc:'Columnar wrap around a cylinder of diameter D.', keyHtml:'<div class="text-cyan-300 font-bold">SCYTALE TRANSPOSITION</div><p>Write ciphertext into D rows of length ⌈len/D⌉, then read down each column.</p>' },
+            { id:'columnar', name:'Columnar', stackable:false, desc:'Grid transposition with columns ordered by a key.', keyHtml:'<div class="text-cyan-300 font-bold">COLUMNAR TRANSPOSITION</div><p>Split ciphertext into equal column chunks, place them in alphabetical key order, then read row by row.</p>' },
+            { id:'morse', name:'Morse', stackable:false, desc:'International dots and dashes separated by spaces.', keyHtml:'<div class="text-cyan-300 font-bold">MORSE CODE</div><div class="grid grid-cols-4 gap-1 text-[10px] mt-2">' + Object.entries(MORSE).map(([k,v])=>`<div class="bg-slate-900 px-1.5 py-0.5 rounded">${k}: ${v}</div>`).join('') + '</div>' },
+            { id:'pigpen', name:'Pigpen', stackable:false, desc:'Geometric grid symbol substitution cipher.', keyHtml:'<div class="text-cyan-300 font-bold">PIGPEN GRID</div><div class="bg-slate-900 p-2 rounded mt-2 text-[11px] space-y-1"><div>Grid 1 (no dot): A B C / D E F / G H I</div><div>Grid 2 (dot): J K L / M N O / P Q R</div><div>X 1 (no dot): S(top) T(left) U(right) V(bot)</div><div>X 2 (dot): W(top) X(left) Y(right) Z(bot)</div></div>' },
+            { id:'polybius', name:'Polybius', stackable:false, desc:'5×5 coordinate grid (row, col) with I/J merged.', keyHtml:'<div class="text-cyan-300 font-bold">POLYBIUS 5×5 (I=J)</div><pre class="bg-slate-900 p-2 rounded mt-2 text-[11px]">  1 2 3 4 5\n1 A B C D E\n2 F G H I K\n3 L M N O P\n4 Q R S T U\n5 V W X Y Z</pre>' },
+            { id:'tap', name:'Tap Code', stackable:false, desc:'Pairs of row/column taps using a 5×5 grid (C=K).', keyHtml:'<div class="text-cyan-300 font-bold">TAP CODE 5×5 (C=K)</div><pre class="bg-slate-900 p-2 rounded mt-2 text-[11px]">  1 2 3 4 5\n1 A B C D E\n2 F G H I J\n3 L M N O P\n4 Q R S T U\n5 V W X Y Z</pre>' },
+            { id:'bacon', name:'Baconian', stackable:false, desc:'5-bit A/B binary encoding for each letter.', keyHtml:'<div class="text-cyan-300 font-bold">BACONIAN (A=0, B=1)</div><p>Each 5-letter A/B chunk is a binary number 0..25 corresponding to A..Z.</p><div class="bg-slate-900 p-2 rounded mt-2 text-[10px]">AAAAA=A AAAAB=B AAABA=C AAABB=D AABAA=E</div>' },
+            { id:'playfair', name:'Playfair', stackable:false, desc:'Digraph substitution on a keyed 5×5 square.', keyHtml:'<div class="text-cyan-300 font-bold">PLAYFAIR RULES (I=J)</div><p>Pairs in same row shift left; same col shift up; rectangle swaps columns.</p>' },
+            { id:'bifid', name:'Bifid', stackable:false, desc:'Combines Polybius coordinates with fractionation.', keyHtml:'<div class="text-cyan-300 font-bold">BIFID (5×5, I=J)</div><p>Convert letters to (row,col), split the combined stream in half into rows & cols, then look up pairs.</p>' },
+            { id:'base64', name:'Base64', stackable:true, desc:'Standard 6-bit ASCII-to-text binary encoding.', keyHtml:'<div class="text-cyan-300 font-bold">BASE64 ALPHABET</div><p class="break-all bg-slate-900 p-2 rounded mt-1 text-[10px]">0-25: A-Z | 26-51: a-z | 52-61: 0-9 | 62:+ | 63:/</p><p class="mt-1 text-[10px]">Convert each char to 6 bits, regroup into 8-bit ASCII bytes.</p>' },
+            { id:'hex', name:'Hex', stackable:true, desc:'ASCII bytes written as base-16 hexadecimal pairs.', keyHtml:'<div class="text-cyan-300 font-bold">HEX ASCII</div><div class="bg-slate-900 p-2 rounded mt-2 text-[11px]">A = 0x41 (65) ... Z = 0x5A (90)<br>0x41=A 0x42=B 0x43=C 0x44=D 0x45=E</div>' },
+            { id:'octal', name:'Octal', stackable:true, desc:'ASCII bytes written in base-8 octal notation.', keyHtml:'<div class="text-cyan-300 font-bold">OCTAL ASCII</div><div class="bg-slate-900 p-2 rounded mt-2 text-[11px]">A = 101₈ (65) ... Z = 132₈ (90)<br>Formula: 64×d₁ + 8×d₂ + d₃ = ASCII</div>' },
+            { id:'binary', name:'Binary', stackable:true, desc:'8-bit base-2 ASCII byte representation.', keyHtml:'<div class="text-cyan-300 font-bold">BINARY ASCII</div><div class="bg-slate-900 p-2 rounded mt-2 text-[11px]">A = 01000001 (65) ... Z = 01011010 (90)<br>Weights: 128 64 32 16 8 4 2 1</div>' },
+            { id:'nato', name:'NATO', stackable:false, desc:'Phonetic alphabet codewords (Alpha, Bravo, ...).', keyHtml:'<div class="text-cyan-300 font-bold">NATO PHONETIC</div><div class="grid grid-cols-3 gap-1 text-[10px] mt-2">' + Object.entries(NATO).map(([k,v])=>`<div class="bg-slate-900 px-1.5 py-0.5 rounded">${k}=${v}</div>`).join('') + '</div>' },
+            { id:'qwerty', name:'QWERTY Shift', stackable:true, desc:'Substitutes A-Z with QWERTYUIOPASDFGHJKLZXCVBNM.', keyHtml:'<div class="text-cyan-300 font-bold">QWERTY KEYBOARD MAP</div><div class="bg-slate-900 p-2 rounded mt-2 text-[10px] break-all">A-Z: ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>MAP: QWERTYUIOPASDFGHJKLZXCVBNM</div>' }
+        ];
+
+        // ---------- Encoding Helper ----------
+        function mod(n, m) { return ((n % m) + m) % m; }
+        function encodeSingle(cipherId, text, room) {
+            const up = text.toUpperCase();
+            if (cipherId === 'caesar') {
+                const shift = (room % 9) + 2;
+                return { out: up.replace(/[A-Z]/g, c => ALPHA[mod(ALPHA.indexOf(c) + shift, 26)]), param: `SHIFT=${shift}`, fullHint: `Caesar shift of +${shift} (subtract ${shift} to decode).` };
+            }
+            if (cipherId === 'atbash') {
+                return { out: up.replace(/[A-Z]/g, c => ALPHA[25 - ALPHA.indexOf(c)]), param: 'MIRROR=25', fullHint: 'Atbash mirror alphabet: A↔Z, B↔Y.' };
+            }
+            if (cipherId === 'rot13') {
+                return { out: up.replace(/[A-Z]/g, c => ALPHA[(ALPHA.indexOf(c) + 13) % 26]), param: 'SHIFT=13', fullHint: 'ROT13 self-inverse shift (13 places).' };
+            }
+            if (cipherId === 'rot47') {
+                return { out: text.split('').map(ch => { const cc = ch.charCodeAt(0); return (cc >= 33 && cc <= 126) ? String.fromCharCode(33 + ((cc - 33 + 47) % 94)) : ch; }).join(''), param: 'RANGE=33..126', fullHint: 'ROT47 ASCII rotation by 47.' };
+            }
+            if (cipherId === 'a1z26') {
+                return { out: up.replace(/[^A-Z]/g,'').split('').map(c => ALPHA.indexOf(c) + 1).join('-'), param: 'BASE=1..26', fullHint: 'A1Z26 numeric alphabet position (A=1..Z=26).' };
+            }
+            if (cipherId === 'vigenere') {
+                const key = ['KEY', 'CODE', 'LOCK', 'BYTE'][room % 4];
+                let ki = 0;
+                const out = up.replace(/[A-Z]/g, c => ALPHA[(ALPHA.indexOf(c) + ALPHA.indexOf(key[ki++ % key.length])) % 26]);
+                return { out, param: `K=${key}`, fullHint: `Vigenère cipher with repeating keyword "${key}".` };
+            }
+            if (cipherId === 'autokey') {
+                const key = 'X';
+                const letters = up.replace(/[^A-Z]/g,'');
+                let out = '';
+                for (let i = 0; i < letters.length; i++) {
+                    const k = i === 0 ? key : letters[i - 1];
+                    out += ALPHA[(ALPHA.indexOf(letters[i]) + ALPHA.indexOf(k)) % 26];
+                }
+                return { out, param: `SEED=${key}`, fullHint: `Autokey cipher seeded with "${key}".` };
+            }
+            if (cipherId === 'beaufort') {
+                const key = 'SEC';
+                let ki = 0;
+                const out = up.replace(/[A-Z]/g, c => ALPHA[mod(ALPHA.indexOf(key[ki++ % key.length]) - ALPHA.indexOf(c), 26)]);
+                return { out, param: `K=${key}`, fullHint: `Beaufort reciprocal cipher with key "${key}".` };
+            }
+            if (cipherId === 'affine') {
+                const a = 5, b = 8;
+                return { out: up.replace(/[A-Z]/g, c => ALPHA[(a * ALPHA.indexOf(c) + b) % 26]), param: `A=${a},B=${b}`, fullHint: `Affine cipher (ax+b) mod 26 with a=${a}, b=${b}.` };
+            }
+            if (cipherId === 'morse') {
+                return { out: up.replace(/[^A-Z]/g,'').split('').map(c => MORSE[c]).join(' '), param: 'DELIM=SPACE', fullHint: 'International Morse code dots and dashes.' };
+            }
+            if (cipherId === 'nato') {
+                return { out: up.replace(/[^A-Z]/g,'').split('').map(c => NATO[c]).join(' '), param: 'PHONETIC', fullHint: 'NATO phonetic alphabet codewords.' };
+            }
+            if (cipherId === 'base64') {
+                return { out: btoa(up), param: 'PAD==', fullHint: 'Standard Base64 encoding.' };
+            }
+            if (cipherId === 'hex') {
+                return { out: up.split('').map(c => c.charCodeAt(0).toString(16).toUpperCase().padStart(2,'0')).join(' '), param: 'RADIX=16', fullHint: 'Hexadecimal ASCII byte pairs.' };
+            }
+            if (cipherId === 'octal') {
+                return { out: up.split('').map(c => c.charCodeAt(0).toString(8).padStart(3,'0')).join(' '), param: 'RADIX=8', fullHint: 'Octal (base-8) ASCII bytes.' };
+            }
+            if (cipherId === 'binary') {
+                return { out: up.split('').map(c => c.charCodeAt(0).toString(2).padStart(8,'0')).join(' '), param: 'BITS=8', fullHint: '8-bit Binary ASCII.' };
+            }
+            if (cipherId === 'qwerty') {
+                return { out: up.replace(/[A-Z]/g, c => QWERTY_TO[QWERTY_FROM.indexOf(c)]), param: 'KB=QWERTY', fullHint: 'QWERTY keyboard row substitution.' };
+            }
+            if (cipherId === 'bacon') {
+                return { out: up.replace(/[^A-Z]/g,'').split('').map(c => ALPHA.indexOf(c).toString(2).padStart(5,'0').replace(/0/g,'A').replace(/1/g,'B')).join(' '), param: '5BIT=AB', fullHint: 'Baconian 5-letter A/B binary cipher.' };
+            }
+            if (cipherId === 'polybius' || cipherId === 'tap' || cipherId === 'bifid') {
+                const grid = 'ABCDEFGHIKLMNOPQRSTUVWXYZ';
+                const clean = up.replace(/J/g,'I').replace(/[^A-Z]/g,'');
+                const pairs = clean.split('').map(c => { const i = grid.indexOf(c); return `${Math.floor(i/5)+1}${i%5+1}`; });
+                return { out: pairs.join(' '), param: 'GRID=5x5', fullHint: `${cipherId.toUpperCase()} 5×5 row/column coordinate pairs.` };
+            }
+            if (cipherId === 'railfence') {
+                const r0 = [], r1 = [];
+                up.split('').forEach((ch, i) => (i % 2 === 0 ? r0 : r1).push(ch));
+                return { out: r0.join('') + r1.join(''), param: 'RAILS=2', fullHint: 'Rail Fence zigzag with 2 rails.' };
+            }
+            if (cipherId === 'scytale') {
+                const cols = 3;
+                let out = '';
+                for (let c = 0; c < cols; c++) for (let i = c; i < up.length; i += cols) out += up[i];
+                return { out, param: `D=${cols}`, fullHint: `Scytale transposition with diameter ${cols}.` };
+            }
+            // fallback: Caesar
+            const shift = 3;
+            return { out: up.replace(/[A-Z]/g, c => ALPHA[(ALPHA.indexOf(c) + shift) % 26]), param: `SHIFT=${shift}`, fullHint: 'Caesar shift of +3.' };
+        }
+
+        function generatePuzzle(room) {
+            const answer = WORDS[Math.floor(Math.random() * WORDS.length)];
+            const multi = room >= 8 && Math.random() > 0.35;
+            const pool = CIPHERS.filter(c => room >= 4 || ['caesar','atbash','rot13','a1z26','morse','base64','hex','binary','nato','qwerty'].includes(c.id));
+            const first = pool[Math.floor(Math.random() * pool.length)];
+            const res1 = encodeSingle(first.id, answer, room);
+            const layers = [{ id: first.id, name: first.name, param: res1.param, fullHint: res1.fullHint }];
+            let ciphertext = res1.out;
+
+            if (multi) {
+                const stackPool = CIPHERS.filter(c => c.stackable && c.id !== first.id);
+                const second = stackPool[Math.floor(Math.random() * stackPool.length)];
+                const res2 = encodeSingle(second.id, ciphertext, room + 2);
+                ciphertext = res2.out;
+                layers.push({ id: second.id, name: second.name, param: res2.param, fullHint: res2.fullHint });
+            }
+
+            const vagueHints = [
+                `Plaintext length is ${answer.length} characters.`,
+                `Signature suggests a ${layers.length > 1 ? 'multi-stage' : 'single-stage'} transformation.`,
+                `Pay attention to character set density and delimiter spacing.`
+            ];
+            return {
+                answer,
+                ciphertext,
+                layers,
+                vagueHint: vagueHints[Math.floor(Math.random() * vagueHints.length)],
+                fullHint: layers.map((l, i) => `L${i+1}: ${l.fullHint}`).join(' | ')
+            };
+        }
+
+        // ---------- Perks / Curses / Distractions ----------
+        const PERKS = [
+            { id:'hint', name:'Hint Protocol', desc:'+1 Hint charge (vague until scanned).', apply: () => state.hintCharges++ },
+            { id:'scanner', name:'Layer Scanner', desc:'+1 Scanner charge (reveals protocol + full hint).', apply: () => state.scannerCharges++ },
+            { id:'freeze', name:'Emergency Freeze', desc:'+1 Freeze charge (pauses timer 10s).', apply: () => state.freezeCharges++ },
+            { id:'patch', name:'Firewall Patch', desc:'+1 Max Integrity & restore 1 Integrity.', apply: () => { state.maxIntegrity++; state.integrity = Math.min(state.maxIntegrity, state.integrity + 1); } },
+            { id:'overclock', name:'Overclocked Buffer', desc:'+0.25x Score Multiplier.', apply: () => { state.scoreMultiplier = +(state.scoreMultiplier + 0.25).toFixed(2); } },
+            { id:'dilation', name:'Time Dilation', desc:'+8s base time per puzzle.', apply: () => {} }
+        ];
+        const CURSES = [
+            { id:'time_comp', name:'Time Compression', desc:'-10s starting time per room.' },
+            { id:'severe_pen', name:'Severe Penalty', desc:'Wrong guesses deduct 15s instead of 10s.' },
+            { id:'deep_redact', name:'Deep Redaction', desc:'AUX_PARAM values are partially masked.' },
+            { id:'noise', name:'Noise Injection', desc:'Minor visual noise flickers.' },
+            { id:'fragile', name:'Fragile Uplink', desc:'Max integrity reduced by 1 (min 1).' }
+        ];
+        const DISTRACTIONS = [
+            { id:'math', name:'Math Override', desc:'Periodic quick arithmetic check.' },
+            { id:'typing', name:'Typing Verify', desc:'Type a short security token.' },
+            { id:'banner', name:'Drifting Warning', desc:'A bouncing caution sign glides around.' },
+            { id:'jitter', name:'CRT Interference', desc:'Periodic screen jitter bursts.' }
+        ];
+
+        // ---------- Renderers ----------
+        function showToast(msg, color = 'cyan') {
+            const t = $('toast');
+            const styles = {
+                cyan: 'bg-cyan-950 border-cyan-400/60 text-cyan-200',
+                amber: 'bg-amber-950 border-amber-400/60 text-amber-200',
+                rose: 'bg-rose-950 border-rose-400/60 text-rose-200',
+                emerald: 'bg-emerald-950 border-emerald-400/60 text-emerald-200'
+            };
+            t.className = `fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl font-mono text-xs border shadow-2xl ${styles[color] || styles.cyan}`;
+            t.textContent = msg;
+            t.classList.remove('hidden');
+            clearTimeout(showToast._t);
+            showToast._t = setTimeout(() => t.classList.add('hidden'), 2600);
+        }
+
+        function updateHUD() {
+            $('hud-mode-badge').textContent = state.mode.toUpperCase();
+            $('hud-room').textContent = state.room;
+            $('hud-score').textContent = state.score;
+            $('hud-mult').textContent = `(${state.scoreMultiplier.toFixed(2)}x)`;
+            $('hud-integrity').textContent = `${state.integrity}/${state.maxIntegrity}`;
+            $('charge-hint').textContent = state.hintCharges;
+            $('charge-scanner').textContent = state.scannerCharges;
+            $('charge-freeze').textContent = state.freezeCharges;
+
+            $('hud-perks').innerHTML = state.perks.map(p => `<span title="${p.desc}" class="text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-500/15 border border-cyan-500/30 text-cyan-300">${p.name}</span>`).join('');
+            $('hud-curses').innerHTML = state.curses.map(c => `<span title="${c.desc}" class="text-[10px] font-mono px-2 py-0.5 rounded bg-rose-500/15 border border-rose-500/40 text-rose-300">☠ ${c.name}</span>`).join('');
+            $('hud-distractions').innerHTML = state.distractions.map(d => `<span title="${d.desc}" class="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/40 text-amber-300">⚠ ${d.name}</span>`).join('');
+        }
+
+        function renderPuzzlePanel() {
+            const p = state.currentPuzzle;
+            $('puzzle-title').textContent = `Security Node #${state.room}`;
+            $('puzzle-layers-badge').textContent = `${p.layers.length} LAYER${p.layers.length > 1 ? 'S' : ''}`;
+            $('puzzle-ciphertext').textContent = p.ciphertext;
+
+            const deepRedact = state.curses.some(c => c.id === 'deep_redact');
+            $('puzzle-meta').innerHTML = p.layers.map((l, idx) => {
+                const revealed = state.revealedLayers.has(idx);
+                const proto = revealed ? l.name.toUpperCase() : '[REDACTED]';
+                const param = revealed ? l.param : (deepRedact ? 'AUX: ???' : l.param);
+                return `<div class="bg-slate-950 border ${revealed ? 'border-purple-400/50' : 'border-slate-800'} rounded-lg px-3 py-2 flex items-center justify-between">
+                    <span class="text-slate-400">L${idx+1}: <b class="${revealed ? 'text-purple-300' : 'text-slate-200'}">${proto}</b></span>
+                    <span class="text-cyan-300">${param}</span>
+                </div>`;
+            }).join('');
+        }
+
+        function renderHintText() {
+            const box = $('hint-box');
+            if (!state.hintShown || !state.currentPuzzle) {
+                box.classList.add('hidden');
+                return;
+            }
+            box.classList.remove('hidden');
+            const scannerUsed = state.revealedLayers.size > 0;
+            box.innerHTML = scannerUsed
+                ? `<b class="text-purple-300">FULL HINT (SCANNED):</b> ${state.currentPuzzle.fullHint}`
+                : `<b class="text-amber-300">VAGUE HINT:</b> ${state.currentPuzzle.vagueHint} <span class="text-slate-400">(Use Layer Scanner to unlock full hint)</span>`;
+        }
+
+        // ---------- Timer ----------
+        function computeRoomTime() {
+            let base = Math.max(35, 58 - Math.floor((state.room - 1) * 2.2));
+            if (state.currentPuzzle && state.currentPuzzle.layers.length > 1) base += 12;
+            base += state.perks.filter(p => p.id === 'dilation').length * 8;
+            base -= state.curses.filter(c => c.id === 'time_comp').length * 10;
+            return Math.max(22, base);
+        }
+
+        function startTimer() {
+            clearInterval(state.timerInterval);
+            state.timeLeft = computeRoomTime();
+            state.lastTickSec = -1;
+            state.timerInterval = setInterval(() => {
+                if (state.freezeLeft > 0) {
+                    state.freezeLeft = Math.max(0, state.freezeLeft - 0.1);
+                    $('hud-timer').textContent = `❄ ${state.timeLeft.toFixed(1)}s`;
+                    return;
+                }
+                state.timeLeft = Math.max(0, state.timeLeft - 0.1);
+                $('hud-timer').textContent = `${state.timeLeft.toFixed(1)}s`;
+                const box = $('hud-timer-box');
+                if (state.timeLeft <= 10) {
+                    box.className = 'px-3 py-1 rounded-lg bg-rose-950 border border-rose-500 text-rose-300 font-bold tracking-wider min-w-[82px] text-center animate-pulse';
+                    const sec = Math.ceil(state.timeLeft);
+                    if (sec !== state.lastTickSec && sec > 0) { state.lastTickSec = sec; SFX.tick(); }
+                } else if (state.timeLeft <= 25) {
+                    box.className = 'px-3 py-1 rounded-lg bg-amber-950/60 border border-amber-500 text-amber-300 font-bold tracking-wider min-w-[82px] text-center';
+                } else {
+                    box.className = 'px-3 py-1 rounded-lg bg-slate-900 border border-cyan-400/40 text-cyan-200 font-bold tracking-wider min-w-[82px] text-center';
+                }
+                if (state.timeLeft <= 0) {
+                    clearInterval(state.timerInterval);
+                    triggerGameOver('TIMEOUT', 'UPLINK LOST');
+                }
+            }, 100);
+        }
+
+        // ---------- Cipher Key Search & 4s Cooldown ----------
+        function resetKeyCooldown() {
+            state.keyCooldownEnd = 0;
+            clearInterval(state.keyCooldownTimer);
+            $('key-cooldown-wrap').classList.add('hidden');
+            renderSuggestionChips();
+        }
+
+        function startKeyCooldown() {
+            state.keyCooldownEnd = Date.now() + 4000;
+            $('key-cooldown-wrap').classList.remove('hidden');
+            clearInterval(state.keyCooldownTimer);
+            state.keyCooldownTimer = setInterval(() => {
+                const rem = state.keyCooldownEnd - Date.now();
+                if (rem <= 0) {
+                    resetKeyCooldown();
+                } else {
+                    $('key-cooldown-text').textContent = `${(rem / 1000).toFixed(1)}s`;
+                    $('key-cooldown-bar').style.width = `${(rem / 4000) * 100}%`;
+                }
+            }, 50);
+            renderSuggestionChips();
+        }
+
+        function selectCipherKey(id) {
+            if (state.currentKeyId && state.currentKeyId !== id && Date.now() < state.keyCooldownEnd) {
+                showToast('Key switch on cooldown!', 'amber');
+                SFX.error();
+                return;
+            }
+            const c = CIPHERS.find(x => x.id === id);
+            if (!c) return;
+            if (state.currentKeyId && state.currentKeyId !== id) startKeyCooldown();
+            state.currentKeyId = id;
+            SFX.click();
+            $('cipher-key-display').innerHTML = `${c.keyHtml}<p class="text-[11px] text-slate-400 mt-3 border-t border-slate-800 pt-2">${c.desc}</p>`;
+        }
+
+        function renderSuggestionChips() {
+            const q = ($('cipher-search-input').value || '').trim().toLowerCase();
+            const onCd = Date.now() < state.keyCooldownEnd;
+            const list = CIPHERS.filter(c => c.name.toLowerCase().includes(q) || c.id.includes(q));
+            $('cipher-suggestion-chips').innerHTML = list.map(c => {
+                const locked = onCd && state.currentKeyId !== c.id;
+                return `<button type="button" onclick="selectCipherKey('${c.id}')" class="px-2 py-1 rounded-lg text-[10px] font-mono border transition ${locked ? 'bg-slate-900 border-slate-800 text-slate-600 cursor-not-allowed' : 'bg-slate-950 border-slate-700 hover:border-cyan-400 text-slate-200 cursor-pointer'}">${c.name}</button>`;
+            }).join('');
+        }
+
+        // ---------- Distractions ----------
+        function stopAllDistractions() {
+            state.distractionIntervals.forEach(clearInterval);
+            state.distractionIntervals = [];
+            $('nuisance-banner').classList.add('hidden');
+            $('distraction-task-box').classList.add('hidden');
+            document.body.classList.remove('crt-jitter');
+        }
+
+        function activateDistractions() {
+            stopAllDistractions();
+            state.distractions.forEach(d => {
+                if (d.id === 'banner') {
+                    const b = $('nuisance-banner');
+                    b.classList.remove('hidden');
+                    b.style.left = '20%'; b.style.top = '25%';
+                    const iv = setInterval(() => {
+                        b.style.left = `${10 + Math.random() * 65}%`;
+                        b.style.top = `${18 + Math.random() * 65}%`;
+                    }, 3800);
+                    state.distractionIntervals.push(iv);
+                }
+                if (d.id === 'jitter') {
+                    const iv = setInterval(() => {
+                        document.body.classList.add('crt-jitter');
+                        setTimeout(() => document.body.classList.remove('crt-jitter'), 450);
+                    }, 6000);
+                    state.distractionIntervals.push(iv);
+                }
+                if (d.id === 'math') {
+                    const box = $('distraction-task-box');
+                    const a = 2 + Math.floor(Math.random() * 9);
+                    const b = 2 + Math.floor(Math.random() * 9);
+                    box.classList.remove('hidden');
+                    box.innerHTML = `<div class="text-[11px] font-mono text-amber-300 flex items-center justify-between"><span>MATH OVERRIDE: <b>${a} × ${b} = ?</b></span><input id="math-ans" type="number" class="w-16 bg-slate-950 border border-amber-500/40 rounded px-2 py-0.5 text-white text-xs" /></div>`;
+                }
+            });
+        }
+
+        // ---------- Draft System ----------
+        function pickRandom(arr, n) {
+            return [...arr].sort(() => Math.random() - 0.5).slice(0, n);
+        }
+
+        function runNextDraft() {
+            if (state.draftQueue.length === 0) {
+                $('modal-draft').classList.add('hidden');
+                window.proceedToNextStep();
+                return;
+            }
+            const type = state.draftQueue.shift();
+            const isCurse = type === 'curse';
+            const isDist = type === 'distraction';
+            $('draft-eyebrow').textContent = isCurse ? 'SYSTEM BREACH // CURSE' : isDist ? 'ANOMALY DETECTED // DISTRACTION' : 'BREACH SUCCESSFUL';
+            $('draft-eyebrow').className = `text-[10px] font-mono uppercase tracking-[0.25em] ${isCurse ? 'text-rose-400' : isDist ? 'text-amber-400' : 'text-cyan-400'}`;
+            $('draft-title').textContent = isCurse ? 'Choose 1 Curse' : isDist ? 'Choose 1 Distraction' : 'Draft 1 Perk';
+            $('draft-subtitle').textContent = isCurse ? 'Curses stack permanently for this run.' : isDist ? 'Distractions persist during puzzles.' : 'Select an upgrade to strengthen your deck.';
+
+            const pool = isCurse ? CURSES : isDist ? DISTRACTIONS : PERKS;
+            const choices = pickRandom(pool, 3);
+            $('draft-options').innerHTML = choices.map((item, i) => `
+                <button type="button" onclick="chooseDraftItem('${type}', '${item.id}')"
+                    class="text-left p-4 rounded-xl bg-slate-950 border ${isCurse ? 'border-rose-500/40 hover:border-rose-300' : isDist ? 'border-amber-500/40 hover:border-amber-300' : 'border-cyan-500/40 hover:border-cyan-300'} transition space-y-1.5 cursor-pointer">
+                    <div class="font-tech text-base text-white">${item.name}</div>
+                    <p class="text-[11px] font-mono text-slate-400">${item.desc}</p>
+                </button>
+            `).join('');
+            $('modal-draft').classList.remove('hidden');
+        }
+
+        window.chooseDraftItem = function (type, id) {
+            SFX.click();
+            if (type === 'perk') {
+                const p = PERKS.find(x => x.id === id);
+                if (p) { state.perks.push(p); p.apply(); }
+            } else if (type === 'curse') {
+                const c = CURSES.find(x => x.id === id);
+                if (c) {
+                    state.curses.push(c);
+                    if (c.id === 'fragile') { state.maxIntegrity = Math.max(1, state.maxIntegrity - 1); state.integrity = Math.min(state.integrity, state.maxIntegrity); }
+                }
+            } else {
+                const d = DISTRACTIONS.find(x => x.id === id);
+                if (d) state.distractions.push(d);
+            }
+            updateHUD();
+            runNextDraft();
+        };
+
+        // ---------- Roguelike Map (Slay the Spire style) ----------
+        function generateRoguelikeMap() {
+            const types = ['cipher', 'cipher', 'anomaly', 'rest', 'elite'];
+            const floors = [];
+            const numFloors = 6;
+            for (let f = 0; f < numFloors; f++) {
+                const count = f === numFloors - 1 ? 1 : (f === 0 ? 3 : (Math.random() > 0.45 ? 3 : 2));
+                const row = [];
+                for (let i = 0; i < count; i++) {
+                    let type = 'cipher';
+                    if (f === numFloors - 1) type = 'boss';
+                    else if (f === 0) type = 'cipher';
+                    else if (f === numFloors - 2) type = i === 0 ? 'rest' : 'elite';
+                    else type = types[Math.floor(Math.random() * types.length)];
+                    row.push({ id: `f${f}-n${i}`, floor: f, index: i, type, xPct: count === 1 ? 50 : 18 + (i * (64 / (count - 1))), yPct: 86 - (f * (72 / (numFloors - 1))), next: [] });
+                }
+                floors.push(row);
+            }
+            for (let f = 0; f < numFloors - 1; f++) {
+                const cur = floors[f], nxt = floors[f + 1];
+                cur.forEach((node, i) => {
+                    if (nxt.length === 1) node.next.push(nxt[0].id);
+                    else {
+                        const target = Math.min(nxt.length - 1, Math.round((i / Math.max(1, cur.length - 1)) * (nxt.length - 1)));
+                        node.next.push(nxt[target].id);
+                        if (Math.random() > 0.45) {
+                            const alt = target + (Math.random() > 0.5 ? 1 : -1);
+                            if (alt >= 0 && alt < nxt.length && !node.next.includes(nxt[alt].id)) node.next.push(nxt[alt].id);
+                        }
+                    }
+                });
+                nxt.forEach((nNode, ni) => {
+                    if (!cur.some(c => c.next.includes(nNode.id))) cur[Math.min(cur.length - 1, ni)].next.push(nNode.id);
+                });
+            }
+            state.mapFloors = floors;
+            state.currentMapNode = null;
+            state.clearedNodeIds = new Set();
+            state.reachableNodeIds = new Set(floors[0].map(n => n.id));
+        }
+
+        function findMapNodeById(id) {
+            for (const row of state.mapFloors) for (const n of row) if (n.id === id) return n;
+            return null;
+        }
+
+        function showRoguelikeMap(feedbackText = '') {
+            const modal = $('modal-roguelike-map');
+            const container = $('roguelike-map-container');
+            const fb = $('map-rest-feedback');
+            if (feedbackText) { fb.textContent = feedbackText; fb.classList.remove('hidden'); }
+            else fb.classList.add('hidden');
+
+            const curFloor = state.currentMapNode ? state.currentMapNode.floor + 2 : 1;
+            $('map-floor-label').textContent = Math.min(6, curFloor);
+            $('map-hp-label').textContent = `${state.integrity}/${state.maxIntegrity}`;
+
+            const styleMap = {
+                cipher: { bg: 'bg-cyan-500/20', border: 'border-cyan-400', text: 'text-cyan-200', icon: '⚡', label: 'Breach' },
+                elite: { bg: 'bg-rose-500/20', border: 'border-rose-400', text: 'text-rose-200', icon: '☠', label: 'Elite' },
+                rest: { bg: 'bg-emerald-500/20', border: 'border-emerald-400', text: 'text-emerald-200', icon: '✦', label: 'Rest' },
+                anomaly: { bg: 'bg-amber-500/20', border: 'border-amber-400', text: 'text-amber-200', icon: '?', label: 'Anomaly' },
+                boss: { bg: 'bg-purple-500/25', border: 'border-purple-400', text: 'text-purple-200', icon: '◈', label: 'BOSS' }
+            };
+
+            let svgLines = `<svg class="absolute inset-0 w-full h-full pointer-events-none">`;
+            for (const row of state.mapFloors) {
+                for (const n of row) {
+                    for (const nextId of n.next) {
+                        const target = findMapNodeById(nextId);
+                        if (!target) continue;
+                        const activeEdge = state.currentMapNode && state.currentMapNode.id === n.id && state.reachableNodeIds.has(nextId);
+                        const clearedEdge = state.clearedNodeIds.has(n.id) && state.clearedNodeIds.has(nextId);
+                        const stroke = activeEdge ? '#f59e0b' : clearedEdge ? '#06b6d4' : '#334155';
+                        svgLines += `<line x1="${n.xPct}%" y1="${n.yPct}%" x2="${target.xPct}%" y2="${target.yPct}%" stroke="${stroke}" stroke-width="${activeEdge ? '2.5' : '1.5'}" stroke-dasharray="${activeEdge ? '4 2' : 'none'}" />`;
+                    }
+                }
+            }
+            svgLines += `</svg>`;
+
+            let nodesHtml = '';
+            for (const row of state.mapFloors) {
+                for (const n of row) {
+                    const st = styleMap[n.type] || styleMap.cipher;
+                    const isReachable = state.reachableNodeIds.has(n.id);
+                    const isCleared = state.clearedNodeIds.has(n.id);
+                    const cls = isCleared ? 'opacity-45 grayscale cursor-default' : isReachable ? `${st.bg} ${st.border} ${st.text} shadow-lg hover:scale-110 cursor-pointer ring-2 ring-amber-400/50` : 'bg-slate-900 border-slate-700 text-slate-500 opacity-60 cursor-not-allowed';
+                    nodesHtml += `<button type="button" ${isReachable ? `onclick="selectMapNode('${n.id}')"` : 'disabled'} style="left:${n.xPct}%;top:${n.yPct}%;transform:translate(-50%,-50%);" class="absolute w-14 h-14 sm:w-16 sm:h-16 rounded-full border-2 flex flex-col items-center justify-center transition ${cls}"><span class="text-base leading-none">${st.icon}</span><span class="text-[9px] font-mono uppercase mt-0.5">${isCleared ? 'DONE' : st.label}</span></button>`;
+                }
+            }
+            container.innerHTML = svgLines + nodesHtml;
+            modal.classList.remove('hidden');
+        }
+
+        window.selectMapNode = function (nodeId) {
+            const node = findMapNodeById(nodeId);
+            if (!node || !state.reachableNodeIds.has(nodeId)) return;
+            SFX.click();
+            state.currentMapNode = node;
+
+            if (node.type === 'rest') {
+                state.clearedNodeIds.add(node.id);
+                state.reachableNodeIds = new Set(node.next);
+                state.integrity = Math.min(state.maxIntegrity, state.integrity + 1);
+                state.scannerCharges++;
+                updateHUD(); SFX.success();
+                showRoguelikeMap('REST NODE: Integrity +1 & +1 Layer Scanner restored!');
+                return;
+            }
+            if (node.type === 'anomaly') {
+                state.clearedNodeIds.add(node.id);
+                state.reachableNodeIds = new Set(node.next);
+                if (Math.random() < 0.5) { state.hintCharges++; state.freezeCharges++; updateHUD(); SFX.success(); showRoguelikeMap('ANOMALY: Salvaged +1 Hint & +1 Freeze!'); }
+                else { state.score += 150; state.scannerCharges++; updateHUD(); SFX.success(); showRoguelikeMap('ANOMALY: Extracted +150 Score & +1 Scanner!'); }
+                return;
+            }
+            $('modal-roguelike-map').classList.add('hidden');
+            state.pendingBossWin = node.type === 'boss';
+            state.room = node.type === 'boss' ? 10 : (node.type === 'elite' ? Math.max(state.room + 1, node.floor + 5) : node.floor + 1);
+            startNextRoom(true);
+        };
+
+        // ---------- Game Flow ----------
+        function startNextRoom(keepRoomNumber = false) {
+            if (!keepRoomNumber) state.room += 1;
+            state.revealedLayers = new Set();
+            state.hintShown = false;
+            state.freezeLeft = 0;
+            resetKeyCooldown();
+            state.currentPuzzle = generatePuzzle(state.room);
+            $('game-hud').classList.remove('hidden');
+            $('game-main').classList.remove('hidden');
+            $('answer-input').value = '';
+            renderHintText();
+            updateHUD();
+            renderPuzzlePanel();
+            activateDistractions();
+            startTimer();
+        }
+
+        function triggerGameOver(eyebrow, title) {
+            clearInterval(state.timerInterval);
+            stopAllDistractions();
+            $('gameover-eyebrow').textContent = eyebrow;
+            $('gameover-title').textContent = title;
+            $('go-room').textContent = state.room;
+            $('go-score').textContent = state.score;
+            $('modal-gameover').classList.remove('hidden');
+        }
+
+        window.proceedToNextStep = function () {
+            if (state.mode === 'roguelike' && state.currentMapNode) {
+                state.clearedNodeIds.add(state.currentMapNode.id);
+                if (state.pendingBossWin) {
+                    state.pendingBossWin = false;
+                    triggerGameOver('MAINFRAME BREACHED', 'ROGUELIKE VICTORY');
+                    return;
+                }
+                state.reachableNodeIds = new Set(state.currentMapNode.next);
+                showRoguelikeMap('Node cleared! Choose your next path.');
+            } else {
+                startNextRoom();
+            }
+        };
+
+        // ---------- Populate Instructions Cipher List ----------
+        $('instructions-cipher-list').innerHTML = CIPHERS.map(c => `<div class="bg-slate-900/70 border border-slate-800 rounded-lg p-2"><b class="text-cyan-300">${c.name}:</b> ${c.desc}</div>`).join('');
+
+        // ---------- Events ----------
+        $('btn-start').addEventListener('click', () => {
+            SFX.click();
+            $('modal-title').classList.add('hidden');
+            $('modal-instructions').classList.remove('hidden');
+        });
+
+        $('btn-initiate-breach').addEventListener('click', () => {
+            SFX.click();
+            $('modal-instructions').classList.add('hidden');
+            $('modal-mode-select').classList.remove('hidden');
+        });
+
+        $('btn-mode-campaign').addEventListener('click', () => {
+            SFX.click();
+            state.mode = 'campaign';
+            $('modal-mode-select').classList.add('hidden');
+            startNextRoom();
+        });
+
+        $('btn-mode-roguelike').addEventListener('click', () => {
+            SFX.click();
+            state.mode = 'roguelike';
+            $('modal-mode-select').classList.add('hidden');
+            $('game-hud').classList.remove('hidden');
+            $('game-main').classList.remove('hidden');
+            updateHUD();
+            generateRoguelikeMap();
+            showRoguelikeMap();
+        });
+
+        $('btn-mute').addEventListener('click', () => {
+            SFX.muted = !SFX.muted;
+            $('btn-mute').textContent = `SFX: ${SFX.muted ? 'OFF' : 'ON'}`;
+        });
+
+        $('btn-hint').addEventListener('click', () => {
+            if (state.hintCharges <= 0 || state.hintShown) return;
+            state.hintCharges--;
+            state.hintShown = true;
+            SFX.click();
+            updateHUD();
+            renderHintText();
+        });
+
+        $('btn-scanner').addEventListener('click', () => {
+            if (state.scannerCharges <= 0 || !state.currentPuzzle) return;
+            const nextIdx = state.currentPuzzle.layers.findIndex((_, i) => !state.revealedLayers.has(i));
+            if (nextIdx === -1 && state.revealedLayers.size > 0) {
+                showToast('All layers already revealed!', 'amber');
+                return;
+            }
+            state.scannerCharges--;
+            if (nextIdx !== -1) state.revealedLayers.add(nextIdx);
+            SFX.success();
+            updateHUD();
+            renderPuzzlePanel();
+            renderHintText();
+            showToast('Scanner: Protocol & full hint unlocked!', 'cyan');
+        });
+
+        $('btn-freeze').addEventListener('click', () => {
+            if (state.freezeCharges <= 0) return;
+            state.freezeCharges--;
+            state.freezeLeft = 10;
+            SFX.click();
+            updateHUD();
+            showToast('Timer frozen for 10 seconds!', 'cyan');
+        });
+
+        $('answer-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (!state.currentPuzzle) return;
+            const guess = $('answer-input').value.trim().toUpperCase();
+            if (!guess) return;
+            if (guess === state.currentPuzzle.answer) {
+                clearInterval(state.timerInterval);
+                stopAllDistractions();
+                SFX.success();
+                const earned = Math.round((100 + Math.ceil(state.timeLeft) * 3) * state.scoreMultiplier);
+                state.score += earned;
+                updateHUD();
+                showToast(`DECRYPTED! +${earned} pts`, 'emerald');
+
+                state.draftQueue = ['perk'];
+                if (state.room % 3 === 0) state.draftQueue.push('curse');
+                if (state.room % 5 === 0) state.draftQueue.push('distraction');
+                runNextDraft();
+            } else {
+                SFX.error();
+                const pen = state.curses.some(c => c.id === 'severe_pen') ? 15 : 10;
+                state.integrity = Math.max(0, state.integrity - 1);
+                state.timeLeft = Math.max(0, state.timeLeft - pen);
+                updateHUD();
+                const form = $('answer-form');
+                form.classList.remove('animate-shake'); void form.offsetWidth; form.classList.add('animate-shake');
+                showToast(`ACCESS DENIED: -1 Integrity, -${pen}s`, 'rose');
+                if (state.integrity <= 0) triggerGameOver('INTEGRITY DEPLETED', 'UPLINK LOST');
+            }
+        });
+
+        $('cipher-search-input').addEventListener('input', renderSuggestionChips);
+        $('btn-clear-search').addEventListener('click', () => {
+            $('cipher-search-input').value = '';
+            renderSuggestionChips();
+        });
+
+        $('nuisance-banner').addEventListener('click', () => {
+            const b = $('nuisance-banner');
+            b.style.left = `${10 + Math.random() * 65}%`;
+            b.style.top = `${18 + Math.random() * 65}%`;
+            SFX.click();
+        });
+
+        $('btn-restart').addEventListener('click', () => {
+            SFX.click();
+            clearInterval(state.timerInterval);
+            stopAllDistractions();
+            resetKeyCooldown();
+            state.room = 0; state.score = 0; state.integrity = 3; state.maxIntegrity = 3;
+            state.scoreMultiplier = 1.0; state.perks = []; state.curses = []; state.distractions = [];
+            state.hintCharges = 1; state.scannerCharges = 1; state.freezeCharges = 1;
+            $('modal-gameover').classList.add('hidden');
+            $('modal-roguelike-map').classList.add('hidden');
+            $('modal-mode-select').classList.remove('hidden');
+        });
+
+        renderSuggestionChips();
+    </script>
+</body>
+</html>
